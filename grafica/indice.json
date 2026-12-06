@@ -72,6 +72,27 @@
    "hasta",
    "spatha"
   ],
+  "planimetria": [
+   "camera_stagna",
+   "computer",
+   "corridoio",
+   "distrutto",
+   "equipaggio",
+   "ho12",
+   "laser",
+   "libero",
+   "magazzino",
+   "medico",
+   "motori",
+   "ponte",
+   "radar",
+   "scudi",
+   "serbatoi",
+   "sil4",
+   "specialista",
+   "tot",
+   "zip3"
+  ],
   "sagome": [
    "aeriformi",
    "afor",

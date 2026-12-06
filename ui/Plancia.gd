@@ -89,8 +89,12 @@ func _draw() -> void:
 	for _i in maxi(0, spazi - usati):
 		all.append(["libero", 0, "ok"])
 	var foglio := Rect2(marg, marg + 54, size.x - 2 * marg, size.y - marg * 2 - 54 - 26)
-	draw_rect(foglio, CARTA)
-	_disegna_scafo(foglio.grow(-14), all)
+	if Grafica.texture("planimetria", "equipaggio") != null:
+		draw_rect(foglio, Color("1a1b1f"))
+		_disegna_tessere(foglio.grow(-8), all, n)
+	else:
+		draw_rect(foglio, CARTA)
+		_disegna_scafo(foglio.grow(-14), all)
 	var auton := int(n.get("serbatoi", 0)) * int(s.spinta)
 	var testo := "Spazi occupati %d su %d   -   autonomia %d parsec per rotta" % [mini(usati, spazi), spazi, auton]
 	if n.is_empty():
@@ -163,6 +167,138 @@ func _disegna_scafo(area: Rect2, all: Array) -> void:
 		var a: Vector2 = T.call(u, v)
 		var b: Vector2 = T.call(u + cella, v + cella)
 		_alloggio(Rect2(a, b - a).abs(), all[k], basso, orizzontale, lw)
+
+
+# ------------------------------------------------- planimetria a tessere
+## Le tessere dipinte (grafica/<serie>/planimetria): ogni alloggiamento ha la porta sul lato basso,
+## che si gira verso il corridoio; il ponte ha la vetrata in alto (verso prua), i motori gli ugelli
+## in alto (verso poppa).
+func _tessera(nome: String, r: Rect2, verso_porta: Vector2, scuro := false, banda := Rect2(0, 0, 1, 1)) -> void:
+	var tex := Grafica.texture("planimetria", nome)
+	if tex == null:
+		return
+	var ang := verso_porta.angle() - PI / 2.0
+	var c := r.get_center()
+	var dim := r.size
+	if absf(sin(ang)) > 0.5:
+		dim = Vector2(dim.y, dim.x)  # ruotata di 90 gradi: larghezza e altezza si scambiano
+	draw_set_transform(c, ang, Vector2.ONE)
+	var src := Rect2(banda.position * Vector2(tex.get_width(), tex.get_height()), banda.size * Vector2(tex.get_width(), tex.get_height()))
+	draw_texture_rect_region(tex, Rect2(-dim / 2.0, dim), src, Color(0.45, 0.4, 0.38) if scuro else Color.WHITE)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _disegna_tessere(area: Rect2, all: Array, n: Dictionary) -> void:
+	var colonne := int(ceil(all.size() / 2.0))
+	var orizzontale := area.size.x >= area.size.y
+	var lungo := area.size.x if orizzontale else area.size.y
+	var largo := area.size.y if orizzontale else area.size.x
+	var k_corr := 0.42                      # il corridoio e' una striscia della sua tessera
+	var k_largo := 2.0 + k_corr            # ponte e motori sono larghi quanto la nave
+	var k_fondo := 0.66                    # e se ne mostra la parte lontana dalla porta
+	var cella := minf(lungo / (colonne + 2.0 * k_largo * k_fondo), largo / k_largo)
+	var corr := cella * k_corr
+	var tot_largo := cella * 2.0 + corr
+	var fondo := tot_largo * k_fondo
+	var tot_lungo := cella * colonne + fondo * 2.0
+	var o := area.position
+	if orizzontale:
+		o += Vector2(lungo - tot_lungo, largo - tot_largo) / 2.0
+	else:
+		o += Vector2(largo - tot_largo, lungo - tot_lungo) / 2.0
+	var R2 := func(u: float, v: float, du: float, dv: float) -> Rect2:
+		return Rect2(o + Vector2(u, v), Vector2(du, dv)) if orizzontale else Rect2(o + Vector2(v, u), Vector2(dv, du))
+	var avanti := Vector2(1, 0) if orizzontale else Vector2(0, 1)    # da prua verso poppa
+	var traverso := Vector2(0, 1) if orizzontale else Vector2(1, 0)  # dalla fila alta alla bassa
+	# ombra dello scafo
+	var tutto: Rect2 = R2.call(0.0, 0.0, tot_lungo, tot_largo)
+	draw_rect(tutto.grow(6), Color(0, 0, 0, 0.35))
+	# ponte a prua (vetrata verso prua: la porta guarda verso poppa) e motori a poppa
+	_tessera("ponte", R2.call(0.0, 0.0, fondo, tot_largo), avanti, false, Rect2(0, 0, 1, k_fondo))
+	_tessera("motori", R2.call(fondo + cella * colonne, 0.0, fondo, tot_largo), -avanti, false, Rect2(0, 0, 1, k_fondo))
+	_celle.append({"r": R2.call(0.0, 0.0, fondo, tot_largo), "t": "Ponte di comando"})
+	_celle.append({"r": R2.call(fondo + cella * colonne, 0.0, fondo, tot_largo), "t": "Motori"})
+	# corridoio centrale
+	if true:  # fondo continuo sotto le lastre del corridoio
+		var cr: Rect2 = R2.call(fondo - cella * 0.1, cella, cella * (colonne + 0.2), corr)
+		draw_rect(cr, Color("4a4237"))
+		draw_rect(cr.grow(-corr * 0.18), Color("6b604d"))
+	for k in colonne:
+		_tessera("corridoio", R2.call(fondo + k * cella, cella, cella, corr), traverso if orizzontale else Vector2(1, 0),
+			false)
+	# alloggiamenti
+	for k in all.size():
+		var basso := k % 2 == 1
+		var r: Rect2 = R2.call(fondo + (k / 2) * cella, cella + corr if basso else 0.0, cella, cella)
+		var verso: Vector2 = -traverso if basso else traverso
+		_alloggio_tessera(r, all[k], verso, n)
+
+
+const TESSERA := {"e": "equipaggio", "scudi": "scudi", "laser": "laser", "radar": "radar", "computer": "computer",
+	"serbatoi": "serbatoi", "tot": "tot", "zip3": "zip3", "ho12": "ho12", "sil4": "sil4", "us": "specialista", "libero": "libero"}
+
+
+func _alloggio_tessera(r: Rect2, voce: Array, verso: Vector2, n: Dictionary) -> void:
+	var tipo: String = voce[0]
+	var stato: String = voce[2]
+	var nome: String = TESSERA.get(tipo, "libero")
+	if tipo == "us" and _sigla_us() == "MEDICO" and Grafica.texture("planimetria", "medico"):
+		nome = "medico"
+	if stato == "rotto" and tipo != "e":
+		nome = "distrutto"
+	_tessera(nome, r, verso, stato == "rotto" and tipo == "e")
+	var s := r.size.x
+	var fs := int(clampf(s * 0.12, 9, 16))
+	var testo := ""
+	match tipo:
+		"e":
+			testo = "E%d" % (int(voce[1]) + 1)
+		"libero":
+			testo = ""
+		_:
+			testo = {"scudi": "SOK 9", "laser": "ZIP 11", "radar": "VISUS", "computer": "MATER", "serbatoi": "J.NA",
+				"tot": "TOT", "zip3": "ZIP 3", "ho12": "HO 12", "sil4": "SIL 4", "us": _sigla_us()}.get(tipo, "")
+	# cartellino con la sigla e, per gli Equipaggi, gli uomini a bordo
+	if testo != "":
+		var w := font_b.get_string_size(testo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 10
+		var uomini := 0
+		if tipo == "e":
+			uomini = 3
+			if cfg_prova.is_empty() and partita != null and not partita.gioc(giocatore).nave.is_empty():
+				uomini = int(partita.gioc(giocatore).nave.e[voce[1]])
+			w += 3 * (fs * 0.7 + 3)
+		var cart := Rect2(r.position + Vector2(s * 0.1, s * 0.1), Vector2(w, fs + 8))
+		draw_rect(cart, Color(0.08, 0.08, 0.09, 0.82))
+		var col_t := GIALLO
+		if tipo == "e":
+			col_t = COLORI_EQ[int(voce[1]) % COLORI_EQ.size()]
+		draw_string(font_b, cart.position + Vector2(5, fs + 2), testo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col_t)
+		if tipo == "e":
+			var x0 := cart.position.x + font_b.get_string_size(testo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 10
+			for k in 3:
+				var cc := Vector2(x0 + k * (fs * 0.7 + 3) + fs * 0.35, cart.get_center().y)
+				if k < uomini and stato == "ok":
+					draw_circle(cc, fs * 0.3, Color("e9e6df"))
+				else:
+					draw_arc(cc, fs * 0.3, 0, TAU, 12, Color(1, 1, 1, 0.45), 1.5)
+	if stato == "giu":
+		_banda(r, "A TERRA", Color("f2c21a"))
+	elif stato == "rotto" and tipo == "e":
+		_banda(r, "PERDUTO", ROSSO)
+	elif stato == "rotto":
+		_banda(r, "DISTRUTTO", ROSSO)
+	var nome_c: String = NOMI.get(tipo, tipo)
+	if tipo == "e":
+		nome_c = "Equipaggio E%d" % (int(voce[1]) + 1)
+	_celle.append({"r": r, "t": nome_c + (" (distrutto)" if stato == "rotto" else (" (a terra)" if stato == "giu" else ""))})
+
+
+func _banda(r: Rect2, t: String, col: Color) -> void:
+	var fs := int(clampf(r.size.x * 0.11, 9, 16))
+	var b := Rect2(r.position + Vector2(0, r.size.y * 0.42), Vector2(r.size.x, fs + 10))
+	draw_rect(b, Color(0.08, 0.08, 0.09, 0.78))
+	var w := font_b.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	draw_string(font_b, Vector2(b.get_center().x - w / 2.0, b.position.y + fs + 3), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 
 func _ponte(T: Callable, prua: float, largo: float, cella: float, lw: float) -> void:
