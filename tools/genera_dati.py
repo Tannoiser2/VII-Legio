@@ -72,8 +72,8 @@ TAB_I = [
     [None, 0, 0, -1, -2, -2],
     [None, 1, 1, 0, None, -1],
     [1, 2, 2, 0, 2, None],
-    [2, 3, 2, 2, 3, 4],
-    [2, 4, 3, 3, 4, 5],
+    [2, 3, 3, 2, 3, 4],  # ristampa 2026: +3 (la prima edizione aveva +2)
+    [2, 4, 4, 3, 4, 5],  # ristampa 2026: +4 (la prima edizione aveva +3)
 ]
 # L lancio Tot 100%: colonne personalita' 0..5 ; True = si puo' lanciare
 TAB_L = [
@@ -101,7 +101,7 @@ TAB_N = [
     [0, 1, 1, 1, 2, 2, 3, 4],
     [1, 1, 2, 2, 3, 3, 3, 4],
 ]
-TAB_O = {"A": 2, "B": 1, "C": 0, "D": 1, "E": 0, "F": 1, "G": 3, "H": 4}
+TAB_O = {"A": 2, "B": 1, "C": 0, "D": 1, "E": 0, "F": 1, "G": 3, "H": 3}  # H: 3 come sullo schermo della ristampa
 TAB_P = ["deserto", "piramide", "villaggio", "palude", "foresta", "acqua",
          "ghiaccio", "scelta", "scelta", "scelta"]  # dado 1..9,0
 TAB_Q = [  # dado 1..6

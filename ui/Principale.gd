@@ -111,6 +111,7 @@ func _ready() -> void:
 	for lato in ["left", "right", "top", "bottom"]:
 		corpo.add_theme_constant_override("margin_" + lato, 14)
 	add_child(corpo)
+	_crea_cassetto()
 	_orientamento()
 	get_window().size_changed.connect(_cambio_finestra)
 	rete = Rete.new()
@@ -1110,6 +1111,10 @@ func _avvia_prova(spec: String) -> void:
 				partita.azione_pianeta(0, {"tipo": "tablin", "passo": "citta", "citta": "grande"})
 		passaggio = false
 		_mostra_gioco()
+	if OS.get_environment("VII_CASSETTO") != "" and partita != null and not partita.tiri.is_empty():
+		for t in partita.tiri.slice(-int(OS.get_environment("VII_CASSETTO"))):
+			coda_tiri.append(t)
+		_cassetto_prossimo()
 	if OS.get_environment("VII_US") != "" and partita != null:
 		partita.gioc(0).us = {"tipo": OS.get_environment("VII_US"), "val": 1}
 		_mostra_gioco()
@@ -1360,17 +1365,16 @@ func _aggiorna() -> void:
 		stato_visto = stato_ora
 		tiri_visti = partita.tiri_n
 		info_vista = partita.info_ev
-	if vista_sx == "sbarco":
-		if partita.tiri_n != tiri_visti and not partita.tiri.is_empty():
-			tiri_visti = partita.tiri_n
-			tiro_i = partita.tiri.size() - 1
-			_mostra_mini_tiro()
-		info_vista = partita.info_ev
-	elif partita.tiri_n != tiri_visti and not partita.tiri.is_empty():
+	if partita.tiri_n != tiri_visti and not partita.tiri.is_empty():
+		# i tiri nuovi salgono dal basso, uno dopo l'altro, sulle tabelle originali
+		for t in partita.tiri:
+			if int(t.k) > tiri_visti and (int(t.g) == partita.di_turno or int(t.g) < 0):
+				coda_tiri.append(t)
 		tiri_visti = partita.tiri_n
 		tiro_i = partita.tiri.size() - 1
+		_cassetto_prossimo()
+	if vista_sx == "sbarco":
 		info_vista = partita.info_ev
-		vista_sx = "tabelle"
 	elif partita.info_ev != info_vista:
 		info_vista = partita.info_ev
 		scheda_pid = int(partita.info_ultima.get("pid", -1))
@@ -2195,10 +2199,100 @@ func _tocca_alieno() -> void:
 
 
 func _mostra_mini_tiro() -> void:
-	if partita.tiri.is_empty() or mini_tabella == null:
+	if partita.tiri.is_empty():
 		return
-	mini_tabella.mostra(partita.tiri[-1])
-	mini_box.visible = true
+	coda_tiri.append(partita.tiri[-1])
+	_cassetto_prossimo()
+
+
+# ------------------------------------------------ il cassetto delle tabelle
+## Le Tabelle Operazioni salgono dal basso dopo ogni tiro: la riga del dado scorre finche' non si
+## ferma sul numero uscito, la casella si accende, l'effetto si scrive sotto; poi si richiudono.
+var cassetto: PanelContainer
+var cassetto_tab: Control
+var coda_tiri: Array = []
+var _cassetto_su := false
+var _cassetto_occupato := false
+var _cassetto_tw: Tween
+
+
+func _crea_cassetto() -> void:
+	cassetto = PanelContainer.new()
+	cassetto.add_theme_stylebox_override("panel", _scatola(Color(0.07, 0.07, 0.08, 0.97), GIALLO, 2))
+	cassetto.mouse_filter = Control.MOUSE_FILTER_STOP
+	cassetto.visible = false
+	cassetto.z_index = 50
+	add_child(cassetto)
+	if regole.is_empty():
+		regole = Partita.carica_regole()
+	cassetto_tab = TabellaScript.new()
+	cassetto_tab.font = font_n
+	cassetto_tab.font_b = font_b
+	cassetto_tab.R = regole
+	cassetto_tab.finita.connect(_cassetto_fermo)
+	cassetto.add_child(cassetto_tab)
+	cassetto.gui_input.connect(func(e):
+		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:
+			coda_tiri.clear()
+			_cassetto_chiudi())
+
+
+func _cassetto_rett(t := {}) -> Rect2:
+	# il cassetto prende la forma della tabella: alto quanto basta, largo secondo le proporzioni
+	var vp := get_viewport_rect().size
+	var h := minf(vp.y * 0.62, 560.0)
+	var aspetto := 1.3
+	var tex: Texture2D = cassetto_tab._originale(str(t.get("t", ""))) if not t.is_empty() else null
+	if tex != null:
+		aspetto = float(tex.get_width()) / float(tex.get_height())
+	var piede := clampf(h * 0.16, 44, 84)
+	var w := clampf((h - piede - 16) * aspetto + 16, minf(520.0, vp.x - 28), vp.x - 28)
+	return Rect2((vp.x - w) / 2.0, vp.y - h - 10, w, h)
+
+
+func _cassetto_prossimo() -> void:
+	if _cassetto_occupato or cassetto == null:
+		return
+	if coda_tiri.is_empty():
+		_cassetto_chiudi()
+		return
+	_cassetto_occupato = true
+	var t: Dictionary = coda_tiri.pop_front()
+	var r := _cassetto_rett(t)
+	cassetto.size = r.size
+	cassetto.position.x = r.position.x
+	if _cassetto_su:
+		cassetto.position.y = r.position.y
+	if not _cassetto_su:
+		cassetto.position.y = get_viewport_rect().size.y + 10
+		cassetto.visible = true
+		_cassetto_su = true
+		if _cassetto_tw:
+			_cassetto_tw.kill()
+		_cassetto_tw = create_tween()
+		_cassetto_tw.tween_property(cassetto, "position:y", r.position.y, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_cassetto_tw.tween_callback(func(): cassetto_tab.mostra(t, true))
+	else:
+		cassetto_tab.mostra(t, true)
+
+
+func _cassetto_fermo() -> void:
+	# il risultato resta acceso un momento, poi il tiro seguente o la chiusura
+	await get_tree().create_timer(1.6).timeout
+	_cassetto_occupato = false
+	_cassetto_prossimo()
+
+
+func _cassetto_chiudi() -> void:
+	_cassetto_occupato = false
+	if not _cassetto_su or cassetto == null:
+		return
+	_cassetto_su = false
+	if _cassetto_tw:
+		_cassetto_tw.kill()
+	_cassetto_tw = create_tween()
+	_cassetto_tw.tween_property(cassetto, "position:y", get_viewport_rect().size.y + 10, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_cassetto_tw.tween_callback(func(): cassetto.visible = false)
 
 
 func _scheda_pianeta(delta: int) -> void:
@@ -2271,7 +2365,7 @@ func _fai_azione(g: int, az: Dictionary) -> void:
 
 func _scatta(percorso: String) -> void:
 	# per le verifiche: salva una schermata e chiude
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(float(OS.get_environment("VII_ATTESA")) if OS.get_environment("VII_ATTESA") != "" else 0.8).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(percorso)
 	get_tree().quit()

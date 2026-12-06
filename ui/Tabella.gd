@@ -38,11 +38,176 @@ var font: Font
 var font_b: Font
 var R: Dictionary
 var tiro := {}        # {t, r, c, d, n} dalla lista Partita.tiri
+var _tex := {}
+var geo := {}         # griglie delle tabelle originali (dati/tabelle_originali.json)
+var _anim := -1.0     # secondi dall'inizio dell'animazione del dado (-1 = ferma sul risultato)
+const DURATA := 1.7   # quanto scorre la riga del dado prima di fermarsi
+signal finita         # l'animazione si e' fermata sul tiro uscito
 
 
-func mostra(t: Dictionary) -> void:
+func mostra(t: Dictionary, anima := false) -> void:
 	tiro = t
+	_anim = 0.0 if anima and _originale(str(t.get("t", ""))) != null else -1.0
+	set_process(_anim >= 0.0)
 	queue_redraw()
+	if _anim < 0.0 and anima:
+		finita.emit.call_deferred()
+
+
+func _process(delta: float) -> void:
+	if _anim < 0.0:
+		set_process(false)
+		return
+	_anim += delta
+	if _anim >= DURATA:
+		_anim = -1.0
+		set_process(false)
+		finita.emit()
+	queue_redraw()
+
+
+func _originale(lettera: String) -> Texture2D:
+	if lettera.length() != 1 or not ResourceLoader.exists("res://grafica/tabelle/%s.webp" % lettera):
+		return null
+	if geo.is_empty():
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://dati/tabelle_originali.json"))
+		geo = d if d is Dictionary else {"_": 1}
+	if not geo.has(lettera):
+		return null
+	if not _tex.has(lettera):
+		_tex[lettera] = load("res://grafica/tabelle/%s.webp" % lettera)  # tenuta in vita: il disegno avviene dopo
+	return _tex[lettera]
+
+
+## Dove sta il risultato del tiro sulla griglia della tabella originale: {asse, n, i, col, riga}.
+## asse "righe": il dado scorre le righe (n righe), "colonne": le colonne, "": niente dado da far scorrere.
+func _cella(lettera: String) -> Dictionary:
+	var r := int(tiro.get("r", 0))
+	var c := int(tiro.get("c", -1))
+	var d := int(tiro.get("d", r + 1))
+	match lettera:
+		"A", "B", "D", "E", "F", "I", "L", "M", "N":
+			return {"asse": "righe", "n": 6, "i": r, "col": c, "riga": r}
+		"C":
+			return {"asse": "righe", "n": 6, "i": r, "col": 0, "riga": r}
+		"P":
+			var rp := mini(r, 7)
+			return {"asse": "righe", "n": 8, "i": rp, "col": 0, "riga": rp}
+		"Q":
+			var rq: int = [0, 1, 1, 2, 3, 3][clampi(r, 0, 5)]
+			return {"asse": "righe", "n": 4, "i": rq, "col": 0, "riga": rq}
+		"G", "H":
+			var cg := clampi(d - 1, 0, 5) if c < 0 else c
+			return {"asse": "colonne", "n": 6, "i": cg, "col": cg, "riga": 1}
+		"R":
+			return {"asse": "colonne", "n": 5, "i": c, "col": c, "riga": 1}
+		"O":
+			return {"asse": "", "n": 0, "i": 0, "col": c, "riga": 1}
+	return {"asse": "", "n": 0, "i": 0, "col": c, "riga": r}
+
+
+func _disegna_originale(tex: Texture2D) -> void:
+	var lettera: String = tiro.t
+	var g: Dictionary = geo[lettera]
+	var piede := clampf(size.y * 0.16, 44, 84) if int(tiro.get("r", -1)) >= 0 else 0.0
+	var area := Rect2(Vector2(8, 8), size - Vector2(16, 16 + piede))
+	var k := minf(area.size.x / tex.get_width(), area.size.y / tex.get_height())
+	var dim := Vector2(tex.get_width(), tex.get_height()) * k
+	var o := area.position + (area.size - dim) / 2.0
+	draw_texture_rect(tex, Rect2(o, dim), false)
+	if int(tiro.get("r", -1)) < 0:
+		return
+	var X: Array = g.x
+	var Y: Array = g.y
+	var px := func(f: float) -> float: return o.x + f * dim.x
+	var py := func(f: float) -> float: return o.y + f * dim.y
+	var cel := _cella(lettera)
+	var col := int(cel.col)
+	var riga := int(cel.riga)
+	# la colonna data dalla differenza (o dal tipo di pianeta) resta evidenziata
+	if cel.asse == "righe" and col >= 0 and col < X.size() - 1:
+		var rc := Rect2(px.call(X[col]), py.call(Y[0]), px.call(X[col + 1]) - px.call(X[col]), py.call(Y[Y.size() - 1]) - py.call(Y[0]))
+		draw_rect(rc, Color(0.95, 0.76, 0.1, 0.16))
+		draw_rect(rc, Color(0.95, 0.76, 0.1, 0.9), false, 3.0)
+	# la riga (o colonna) del dado che scorre finche' non si ferma sul tiro uscito
+	var corrente := int(cel.i)
+	var fermo := _anim < 0.0
+	if not fermo and int(cel.n) > 0:
+		var p := clampf(_anim / DURATA, 0.0, 1.0)
+		var e := 1.0 - pow(1.0 - p, 3.0)
+		var passi := 2 * int(cel.n) + int(cel.i)
+		corrente = int(floor(e * passi)) % int(cel.n)
+	if cel.asse == "righe" and corrente + 1 < Y.size():
+		var rr := Rect2(px.call(X[0]) - (px.call(X[0]) - o.x) * 0.98, py.call(Y[corrente]), 0, py.call(Y[corrente + 1]) - py.call(Y[corrente]))
+		rr.size.x = px.call(X[X.size() - 1]) - rr.position.x
+		draw_rect(rr, Color(0.95, 0.76, 0.1, 0.28 if fermo else 0.4))
+		draw_rect(rr, Color(0.95, 0.76, 0.1), false, 3.0)
+	elif cel.asse == "colonne" and corrente + 1 < X.size():
+		var rc2 := Rect2(px.call(X[corrente]), py.call(Y[0]) - (py.call(Y[0]) - o.y) * 0.0, px.call(X[corrente + 1]) - px.call(X[corrente]), py.call(Y[Y.size() - 1]) - py.call(Y[0]))
+		draw_rect(rc2, Color(0.95, 0.76, 0.1, 0.28 if fermo else 0.4))
+		draw_rect(rc2, Color(0.95, 0.76, 0.1), false, 3.0)
+	if not fermo:
+		return
+	# la casella del risultato
+	if col >= 0 and col + 1 < X.size() and riga + 1 < Y.size():
+		var rx := Rect2(px.call(X[col]), py.call(Y[riga]), px.call(X[col + 1]) - px.call(X[col]), py.call(Y[riga + 1]) - py.call(Y[riga]))
+		draw_rect(rx.grow(2), Color("d8553f"), false, 5.0)
+	# l'effetto, scritto sotto la tabella
+	var fs := int(clampf(piede * 0.34, 13, 26))
+	var testo := testo_esito(tiro)
+	var nota := "Dado %d%s" % [int(tiro.d), ("  -  " + str(tiro.n)) if str(tiro.get("n", "")) != "" else ""]
+	draw_string(font_b, Vector2(12, size.y - piede + fs + 4), testo, HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, fs, GIALLO)
+	draw_string(font, Vector2(12, size.y - piede + fs * 2 + 12), nota, HORIZONTAL_ALIGNMENT_LEFT, size.x - 24, int(fs * 0.7), Color("b9b6af"))
+
+
+## L'effetto del tiro in parole, letto sulla casella della tabella.
+func testo_esito(t: Dictionary) -> String:
+	var lettera: String = t.t
+	var r := int(t.get("r", 0))
+	var c := int(t.get("c", -1))
+	var d := int(t.get("d", r + 1))
+	var T = R.tab.get(lettera, null)
+	match lettera:
+		"A":
+			return {"U": "UCCISI", "F": "FERITI: metà dei fattori eliminata", "": "NESSUN EFFETTO"}.get(str(T[r][c]), "")
+		"M":
+			return {"D": "NAVE ALIENA DISTRUTTA", "R": "NAVE ALIENA RIDOTTA DEL 50%", "": "NESSUN EFFETTO"}.get(str(T[r][c]), "")
+		"B":
+			return ("%d PERDITE" % int(T[r][c])) if int(T[r][c]) > 0 else "NESSUNA PERDITA"
+		"N":
+			return ("%d DANNI ALLA NAVE" % int(T[r][c])) if int(T[r][c]) > 0 else "NESSUN DANNO"
+		"C":
+			return "COLPITO: %s" % str(T[r]).to_upper()
+		"D":
+			return {"si": "CATTURA RIUSCITA", "no": "FALLITA: L'ALIENO SI RIVOLTA", "": "NULLA DI FATTO"}.get(str(T[r][c]), "")
+		"E":
+			return {"si": "ALLEANZA ACCETTATA", "no": "RESPINTA: GLI ALIENI ATTACCANO", "": "NESSUNA RISPOSTA"}.get(str(T[r][c]), "")
+		"F":
+			return {"si": "INTIMIDAZIONE RIUSCITA", "no": "FALLITA: GLI ALIENI CONTRATTACCANO", "": "NESSUN EFFETTO"}.get(str(T[r][c]), "")
+		"G":
+			return "%d PUNTI VENERAZIONE" % int(T[clampi(c, 0, 5)])
+		"H":
+			var h = T[clampi(c, 0, 5)]
+			return ("%+d PUNTI" % int(h)) if h != null and int(h) != 0 else "NESSUN AFFARE"
+		"I":
+			var v = T[r][c]
+			return ("%+d PUNTI" % int(v)) if v != null and int(v) != 0 else "NESSUN AFFARE"
+		"L":
+			return "LANCIO AUTORIZZATO" if T[r][c] else "GLI SCRUPOLI IMPEDISCONO IL LANCIO"
+		"O":
+			var massa := int(T["ABCDEFGH"[clampi(c, 0, 7)]])
+			return ("MASSA %d: DADO %d, %s" % [massa, d, "DANNI ALL'ATTERRAGGIO" if massa > 0 and d == massa else "NESSUN DANNO"]) if massa > 0 else "NESSUN RISCHIO"
+		"P":
+			var z := str(T[clampi(r, 0, 9)])
+			return "ZONA DI ATTERRAGGIO: %s" % ("A SCELTA U.C." if z == "scelta" else z.to_upper())
+		"Q":
+			var q: Dictionary = T[clampi(r, 0, 5)]
+			return "NAVE ALIENA %s: ATTACCO %d, DIFESA %d" % [str(q.nome).to_upper(), int(q.att), int(q.dif)]
+		"R":
+			var lato := str(T[clampi(d - 1, 0, 5)])
+			return "INGRESSO DA %s" % lato.to_upper() if lato != "" else "NESSUN INGRESSO"
+	return ""
+
 
 
 static func _segno(v) -> String:
@@ -124,6 +289,10 @@ func modello(lettera: String) -> Dictionary:
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("131316"))
 	if tiro.is_empty() or font == null or R.is_empty():
+		return
+	var tex_o := _originale(str(tiro.t))
+	if tex_o != null:
+		_disegna_originale(tex_o)
 		return
 	var lettera: String = tiro.t
 	var m := modello(lettera)

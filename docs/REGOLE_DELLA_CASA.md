@@ -56,6 +56,10 @@ Restano come prima, confermati dalla ristampa: Psico solo alleanza (la ristampa 
 (scheda allestimento originale); il regolamento della ristampa è identico a quello del 1982,
 quindi anche il rischio di atterraggio resta come al punto 6.
 
+- Schermo delle Tabelle Operazioni della ristampa (Landscape 2, 2026): Tabella O, pianeta H, massa 3
+  (la prima edizione diceva 4); Tabella I, colonna personalità 2: righe 5 e 6 valgono +3 e +4.
+  Il gioco ora segue lo schermo della ristampa, che è anche la grafica delle tabelle mostrate.
+
 ## Settori pronti
 
 I tre settori (Alderan, Balder Jones, Magna Pericula) vengono dai fogli Excel della Tana dei
