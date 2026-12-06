@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c5bbr02uh3or5"
-path="res://.godot/imported/dreadnought_0.jpg-7e5cb8799e9d52c038bf5fb724124b23.ctex"
+uid="uid://bvhx07fluyuu"
+path="res://.godot/imported/gladiator_0.webp-d3db5d6d68eae8ee16c904a24d8ac76e.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "81391e9ab616e796650391517b89fad0"
+"md5": "b1c5f1463c96fbe0985dc39d243a3f99"
 }
 
 [deps]
 
-source_file="res://modelli/navi/dreadnought_0.jpg"
-dest_files=["res://.godot/imported/dreadnought_0.jpg-7e5cb8799e9d52c038bf5fb724124b23.ctex"]
+source_file="res://modelli/navi/gladiator_0.webp"
+dest_files=["res://.godot/imported/gladiator_0.webp-d3db5d6d68eae8ee16c904a24d8ac76e.ctex"]
 
 [params]
 

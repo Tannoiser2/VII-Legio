@@ -312,3 +312,25 @@ func _scelto(pos: Vector2, raggio := 46.0) -> Node3D:
 			d_min = d
 			migliore = n
 	return migliore
+
+
+## Le navi della Legione (modelli Meshy dalle tavole), con il muso girato lungo -X.
+const MODELLO_NAVE := {"Frombola": "frombola", "Gladium": "gladium", "Spatha": "spatha", "Hasta": "hasta", "Gladiator": "gladiator"}
+const NAVE_ROVESCIA := ["hasta", "spatha", "gladium"]
+## Su questi modelli il fianco con il nome dipinto bene sta dall'altra parte rispetto alle altre.
+const NAVE_ALTRO_FIANCO := ["hasta", "spatha", "gladiator"]
+
+
+## fianco_nome: gira la nave in modo che il fianco col nome leggibile stia dal lato -Z.
+func _nave(scafo: String, misura: float, fianco_nome := false) -> Node3D:
+	var nome: String = MODELLO_NAVE.get(scafo, "frombola")
+	if OS.get_environment("VII_NAVE") != "":  # solo per gli screenshot di prova
+		nome = OS.get_environment("VII_NAVE")
+	var interno := _istanza("navi/" + nome, misura)
+	if nome in NAVE_ROVESCIA:
+		interno.rotation.y = PI
+	if fianco_nome and nome in NAVE_ALTRO_FIANCO:
+		interno.rotation.y += PI
+	var perno := Node3D.new()
+	perno.add_child(interno)
+	return perno

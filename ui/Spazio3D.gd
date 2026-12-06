@@ -7,7 +7,6 @@ const CartaScript := preload("res://ui/Carta.gd")
 const DY := 7.0                      # distanza fra un livello e l'altro
 const MODELLO_TIPO := {"A": "terra", "B": "callisto", "C": "mercury", "D": "mars", "E": "io",
 	"F": "venus", "G": "jupiter", "H": "saturn"}
-const MODELLO_NAVE := {"Frombola": "corvette", "Gladium": "frigate", "Spatha": "corsair", "Hasta": "dreadnought"}
 
 var partita: Partita
 var giocatore := 0
@@ -126,7 +125,7 @@ func ricostruisci() -> void:
 		_etichetta(nome, _pos(c) + Vector3(0, 0.02, 1.15), Color.WHITE if c.z == livello_rel else Color(1, 1, 1, 0.5))
 	# la nave del comandante, girata nella direzione dell'ultimo tratto
 	var scafo: String = partita.scafo(giocatore).nome
-	var nave := _istanza("navi/" + MODELLO_NAVE.get(scafo, "corvette"), 1.4)
+	var nave := _nave(scafo, 1.4)
 	nave.position = _pos(st.pos) + Vector3.UP * 0.55
 	if p.stato == "pianeta" or st.pos == Vector3i.ZERO:
 		nave.position += Vector3(1.15, 0.35, 0.6)  # atterrata o alla base: accanto al globo

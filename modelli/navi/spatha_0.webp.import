@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://p4bktqdgotel"
-path="res://.godot/imported/corvette_0.jpg-31e4bf5dde7f0f66c1318302c1742304.ctex"
+uid="uid://bji0tceqyo1un"
+path="res://.godot/imported/spatha_0.webp-c50d43902669ca40b9a7def4d44f5936.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "b162eb884cb2809f58359150072a4c0d"
+"md5": "e38decaff0a72f8d3870e2f7aed91579"
 }
 
 [deps]
 
-source_file="res://modelli/navi/corvette_0.jpg"
-dest_files=["res://.godot/imported/corvette_0.jpg-31e4bf5dde7f0f66c1318302c1742304.ctex"]
+source_file="res://modelli/navi/spatha_0.webp"
+dest_files=["res://.godot/imported/spatha_0.webp-c50d43902669ca40b9a7def4d44f5936.ctex"]
 
 [params]
 

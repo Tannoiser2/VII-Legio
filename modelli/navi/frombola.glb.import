@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b61pe2p3fbdc5"
-path="res://.godot/imported/corsair.glb-c79b9181df773461db7515d7dc3457e8.scn"
+uid="uid://cr60nesdgi5x"
+path="res://.godot/imported/frombola.glb-98c7fc164339cec8c72d33a6292e4c5a.scn"
 
 [deps]
 
-source_file="res://modelli/navi/corsair.glb"
-dest_files=["res://.godot/imported/corsair.glb-c79b9181df773461db7515d7dc3457e8.scn"]
+source_file="res://modelli/navi/frombola.glb"
+dest_files=["res://.godot/imported/frombola.glb-98c7fc164339cec8c72d33a6292e4c5a.scn"]
 
 [params]
 

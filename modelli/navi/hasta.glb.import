@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bx71t16qh1ir0"
-path="res://.godot/imported/frigate.glb-998afd230ba4a6202563948c07881a09.scn"
+uid="uid://bw47pomq40l4a"
+path="res://.godot/imported/hasta.glb-b198d718f29b2b5440fcda0f928a3dd5.scn"
 
 [deps]
 
-source_file="res://modelli/navi/frigate.glb"
-dest_files=["res://.godot/imported/frigate.glb-998afd230ba4a6202563948c07881a09.scn"]
+source_file="res://modelli/navi/hasta.glb"
+dest_files=["res://.godot/imported/hasta.glb-b198d718f29b2b5440fcda0f928a3dd5.scn"]
 
 [params]
 

@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c8pgymlpct56n"
-path="res://.godot/imported/corsair_0.jpg-0f97f031777635b03d3a194ff3e9fb28.ctex"
+uid="uid://cvt3m52gifpvi"
+path="res://.godot/imported/frombola_0.webp-888a81339b5e619679e172995369c278.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "4f7d1d7b7e05208fe61046879b21bc05"
+"md5": "6d01b321c25c5892f742c65c66fa31bf"
 }
 
 [deps]
 
-source_file="res://modelli/navi/corsair_0.jpg"
-dest_files=["res://.godot/imported/corsair_0.jpg-0f97f031777635b03d3a194ff3e9fb28.ctex"]
+source_file="res://modelli/navi/frombola_0.webp"
+dest_files=["res://.godot/imported/frombola_0.webp-888a81339b5e619679e172995369c278.ctex"]
 
 [params]
 

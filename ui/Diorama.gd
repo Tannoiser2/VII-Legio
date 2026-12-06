@@ -9,7 +9,6 @@ extends "res://ui/Vista3D.gd"
 signal equipaggio_toccato(indice: int)
 signal alieno_toccato()
 
-const MODELLO_NAVE := {"Frombola": "corvette", "Gladium": "frigate", "Spatha": "corsair", "Hasta": "dreadnought"}
 ## per tipo di pianeta: suolo chiaro, suolo scuro, cielo in alto, orizzonte, nebbia (0 = niente aria)
 const AMBIENTI := {
 	"A": [Color(0.42, 0.52, 0.3), Color(0.3, 0.36, 0.22), Color(0.28, 0.48, 0.8), Color(0.78, 0.86, 0.94), 0.0025],
@@ -109,20 +108,10 @@ func _scena(p: Partita, g: int) -> void:
 	_oggetti_zona(amb)
 	# la nave posata a sinistra, con la rampa verso il campo
 	var nome_scafo: String = p.scafo(g).nome
-	var nave := _istanza("navi/" + MODELLO_NAVE.get(nome_scafo, "corvette"), 6.5)
-	nave.position = Vector3(-6.2, 1.25, -1.2)
-	nave.rotation.y = deg_to_rad(-20)
+	var nave := _nave(nome_scafo, 6.5, true)
+	nave.position = Vector3(-6.2, 1.0, -1.2)  # sospesa a pochi palmi dal suolo
+	nave.rotation.y = deg_to_rad(160)  # il fianco col nome verso il campo
 	_mondo.add_child(nave)
-	for x in [-1.6, 1.6]:
-		var gamba := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.06
-		cm.bottom_radius = 0.12
-		cm.height = 1.0
-		gamba.mesh = cm
-		gamba.material_override = _opaco(Color("55565c"))
-		gamba.position = nave.position + Vector3(x, -0.75, 0.2)
-		_mondo.add_child(gamba)
 	var rampa := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(5.6, 0.08, 3.8)

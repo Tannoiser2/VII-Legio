@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cykpyrpmqod22"
-path="res://.godot/imported/dreadnought.glb-d6edb358c84c50abefcdaf138ee6800c.scn"
+uid="uid://bd48ic60i8q50"
+path="res://.godot/imported/spatha.glb-6d780a7a6757dd4c5b75cbd90c182ea2.scn"
 
 [deps]
 
-source_file="res://modelli/navi/dreadnought.glb"
-dest_files=["res://.godot/imported/dreadnought.glb-d6edb358c84c50abefcdaf138ee6800c.scn"]
+source_file="res://modelli/navi/spatha.glb"
+dest_files=["res://.godot/imported/spatha.glb-6d780a7a6757dd4c5b75cbd90c182ea2.scn"]
 
 [params]
 

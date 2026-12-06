@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://6lva2fekyjwb"
-path="res://.godot/imported/frigate_0.jpg-75fcdfcbb134d58fc8edb16497db000d.ctex"
+uid="uid://bcqljgni8yxux"
+path="res://.godot/imported/gladium_0.webp-108538f773b01d830f3be94693cc4abe.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "bdb242120f6d3096f7d737deef0e90f5"
+"md5": "89f7e435b5ca3ad7cf2a8be6b60276dd"
 }
 
 [deps]
 
-source_file="res://modelli/navi/frigate_0.jpg"
-dest_files=["res://.godot/imported/frigate_0.jpg-75fcdfcbb134d58fc8edb16497db000d.ctex"]
+source_file="res://modelli/navi/gladium_0.webp"
+dest_files=["res://.godot/imported/gladium_0.webp-108538f773b01d830f3be94693cc4abe.ctex"]
 
 [params]
 

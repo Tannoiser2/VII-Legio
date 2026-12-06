@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://d14nnm4d0o5du"
-path="res://.godot/imported/corvette.glb-47bbc70213311736ca324d8806f4a5c9.scn"
+uid="uid://b8j2s6cpbsm6j"
+path="res://.godot/imported/gladiator.glb-27527ac2f2262fe3d87e23c5be1bead8.scn"
 
 [deps]
 
-source_file="res://modelli/navi/corvette.glb"
-dest_files=["res://.godot/imported/corvette.glb-47bbc70213311736ca324d8806f4a5c9.scn"]
+source_file="res://modelli/navi/gladiator.glb"
+dest_files=["res://.godot/imported/gladiator.glb-27527ac2f2262fe3d87e23c5be1bead8.scn"]
 
 [params]
 
