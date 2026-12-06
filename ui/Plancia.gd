@@ -494,9 +494,9 @@ func _get_tooltip(at: Vector2) -> String:
 
 # ------------------------------------------------------ C.A.A.: Gladiator e Droide
 ## Le tessere della planimetria per i componenti dei container del Gladiator.
-const TESSERA_CAA := {"jna": "serbatoi", "is": "ho12", "po": "magazzino", "fi": "magazzino", "z11": "laser",
-	"sok": "scudi", "m2": "computer", "mls": "camera_stagna", "msl": "camera_stagna", "vss": "radar",
-	"c9": "c9", "b22": "sil4", "tot": "tot", "mca": "mca", "": "libero"}
+const TESSERA_CAA := {"jna": "serbatoi", "is": "is", "po": "po", "fi": "fi", "z11": "laser",
+	"sok": "scudi", "m2": "m2", "mls": "mls", "msl": "msl", "vss": "radar",
+	"c9": "c9", "b22": "b22", "tot": "tot", "mca": "mca", "": "libero"}
 
 
 func _disegna_caa() -> void:
@@ -606,12 +606,18 @@ func _droide_caa(area: Rect2, dmv: Array, rotti: Array, vivo: bool, giu: bool) -
 		var r := Rect2(Vector2(x0 + (i % 5) * cw, y0 + (i / 5) * ch), Vector2(cw, ch)).grow(-3)
 		draw_rect(r, Color("2b2c31"))
 		draw_rect(r, Color("57585f"), false, 1.5)
-		draw_string(font, r.position + Vector2(6, fs + 2), str((i + 1) % 10), HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs * 0.8), Color("8d8a84"))
 		var id: String = dmv[i]
+		# l'icona del modulo intercambiabile (braccio o programma), quadrata, sopra la sigla
+		var icona := Grafica.texture("planimetria", "dmv_" + ("danneggiato" if rotti[i] else (id if id != "" else "vuoto")))
+		var lato := minf(r.size.x, r.size.y - fs * 1.3) - 4
+		if icona != null and lato > 8:
+			draw_texture_rect(icona, Rect2(Vector2(r.get_center().x - lato / 2.0, r.position.y + 2), Vector2(lato, lato)), false)
+		draw_string(font, r.position + Vector2(6, fs + 2), str((i + 1) % 10), HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs * 0.8), Color("8d8a84"))
 		if id != "":
 			var sigla: String = Partita.DROIDE_CAA[id].sigla
 			var tw := font_b.get_string_size(sigla, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			draw_string(font_b, Vector2(r.get_center().x - tw / 2.0, r.get_center().y + fs * 0.45), sigla, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, GIALLO if not rotti[i] else Color("8d8a84"))
+			var ys := r.end.y - fs * 0.35 if icona != null else r.get_center().y + fs * 0.45
+			draw_string(font_b, Vector2(r.get_center().x - tw / 2.0, ys), sigla, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, GIALLO if not rotti[i] else Color("8d8a84"))
 		if rotti[i]:
 			draw_line(r.position + Vector2(6, 6), r.end - Vector2(6, 6), ROSSO, 3.0)
 			draw_line(Vector2(r.end.x - 6, r.position.y + 6), Vector2(r.position.x + 6, r.end.y - 6), ROSSO, 3.0)

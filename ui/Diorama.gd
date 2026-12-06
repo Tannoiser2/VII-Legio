@@ -460,7 +460,11 @@ func _pedina_equipaggio(i: int, uomini: int, arma := "", giu := false) -> Node3D
 	var posti := [Vector2(-0.24, -0.12), Vector2(0.0, 0.1), Vector2(0.24, -0.12), Vector2(-0.12, 0.3), Vector2(0.12, 0.3), Vector2(0, -0.32)]
 	var tex := Grafica.texture("sagome", "legionario")
 	if droide and Grafica.texture("sagome", "droide") != null and uomini > 0:
-		var dr := _figura(Grafica.texture("sagome", "droide"), ALTO_LEGIONARIO * 1.15, Color("2a2a2e"))
+		var dr := _figura_3d("res://modelli/figure/droide.glb", ALTO_LEGIONARIO * 1.15, Color("2a2a2e"))
+		if dr != null:
+			dr.get_child(1).visible = false  # sta sulla basetta dell'Equipaggio
+		else:
+			dr = _figura(Grafica.texture("sagome", "droide"), ALTO_LEGIONARIO * 1.15, Color("2a2a2e"))
 		dr.position = Vector3(0, 0.07, 0)
 		dr.rotation.y = deg_to_rad(18)
 		dr.name = "U0"
