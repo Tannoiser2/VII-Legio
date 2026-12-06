@@ -16,6 +16,39 @@ const NOMI_SAP_2 := {"bellici": "Elettronici bellici", "scientifici": "Elettroni
 const NOMI_CLASSE_2 := {"attivati": "attivati", "disattivati": "disattivati", "krets": "Krets", "dalmon": "Dalmon",
 	"punii": "Punii", "fenic": "Fenic", "foederati": "Foederati", "subtablin": "Sub Tablin"}
 
+## C.A.A. Tablin: componenti dei container del Gladiator (scheda nave) e del Droide Multiuso Veles.
+const COMP_CAA := {
+	"jna": {"sigla": "J.NA", "nome": "Serbatoio J.NA", "costo": 1},
+	"is": {"sigla": "I.S.", "nome": "Iperpropulsore", "costo": 2},
+	"po": {"sigla": "P.O.", "nome": "Missile Preciso Optima (10+10)", "costo": 1},
+	"fi": {"sigla": "F.I.", "nome": "Missile Furor Ignis (25)", "costo": 1},
+	"z11": {"sigla": "Z.11", "nome": "Laser di bordo ZIP 11", "costo": 1},
+	"sok": {"sigla": "SOK", "nome": "Scudo di bordo SOK", "costo": 1},
+	"m2": {"sigla": "M.II", "nome": "Computer Mater II", "costo": 2},
+	"mls": {"sigla": "M.L.S.", "nome": "Modulo laser di sbarco", "costo": 1},
+	"msl": {"sigla": "M.S.L.", "nome": "Modulo sbarco lanciamissili", "costo": 2},
+	"vss": {"sigla": "VSS", "nome": "Radar Visus", "costo": 1},
+	"c9": {"sigla": "C.9", "nome": "Rilevatore di rotta Capto 9", "costo": 1},
+	"b22": {"sigla": "B.22", "nome": "Duplicatore Bis 22 Imago", "costo": 1},
+	"tot": {"sigla": "TOT", "nome": "Bomba ionica Tot 100%", "costo": 2},
+	"mca": {"sigla": "M.C.A.", "nome": "Micro computer d'attacco", "costo": 1},
+}
+const DROIDE_CAA := {
+	"bma": {"sigla": "B.M.A.", "nome": "Braccio lancia micromissile (2, una volta)"},
+	"bal": {"sigla": "B.A.L.", "nome": "Braccio armato laser (1)"},
+	"bs": {"sigla": "B.S.", "nome": "Braccio scudo (difesa 3)"},
+	"bio": {"sigla": "BIO", "nome": "Programma biologico"},
+	"geo": {"sigla": "GEO", "nome": "Programma geologico"},
+	"bot": {"sigla": "BOT", "nome": "Programma botanico"},
+	"el": {"sigla": "EL", "nome": "Programma elettronico"},
+	"trd": {"sigla": "TRD", "nome": "Traduttore"},
+	"pp": {"sigla": "P.P.", "nome": "Psico proiettore"},
+	"mec": {"sigla": "MEC", "nome": "Programma meccanico"},
+}
+const SCAFO_CAA := {"nome": "Gladiator", "livello": 0, "grado": "Proconsul Specialis", "spazi": 6, "min_e": 0,
+	"max_radar": 3, "max_serb": 3, "spinta": 5, "promozione": 999999, "tot": true}
+const COSTO_DROIDE := 3
+
 var R: Dictionary = {}
 var rng := RandomNumberGenerator.new()
 var settore := Settore.new()
@@ -41,22 +74,33 @@ func inizia(nomi: Array, opzioni: Dictionary, seme: int, settore_pronto = null) 
 	R = carica_regole()
 	rng.seed = seme
 	opz = {"esterno": opzioni.get("esterno", false), "mosse_max": int(opzioni.get("mosse_max", 0)),
-		"tablin": bool(opzioni.get("tablin", false))}
+		"tablin": bool(opzioni.get("tablin", false)), "caa": bool(opzioni.get("caa", false))}
+	if opz.caa:
+		# C.A.A. Tablin: gioco avanzato nello spazio Tablin, a tempo (S.C. A: almeno 15 mosse)
+		opz.esterno = true
+		opz.tablin = false
+		if opz.mosse_max <= 0:
+			opz.mosse_max = 15
 	if settore_pronto != null:
 		settore.da_dizionario(settore_pronto)
 		settore.esterno = opz.esterno  # i rischi del settore valgono solo nel gioco avanzato
 	else:
-		settore.genera(rng, opz.esterno)
+		settore.genera(rng, opz.esterno, opz.caa)
+	if opz.caa and settore.rischi_caa.is_empty():
+		settore.genera_rischi_caa(rng)
 	var b: Dictionary = settore.base()
 	giocatori.clear()
 	for n in nomi:
 		giocatori.append({"nome": n, "grado": 0, "punti": 0, "pers": 0, "pers_scelta": false,
 			"nave": {}, "us": {}, "x": b.x, "y": b.y, "l": b.l, "stato": "base",
 			"da_allestire": true, "pid": -1, "visti": [], "info_usate": 0, "ha_mosso": false,
-			"azione_fatta": false, "foglio": [], "uomini_persi": 0})
+			"azione_fatta": false, "foglio": [], "uomini_persi": 0, "esp": 0, "pol": 0})
 	mossa = 1
 	di_turno = 0
-	_dici(-1, "Lo Spazio Computer ha preparato la zona di galassia da esplorare%s. Tutte le navi sono sul pianeta base." % (" (spazio esterno)" if opz.esterno else ""))
+	if opz.caa:
+		_dici(-1, "Lo Spazio Computer ha preparato un settore di galassia controllato dai Tablin. Gli Ufficiali della Cohors Ausiliaria Astralis partono dalla base con i loro Gladiator: vince chi ha più punti politici dopo %d mosse." % opz.mosse_max)
+	else:
+		_dici(-1, "Lo Spazio Computer ha preparato la zona di galassia da esplorare%s. Tutte le navi sono sul pianeta base." % (" (spazio esterno)" if opz.esterno else ""))
 	_inizio_turno()
 
 
@@ -92,6 +136,8 @@ func gioc(g: int) -> Dictionary:
 
 
 func scafo(g: int) -> Dictionary:
+	if opz.get("caa", false):
+		return SCAFO_CAA
 	var s: Dictionary = R.navi[gioc(g).grado]
 	if opz.get("tablin", false):
 		# Tablin, parte speciale G: le navi superiori hanno solo 2 spazi container in piu'
@@ -106,13 +152,21 @@ func livello_tablin(g: int) -> int:
 
 
 func _nome(g: int) -> String:
+	if opz.get("caa", false):
+		return "Proconsul %s" % gioc(g).nome
 	return "%s %s" % [GRADI[gioc(g).grado], gioc(g).nome]
+
+
+func caa() -> bool:
+	return opz.get("caa", false)
 
 
 # ------------------------------------------------------------ allestimento
 ## cfg: {e, moduli:[id arma...], scudi, laser, radar, computer, serbatoi, tot, pers, us:{tipo, val}}
 ## Restituisce "" se va bene, altrimenti il motivo del rifiuto.
 func controlla_allestimento(g: int, cfg: Dictionary) -> String:
+	if caa():
+		return _controlla_caa(cfg)
 	var s: Dictionary = scafo(g)
 	var e := int(cfg.get("e", 0))
 	var moduli: Array = cfg.get("moduli", [])
@@ -152,6 +206,9 @@ func allestisci(g: int, cfg: Dictionary) -> String:
 	var err := controlla_allestimento(g, cfg)
 	if err != "":
 		return err
+	if caa():
+		_allestisci_caa(g, cfg)
+		return ""
 	var e: Array = []
 	for i in int(cfg.e):
 		e.append(3)
@@ -175,6 +232,116 @@ func allestisci(g: int, cfg: Dictionary) -> String:
 	return ""
 
 
+# ------------------------------------------------ C.A.A.: Gladiator e Droide
+## cfg C.A.A.: {cont: [6 id di COMP_CAA o ""], dmv: [10 id di DROIDE_CAA o ""], pers}
+func _controlla_caa(cfg: Dictionary) -> String:
+	var cont: Array = cfg.get("cont", [])
+	var dmv: Array = cfg.get("dmv", [])
+	if cont.size() != 6 or dmv.size() != 10:
+		return "Il Gladiator ha 6 container e il Droide 10 spazi."
+	var conta := {}
+	for c in cont:
+		if c != "" and not COMP_CAA.has(c):
+			return "Componente sconosciuto: %s." % c
+		conta[c] = int(conta.get(c, 0)) + 1
+	if int(conta.get("jna", 0)) > 2:
+		return "Al massimo 3 J.NA in tutto (uno è già nel settore corazzato): oltre, la spinta ucciderebbe l'U.C."
+	var conta_d := {}
+	for c in dmv:
+		if c != "" and not DROIDE_CAA.has(c):
+			return "Componente del Droide sconosciuto: %s." % c
+		conta_d[c] = int(conta_d.get(c, 0)) + 1
+	for k in ["bio", "geo", "bot", "el", "trd"]:
+		if int(conta_d.get(k, 0)) > 4:
+			return "Non più di quattro %s: il computer del Droide si satura." % DROIDE_CAA[k].sigla
+	return ""
+
+
+## Costo in punti missione di un nuovo allestimento rispetto a quello attuale (alla prima partenza è gratis).
+func costo_caa(g: int, cfg: Dictionary) -> int:
+	var p: Dictionary = gioc(g)
+	if not p.get("caa_partito", false):
+		return 0
+	var n: Dictionary = p.nave
+	var vecchi: Array = n.get("cont", ["", "", "", "", "", ""])
+	var rotti: Array = n.get("rotti", [false, false, false, false, false, false])
+	var costo := 0
+	for i in 6:
+		var c: String = cfg.cont[i]
+		if c != "" and (c != vecchi[i] or rotti[i]):
+			costo += int(COMP_CAA[c].costo)
+	var d_vecchio: Array = n.get("dmv", [])
+	var d_rotti: Array = n.get("dmv_rotti", [])
+	if d_vecchio != cfg.dmv or d_rotti.has(true) or n.get("e", [0]) == [0] or n.is_empty():
+		costo += COSTO_DROIDE
+	return costo
+
+
+func _allestisci_caa(g: int, cfg: Dictionary) -> void:
+	var p: Dictionary = gioc(g)
+	var costo := costo_caa(g, cfg)
+	p.nave = {"caa": true, "cont": cfg.cont.duplicate(), "rotti": [false, false, false, false, false, false],
+		"dmv": cfg.dmv.duplicate(), "dmv_rotti": [false, false, false, false, false, false, false, false, false, false],
+		"e": [3], "moduli": [], "scarico": false, "imago": false}
+	_ricalcola_caa(p)
+	if not p.pers_scelta:
+		p.pers = clampi(int(cfg.get("pers", 0)), 0, 5)
+		p.pers_scelta = true
+	p.da_allestire = false
+	if costo > 0:
+		p.punti -= costo
+		_dici(g, "%s allestisce il suo Gladiator: il Missus addebita %d punti missione (ora %d)." % [_nome(g), costo, p.punti])
+	else:
+		_dici(g, "%s allestisce il suo Gladiator%s." % [_nome(g), "" if p.get("caa_partito", false) else ": la prima dotazione è a carico della Legio"])
+	p.caa_partito = true
+
+
+## I contatori della nave che il resto del motore usa, ricavati dai container integri.
+func _ricalcola_caa(p: Dictionary) -> void:
+	var n: Dictionary = p.nave
+	var conta := {}
+	for i in 6:
+		if n.cont[i] != "" and not n.rotti[i]:
+			conta[n.cont[i]] = int(conta.get(n.cont[i], 0)) + 1
+	n.serbatoi = 1 + int(conta.get("jna", 0))  # il J.NA del settore corazzato è indistruttibile
+	n.laser = int(conta.get("z11", 0))
+	n.scudi = int(conta.get("sok", 0))
+	n.radar = int(conta.get("vss", 0))
+	n.computer = int(conta.get("m2", 0))
+	n.tot = int(conta.get("tot", 0))
+	n["origine"] = {"e": 1}
+
+
+## Quanti componenti integri di un tipo ha la nave (cont) o il Droide (dmv).
+func n_caa(g: int, id: String, droide := false) -> int:
+	var n: Dictionary = gioc(g).nave
+	if n.is_empty() or not n.get("caa", false):
+		return 0
+	var k := 0
+	var lista: Array = n.dmv if droide else n.cont
+	var rotti: Array = n.dmv_rotti if droide else n.rotti
+	if droide and int(n.e[0]) <= 0:
+		return 0
+	for i in lista.size():
+		if lista[i] == id and not rotti[i]:
+			k += 1
+	return k
+
+
+## Toglie dalla nave un componente integro di quel tipo (danno mirato, missile lanciato).
+func _togli_caa(g: int, id: String, lanciato := false) -> bool:
+	var p: Dictionary = gioc(g)
+	for i in 6:
+		if p.nave.cont[i] == id and not p.nave.rotti[i]:
+			if lanciato:
+				p.nave.cont[i] = ""  # il container di un missile lanciato resta vuoto, non danneggiato
+			else:
+				p.nave.rotti[i] = true
+			_ricalcola_caa(p)
+			return true
+	return false
+
+
 # ------------------------------------------------------------------ turni
 func _inizio_turno() -> void:
 	var p: Dictionary = gioc(di_turno)
@@ -182,6 +349,8 @@ func _inizio_turno() -> void:
 	p.ha_mosso = false
 	p.azione_fatta = false
 	p.visti = []
+	if not p.nave.is_empty():
+		p.nave.erase("colpi_su_rotti")
 	if p.stato == "spazio" and not p.nave.is_empty():
 		for pi in _in_radar(p.x, p.y, p.l, mini(p.nave.radar, 3)):
 			p.visti.append(pi.id)
@@ -190,11 +359,13 @@ func _inizio_turno() -> void:
 func fine_turno() -> void:
 	if finita:
 		return
+	if caa():
+		_ripara_mec(di_turno)
 	di_turno += 1
 	if di_turno >= giocatori.size():
 		di_turno = 0
-		if opz.esterno:
-			_fase_aliena()
+		if opz.esterno and not caa():
+			_fase_aliena()  # nello spazio Tablin non ci sono navi aliene (retata di Poh-Mpeu)
 		mossa += 1
 		if opz.mosse_max > 0 and mossa > opz.mosse_max:
 			_fine_a_tempo()
@@ -202,7 +373,24 @@ func fine_turno() -> void:
 	_inizio_turno()
 
 
+## C.A.A.: il programma meccanico del Droide ripara un container per turno se un (6) e' <= ai MEC.
+func _ripara_mec(g: int) -> void:
+	var p: Dictionary = gioc(g)
+	var mec := n_caa(g, "mec", true)
+	if mec <= 0 or not p.nave.rotti.has(true):
+		return
+	var dado := d6()
+	if dado <= mec:
+		var k: int = p.nave.rotti.find(true)
+		p.nave.rotti[k] = false
+		_ricalcola_caa(p)
+		_dici(g, "Il Droide ripara il container %d%s (dado %d)." % [k + 1, (" (%s)" % COMP_CAA[p.nave.cont[k]].sigla) if p.nave.cont[k] != "" else "", dado])
+
+
 func _fine_a_tempo() -> void:
+	if caa():
+		_fine_caa()
+		return
 	var migliore := 0
 	for i in giocatori.size():
 		var a: Dictionary = giocatori[i]
@@ -212,6 +400,25 @@ func _fine_a_tempo() -> void:
 	vincitore = migliore
 	finita = true
 	_dici(-1, "Mosse esaurite: vince %s, il grado più alto." % _nome(migliore))
+
+
+## C.A.A.: vince chi ha piu' punti politici; a parita' l'esperienza. Chi ha punti missione negativi
+## vede azzerato il punteggio vittoria (U.C. 2).
+func punteggio_vittoria(g: int) -> int:
+	var p: Dictionary = gioc(g)
+	return 0 if int(p.punti) < 0 else int(p.pol)
+
+
+func _fine_caa() -> void:
+	var migliore := 0
+	for i in giocatori.size():
+		var a: int = punteggio_vittoria(i)
+		var b: int = punteggio_vittoria(migliore)
+		if a > b or (a == b and int(giocatori[i].esp) > int(giocatori[migliore].esp)):
+			migliore = i
+	vincitore = migliore
+	finita = true
+	_dici(-1, "Tempo di missione scaduto. %s ottiene il grado di FABRICIUS con %d punti politici e può iniziare la carriera senatoriale." % [_nome(migliore), punteggio_vittoria(migliore)])
 
 
 func _in_radar(x: int, y: int, l: int, raggio: int) -> Array:
@@ -360,6 +567,8 @@ func _prossimo_livello_2(pi: Dictionary) -> bool:
 ## I dadi usati restano in info.dadi (uno per livello) per mostrare il percorso sulla scheda.
 func _prossimo_livello(pi: Dictionary) -> bool:
 	var i: Dictionary = pi.info
+	if int(i.liv) == 0 and caa():
+		i["guida"] = 2  # la C.A.A. usa la nuova Scheda Informazioni e la nuova Guida Incontri
 	if int(i.liv) == 0 and opz.get("tablin", false) and not i.has("guida"):
 		# Tablin, parte speciale C: al primo avvistamento un dado dice quale scheda usare (dispari = II)
 		i["guida"] = 2 if d6() % 2 == 1 else 1
@@ -458,7 +667,12 @@ func chiedi_info(g: int, pid: int) -> String:
 		return "Non è il tuo turno."
 	if p.stato == "agganciato":
 		return "Una nave agganciata non riceve informazioni dallo Spazio Computer."
-	if p.nave.is_empty() or p.info_usate >= p.nave.computer:
+	if caa() and not p.nave.is_empty():
+		if p.nave.computer <= 0:
+			return "Serve un Computer Mater II integro."
+		if p.info_usate >= 99:
+			return "Il Mater II è in tilt fino al prossimo turno."
+	elif p.nave.is_empty() or p.info_usate >= p.nave.computer:
 		return "Hai già usato tutti i computer di bordo in questo turno."
 	if not p.visti.has(pid):
 		return "Quel pianeta non è nel raggio dei tuoi radar in questo turno."
@@ -466,6 +680,14 @@ func chiedi_info(g: int, pid: int) -> String:
 	if info_completa(pi):
 		return "Di quel pianeta si sa già tutto."
 	p.info_usate += 1
+	if caa():
+		# Mater II: tante informazioni quante se ne vogliono, ma se un esito (6) e' inferiore
+		# al numero di richieste il computer va in tilt e risponde solo D.N.S.
+		var dado_m := d6()
+		if dado_m < int(p.info_usate):
+			_dici(g, "Richiesta n. %d al Mater II in questo turno (dado %d): il computer va in tilt. D.N.S." % [p.info_usate, dado_m])
+			p.info_usate = 99
+			return ""
 	var liv := int(pi.info.liv) + 1
 	if _prossimo_livello(pi):
 		_dici(g, "Informazione di %d. livello sul pianeta %d: %s." % [liv, pid + 1, riassunto_info(pi)])
@@ -490,7 +712,7 @@ func costo_rotta(segmenti: Array) -> int:
 
 ## segmenti: [{n, dir}] con dir N, NE, E, SE, S, SO, O, NO, ALTO, BASSO (per ALTO e BASSO n = livelli).
 ## atteggiamento: un'azione sul pianeta (vedi azione_pianeta) da eseguire appena atterrati.
-func rotta(g: int, segmenti: Array, atterra := false, atteggiamento := {}) -> String:
+func rotta(g: int, segmenti: Array, atterra := false, atteggiamento := {}, iperspazio := false) -> String:
 	var p: Dictionary = gioc(g)
 	if g != di_turno or finita:
 		return "Non è il tuo turno."
@@ -502,10 +724,76 @@ func rotta(g: int, segmenti: Array, atterra := false, atteggiamento := {}) -> St
 		return "Sei agganciato da una nave aliena: combatti o prova a sganciarti."
 	if p.stato == "pianeta":
 		return "Sei atterrato: per ripartire usa il decollo."
+	if iperspazio:
+		if not caa() or n_caa(g, "is") <= 0:
+			return "Per muoversi in iperspazio serve un Iperpropulsore integro."
+		if costo_rotta(segmenti) < 1:
+			return "Rotta vuota."
+		_rotta_iperspazio(g, segmenti)
+		return ""
 	if costo_rotta(segmenti) > parsec_massimi(g):
 		return "Rotta troppo lunga: %d parsec, i serbatoi ne permettono %d." % [costo_rotta(segmenti), parsec_massimi(g)]
 	_esegui_rotta(g, segmenti, atterra, atteggiamento)
 	return ""
+
+
+## C.A.A.: movimento in iperspazio. Rotta illimitata, niente rischi ne' avvistamenti lungo il tragitto;
+## ogni 10 parsec un punto errore: se un esito (10) (0-9) e' inferiore ai punti errore si esce in un
+## parsec qualsiasi della rotta, scelto dallo S.C. Uscire su un pianeta, su un rischio o fuori dalla
+## Tabula Spatii distrugge la nave.
+func _rotta_iperspazio(g: int, segmenti: Array) -> void:
+	var p: Dictionary = gioc(g)
+	var voce := {"m": mossa, "seg": segmenti.duplicate(true), "noti": -1, "avv": [], "nota": "iperspazio"}
+	p.foglio.append(voce)
+	p.ha_mosso = true
+	p.stato = "spazio"
+	var celle: Array = [Vector3i(p.x, p.y, p.l)]
+	var fuori := false
+	var x: int = p.x
+	var y: int = p.y
+	var l: int = p.l
+	for sg in segmenti:
+		for _i in int(sg.n):
+			if sg.dir == "ALTO" or sg.dir == "BASSO":
+				l += -1 if sg.dir == "ALTO" else 1
+			else:
+				var d: Vector2i = Settore.DIREZIONI[sg.dir]
+				x += d.x
+				y += d.y
+			celle.append(Vector3i(x, y, l))
+	var lung := costo_rotta(segmenti)
+	var errore := lung / 10
+	var dado := d10() % 10
+	var arrivo: Vector3i = celle[celle.size() - 1]
+	var descr: Array = []
+	for sg in segmenti:
+		descr.append("%d %s" % [int(sg.n), Settore.NOMI_DIR[sg.dir]])
+	_dici(g, "%s entra in iperspazio: %s (%d parsec)." % [_nome(g), " + ".join(descr), lung])
+	if dado < errore and celle.size() > 2:
+		# [CASA] lo S.C. sceglie a caso, ma mai un parsec con pianeti o rischi
+		var buone: Array = []
+		for k in range(1, celle.size() - 1):
+			var c: Vector3i = celle[k]
+			if c.z >= 0 and c.z < Settore.LIVELLI and settore.dentro(c.x, c.y) and not settore.casella_occupata(c.x, c.y, c.z):
+				buone.append(c)
+		if not buone.is_empty():
+			arrivo = buone[rng.randi_range(0, buone.size() - 1)]
+		_dici(g, "[segreto] Errore di calcolo (dado %d): la nave di %s esce dall'iperspazio in %s." % [dado, p.nome, Settore.nome_casella(arrivo.x, arrivo.y, arrivo.z)], false)
+	fuori = arrivo.z < 0 or arrivo.z >= Settore.LIVELLI or not settore.dentro(arrivo.x, arrivo.y)
+	if fuori:
+		_dici(g, "La nave esce dall'iperspazio fuori dalla Tabula Spatii ed è data per dispersa.")
+		_salvataggio(g, "dispersa in iperspazio")
+		return
+	if settore.casella_occupata(arrivo.x, arrivo.y, arrivo.z):
+		_dici(g, "La nave si rimaterializza dove c'è già qualcosa: è come apparire al centro di una luna!")
+		_salvataggio(g, "uscita dall'iperspazio in un parsec occupato")
+		return
+	p.x = arrivo.x
+	p.y = arrivo.y
+	p.l = arrivo.z
+	voce["fine_is"] = [arrivo.x, arrivo.y, arrivo.z]
+	_dici(g, "Uscita dall'iperspazio.")
+	_avvistamenti(g, [arrivo], [lung], voce)
 
 
 func _esegui_rotta(g: int, segmenti: Array, atterra: bool, atteggiamento: Dictionary) -> void:
@@ -588,10 +876,10 @@ func _esegui_rotta(g: int, segmenti: Array, atterra: bool, atteggiamento: Dictio
 				atterra_su = null
 				al_limite = false
 				_dici(g, "[segreto] La nave di %s si ferma in una rete magneto-gravitazionale al %d. parsec." % [p.nome, psc[i]], false)
-				if p.us.get("tipo", "") == "psi":
+				if p.us.get("tipo", "") == "psi" or n_caa(g, "c9") > 0:
 					voce.noti = psc[i]
 					voce.nota = "rete"
-					_dici(g, "Il Princeps PSI avverte una rete magneto-gravitazionale: la tua rotta si è fermata al %d. parsec." % psc[i], false)
+					_dici(g, "%s avverte una rete magneto-gravitazionale: la tua rotta si è fermata al %d. parsec." % ["Il Capto 9" if caa() else "Il Princeps PSI", psc[i]], false)
 					_rischio_psi(g)
 				break
 			if settore.e_distorsione(c.x, c.y, c.z):
@@ -603,6 +891,25 @@ func _esegui_rotta(g: int, segmenti: Array, atterra: bool, atteggiamento: Dictio
 				_dici(g, "Distorsione Nullius al %d. parsec: la rotta finisce qui e la nave viene trasportata altrove." % psc[i])
 				spostato = true
 				break
+			if caa():
+				var esito_caa := _rischio_caa_in(g, c, i, celle, psc, voce, segmenti)
+				if p.stato == "base":
+					return  # nave distrutta lungo la rotta
+				if esito_caa == "ferma":
+					celle = celle.slice(0, i)
+					atterra_su = null
+					al_limite = false
+					break
+				if esito_caa == "frattura":
+					var partenza: Vector3i = celle[0]
+					celle = [partenza]
+					psc = [0]
+					al_limite = false
+					atterra_su = settore.pianeta_in(partenza.x, partenza.y, partenza.z)
+					if atterra_su != null and incontri.has(atterra_su.id):
+						incontri[atterra_su.id].ostili = true  # credevano di essersi liberati della nave
+						atteggiamento = {"tipo": "attendi", "scudi": true}
+					break
 	var ultima: Vector3i = celle[celle.size() - 1]
 	p.x = ultima.x
 	p.y = ultima.y
@@ -611,8 +918,15 @@ func _esegui_rotta(g: int, segmenti: Array, atterra: bool, atteggiamento: Dictio
 		voce.noti = psc[celle.size() - 1]
 		voce.nota = "limite"
 		_dici(g, "Hai raggiunto il limite della zona da esplorare: ti fermo al %d. parsec di rotta." % psc[celle.size() - 1])
-	# 4) avvistamenti lungo tutta la rotta
-	_avvistamenti(g, celle, psc, voce)
+	# 4) avvistamenti lungo tutta la rotta (non dopo una Mina Elettronica: vale per il tragitto successivo)
+	if p.nave.get("mine_el_attive", false):
+		p.nave.erase("mine_el_attive")
+		_dici(g, "Radar e computer impazziti per una Mina Elettronica: in questo tragitto nessun avvistamento.")
+	else:
+		_avvistamenti(g, celle, psc, voce)
+	if p.nave.get("mine_el", false):
+		p.nave.erase("mine_el")
+		p.nave["mine_el_attive"] = true
 	# 5) buco nero
 	if opz.esterno and settore.buco_nero != null:
 		_buco_nero(g, celle, psc)
@@ -689,8 +1003,67 @@ func _buco_nero(g: int, celle: Array, psc: Array) -> void:
 		_danni_nave(g, -esito)
 
 
+## C.A.A.: rischi Tablin incontrati lungo la rotta nella casella c (indice i).
+## Restituisce "" (si prosegue), "ferma" (il Capto 9 ferma la rotta prima) o "frattura".
+func _rischio_caa_in(g: int, c: Vector3i, i: int, celle: Array, psc: Array, voce: Dictionary, segmenti: Array) -> String:
+	var p: Dictionary = gioc(g)
+	var t := settore.rischio_caa(c.x, c.y, c.z)
+	match t:
+		"ft":
+			if n_caa(g, "c9") > 0:
+				voce.noti = psc[i - 1]
+				voce.nota = "frattura"
+				_dici(g, "Il Capto 9 rileva una Frattura Temporale al %d. parsec: la rotta si ferma un parsec prima." % psc[i])
+				_rischio_psi(g)
+				return "ferma"
+			voce.nota = "frattura"
+			voce.noti = 0
+			_dici(g, "La nave attraversa una Frattura Temporale al %d. parsec e si ritrova al punto di partenza della rotta, senza alcun segno del ritorno nel tempo." % psc[i])
+			return "frattura"
+		"fm":
+			var lung := costo_rotta(segmenti)
+			var danni := 0 if lung <= 5 else (2 if lung <= 10 else 4)
+			_dici(g, "Urto con una Fascia di Meteoriti al %d. parsec (rotta di %d parsec): %s." % [psc[i], lung, ("%d danni" % danni) if danni > 0 else "a quella velocità nessun guaio"])
+			if danni > 0:
+				_danni_nave(g, danni)
+		"me":
+			p.nave["mine_el"] = true
+			_dici(g, "[segreto] La nave di %s attraversa una Mina Elettronica al %d. parsec: radar e computer impazziti per il prossimo tragitto." % [p.nome, psc[i]], false)
+		"mn":
+			_mina_nucleare(g, Vector2i(c.x, c.y), c.z, psc[i])
+	return ""
+
+
+## Mina nucleare: un esito (6) di danni; le mine adiacenti esplodono a catena. Poi spariscono.
+func _mina_nucleare(g: int, cella: Vector2i, l: int, parsec: int) -> void:
+	var mine: Array = settore.rischi_caa[l].mn
+	var coda: Array = [cella]
+	var totale := 0
+	var scoppi := 0
+	while not coda.is_empty():
+		var m: Vector2i = coda.pop_front()
+		if not mine.has(m):
+			continue
+		mine.erase(m)
+		scoppi += 1
+		var d := d6()
+		totale += d
+		for altra in mine.duplicate():
+			if Settore.dist(altra.x, altra.y, m.x, m.y) <= 1:
+				coda.append(altra)
+	_dici(g, "Mina Nucleare al %d. parsec: %s, %d danni." % [parsec, "esplode" if scoppi == 1 else "esplodono %d mine a catena" % scoppi, totale])
+	_danni_nave(g, totale)
+
+
 func _rischio_psi(g: int) -> void:
 	var p: Dictionary = gioc(g)
+	if caa():
+		# il Capto 9 rischia di fondere con esiti 1, 2 e 3 (6), lasciando vuoto il container
+		var d := d6()
+		if d <= 3:
+			_togli_caa(g, "c9", true)
+			_dici(g, "Il Capto 9 fonde per lo sforzo (dado %d): il suo container resta vuoto." % d)
+		return
 	if d6() % 2 == 1:  # 50%
 		p.us = {}
 		p.punti -= 3
@@ -715,8 +1088,8 @@ func _distorsione(g: int):
 	p.y = clampi(y, 0, settore.alt - 1)
 	p.l = clampi(l, 0, Settore.LIVELLI - 1)
 	_dici(g, "[segreto] La distorsione porta la nave di %s in %s." % [p.nome, Settore.nome_casella(p.x, p.y, p.l)], false)
-	if p.us.get("tipo", "") == "psi":
-		_dici(g, "Il Princeps PSI percepisce il punto di uscita: %d parsec verso %s." % [quanto, ["Nord", "Est", "Sud", "Ovest", "l'Alto", "il Basso"][dir - 1]], false)
+	if p.us.get("tipo", "") == "psi" or n_caa(g, "c9") > 0:
+		_dici(g, "%s percepisce il punto di uscita: %d parsec verso %s." % ["Il Capto 9" if caa() else "Il Princeps PSI", quanto, ["Nord", "Est", "Sud", "Ovest", "l'Alto", "il Basso"][dir - 1]], false)
 		_rischio_psi(g)
 	var pi = settore.pianeta_in(p.x, p.y, p.l)
 	if pi != null:
@@ -765,12 +1138,21 @@ func _atterra(g: int, pi: Dictionary, atteggiamento: Dictionary) -> void:
 		"subito": false, "missione": "", "punti": 0, "bonus_extra": false, "all_falliti": 0,
 		"comm_turni": 0, "fatte": [], "riatterrato": false, "scudi": true, "tornati": false,
 		"copia_nave": {"e": p.nave.e.duplicate(), "scudi": p.nave.scudi, "laser": p.nave.laser, "radar": p.nave.radar,
-			"computer": p.nave.computer, "serbatoi": p.nave.serbatoi}}
+			"computer": p.nave.computer, "serbatoi": p.nave.serbatoi,
+			"rotti": p.nave.get("rotti", []).duplicate(), "dmv_rotti": p.nave.get("dmv_rotti", []).duplicate()}}
 	_dici(g, "%s atterra sul pianeta %d." % [_nome(g), pi.id + 1])
 	if pi.noto:
 		_dici(g, "Pianeta noto: qui non ci sono più punti da ottenere.")
 		return
-	if opz.esterno:
+	if caa():
+		p.erase("guardiano_abbattuto")
+		_guardiano(g, pi, true)
+		if p.stato != "pianeta":
+			return
+		if int(p.get("guardiano_abbattuto", -1)) == pi.id:
+			_visita(pi.id, g)["guardiano_distrutto"] = true
+			p.erase("guardiano_abbattuto")
+	elif opz.esterno:
 		_rischio_atterraggio(g, pi)
 		if p.stato != "pianeta":
 			return
@@ -791,6 +1173,43 @@ func _atterra(g: int, pi: Dictionary, atteggiamento: Dictionary) -> void:
 		v.scudi = atteggiamento.get("scudi", true)
 		_turno_alieni(g, pi)
 		v.turni += 1
+
+
+## C.A.A.: un Guardiano Orbitale (F.C. = esito (10)) attacca la nave all'atterraggio e al decollo.
+## Combattimento contemporaneo in un solo turno sulle tabelle M e N; distrutto all'atterraggio,
+## al decollo non se ne presenta un altro.
+func _guardiano(g: int, pi: Dictionary, atterraggio: bool) -> void:
+	var p: Dictionary = gioc(g)
+	if pi.base:
+		return
+	if not atterraggio:
+		var v0: Dictionary = visite.get("%d:%d" % [pi.id, g], {})
+		if v0.get("guardiano_distrutto", false):
+			_dici(g, "Nessun Guardiano Orbitale al decollo: il meccanismo Prud-Hentia lo tiene a riposo.")
+			return
+	var fc := d10()
+	var att := 7 * int(p.nave.laser)
+	if n_caa(g, "mca") > 0:
+		att *= 2  # il rilevatore circuitale del M.C.A. raddoppia contro gli elettronici
+	var dif := fc_dif_nave(g, true)
+	var esito := ""
+	var dado_m := 0
+	if att > 0:
+		var diff_m := att - fc
+		dado_m = d6()
+		esito = R.tab.M[dado_m - 1][col7(diff_m)]
+		_tiro(g, "M", dado_m - 1, col7(diff_m), dado_m, "Guardiano Orbitale, differenza %+d" % diff_m)
+	var diff_n := fc - dif
+	var dado_n := d6()
+	var danni := int(R.tab.N[dado_n - 1][col8(diff_n)])
+	_tiro(g, "N", dado_n - 1, col8(diff_n), dado_n, "Guardiano Orbitale, differenza %+d" % diff_n)
+	var fase := "all'atterraggio" if atterraggio else "al decollo"
+	var mio := "nessun laser a bordo" if att <= 0 else ("F.C. %d, dado %d: %s" % [att, dado_m, "DISTRUTTO" if esito == "D" else "nessun effetto"])
+	_dici(g, "Un Guardiano Orbitale (F.C. %d) attacca %s. Fuoco del Gladiator: %s. Il guardiano contro la difesa %d, dado %d: %s." % [fc, fase, mio, dif, dado_n, ("%d danni" % danni) if danni > 0 else "nessun danno"])
+	if atterraggio and esito == "D":
+		p["guardiano_abbattuto"] = pi.id
+	if danni > 0:
+		_danni_nave(g, danni)
 
 
 func _rischio_atterraggio(g: int, pi: Dictionary) -> void:
@@ -892,7 +1311,7 @@ func _fc_testo(c: Dictionary) -> String:
 
 # ------------------------------------------------- fattori di combattimento
 func _pen_radio(pi: Dictionary) -> int:
-	if not opz.esterno:
+	if not opz.esterno or caa():
 		return 0
 	return {"0": 0, "alfa": 1, "beta": 2}.get(pi.info.radio, 0)
 
@@ -911,6 +1330,8 @@ func _bonus_ambiente(pi: Dictionary) -> int:
 
 ## F.C. in attacco degli Equipaggi sbarcati. Restituisce {fc, laser, sil}.
 func fc_att_equipaggi(g: int, pi: Dictionary, con_armi := true) -> Dictionary:
+	if caa():
+		return fc_att_droide(g, pi, con_armi)
 	var p: Dictionary = gioc(g)
 	var v: Dictionary = _visita(pi.id, g)
 	var c: Dictionary = creatura_di(pi)
@@ -955,6 +1376,11 @@ func fc_dif_equipaggi(g: int, pi: Dictionary) -> int:
 	var p: Dictionary = gioc(g)
 	if _mag_ostili(g):
 		return 1
+	if caa():
+		if _visita(pi.id, g).a_terra.is_empty() or int(p.nave.e[0]) <= 0:
+			return 0
+		# sintopelle 1, ogni braccio scudo 3, il modulo lanciamissili 5, il modulo laser 1
+		return 1 + 3 * n_caa(g, "bs", true) + 5 * mini(1, n_caa(g, "msl")) + mini(1, n_caa(g, "mls")) + int(p.pers)
 	var v: Dictionary = _visita(pi.id, g)
 	var pen := _pen_radio(pi)
 	var tot := 0
@@ -973,8 +1399,39 @@ func fc_dif_equipaggi(g: int, pi: Dictionary) -> int:
 	return tot
 
 
+## C.A.A.: F.C. in attacco del Droide sbarcato (braccia, moduli di sbarco, personalita' dell'U.C.).
+func fc_att_droide(g: int, pi: Dictionary, con_armi := true) -> Dictionary:
+	var p: Dictionary = gioc(g)
+	var v: Dictionary = _visita(pi.id, g)
+	if v.a_terra.is_empty() or int(p.nave.e[0]) <= 0:
+		return {"fc": 0, "laser": false, "sil": false}
+	var tot := 0
+	if con_armi:
+		tot += n_caa(g, "bal", true)
+		if not p.nave.get("scarico", false):
+			tot += 2 * n_caa(g, "bma", true)
+			if n_caa(g, "msl") > 0:
+				tot += 10  # mini missile P.O. 5+5 del modulo di sbarco
+		if n_caa(g, "mls") > 0:
+			tot += 5
+		if n_caa(g, "mca") > 0 and _elettronico(pi):
+			tot *= 2
+	tot += int(p.pers)
+	return {"fc": tot, "laser": n_caa(g, "bal", true) > 0 or n_caa(g, "mls") > 0, "sil": false, "missili": not p.nave.get("scarico", false)}
+
+
+func _elettronico(pi: Dictionary) -> bool:
+	var c := creatura_di(pi)
+	return not c.is_empty() and str(c.get("regno", "")) == "EL"
+
+
 func fc_att_nave(g: int, pi: Dictionary) -> int:
 	var c: Dictionary = creatura_di(pi)
+	if caa():
+		var v7 := 7 * int(gioc(g).nave.laser)
+		if n_caa(g, "mca") > 0 and _elettronico(pi):
+			v7 *= 2
+		return v7
 	var val := 6 * int(gioc(g).nave.laser)
 	if c.get("laser_doppio", false):
 		val *= 2
@@ -985,6 +1442,8 @@ func fc_dif_nave(g: int, scudi_attivi: bool) -> int:
 	var n: Dictionary = gioc(g).nave
 	if _mag_ostili(g):
 		return 1
+	if caa():
+		return 6 * int(n.scudi) if scudi_attivi and n.scudi > 0 and not n.get("imago", false) else 2
 	if scudi_attivi and n.scudi > 0:
 		return 5 * int(n.scudi)
 	return 2
@@ -1023,9 +1482,15 @@ func azione_pianeta(g: int, az: Dictionary) -> String:
 		return "Non è il tuo turno."
 	if p.stato != "pianeta":
 		return "Non sei atterrato su un pianeta."
+	if az.get("tipo", "") == "tablin":
+		if p.azione_fatta and not _in_citta(g):
+			return "Hai già agito in questo turno."
+		return azione_tablin(g, az)
 	if p.azione_fatta or p.ha_mosso:
 		return "Hai già agito in questo turno."
 	var pi: Dictionary = settore.pianeti[p.pid]
+	if caa() and _visita(pi.id, g).get("deve_partire", false) and az.get("tipo", "") != "decolla":
+		return "Ora l'U.C. deve tornare alla nave e ripartire."
 	var err := _controlla_azione(g, pi, az)
 	if err != "":
 		return err
@@ -1048,6 +1513,13 @@ func _controlla_azione(g: int, pi: Dictionary, az: Dictionary) -> String:
 	var v: Dictionary = _visita(pi.id, g)
 	var tipo: String = az.get("tipo", "")
 	var da_sbarcare: Array = az.get("equipaggi", [])
+	if caa() and az.get("imago", false):
+		if n_caa(g, "b22") <= 0:
+			return "Non hai un Duplicatore Imago integro."
+		if not v.a_terra.is_empty() or not da_sbarcare.is_empty():
+			return "Con l'Imago attivato il Droide non può stare a terra."
+	if caa() and not da_sbarcare.is_empty() and int(p.nave.e[0]) <= 0:
+		return "Il Droide è distrutto: va ricostruito alla base."
 	for i in da_sbarcare:
 		if int(i) < 0 or int(i) >= p.nave.e.size() or p.nave.e[int(i)] < 3:
 			return "È vietato sbarcare Equipaggi con meno di 3 uomini."
@@ -1063,6 +1535,10 @@ func _controlla_azione(g: int, pi: Dictionary, az: Dictionary) -> String:
 				return "Prima reimbarca gli Equipaggi."
 			return ""
 		"decolla":
+			if az.get("is", false):
+				if not caa() or n_caa(g, "is") <= 0:
+					return "Per l'iperspazio serve un Iperpropulsore integro."
+				return "" if costo_rotta(az.get("segmenti", [])) >= 1 else "Rotta vuota."
 			if costo_rotta(az.get("segmenti", [])) > parsec_massimi(g):
 				return "Rotta di decollo troppo lunga."
 			if costo_rotta(az.get("segmenti", [])) < 1:
@@ -1074,7 +1550,8 @@ func _controlla_azione(g: int, pi: Dictionary, az: Dictionary) -> String:
 			if az.get("con", "nave") == "nave":
 				if not v.a_terra.is_empty() or not da_sbarcare.is_empty():
 					return "I Laser di bordo non tirano con Equipaggi a terra."
-				if p.nave.laser <= 0:
+				var missili: bool = caa() and ((az.get("fi", false) and n_caa(g, "fi") > 0) or (az.get("po", false) and n_caa(g, "po") > 0))
+				if p.nave.laser <= 0 and not missili:
 					return "Non hai Laser di bordo."
 				if _zona_non_vitale(pi):
 					return "In un ambiente non vitale i fattori della nave non si possono usare."
@@ -1102,10 +1579,30 @@ func _controlla_missione(g: int, pi: Dictionary, az: Dictionary) -> String:
 		if v.fatte.has("raccolta"):
 			return "La raccolta si fa una sola volta per pianeta."
 		return "" if a_terra else "Serve un Equipaggio a terra."
+	if m == "informazioni":
+		if not caa():
+			return "La richiesta di informazioni è una missione della C.A.A."
+		if v.fatte.has("informazioni"):
+			return "Le informazioni si chiedono una volta sola."
+		if not (v.missione in ["alleanza", "commercio", "ricerca", "ricerca_el"]) or int(v.punti) < 1:
+			return "Si chiedono informazioni solo dopo una missione pacifica riuscita (almeno un punto)."
+		return ""
 	if c.is_empty() or incontri[pi.id].alieni.is_empty():
 		return "Non ci sono alieni con cui svolgere missioni."
 	if not c.missioni.has(m):
 		return "Con i %s questa missione non è possibile." % c.nome
+	if m == "duello":
+		if not caa():
+			return "Il duello è una missione della C.A.A."
+		if not a_terra:
+			return "Il duello si propone con il Droide sbarcato."
+		if v.missione != "" or not v.fatte.is_empty() or v.sparato:
+			return "Il duello è alternativo a ogni altra missione."
+		if incontri[pi.id].ostili:
+			return "Il duello si propone solo con uno sbarco pacifico."
+		return ""
+	if v.missione == "duello":
+		return "Dopo un duello non si possono svolgere altre missioni."
 	if v.missione != "" and v.missione != m:
 		return "Su ogni pianeta è concesso un solo tipo di missione (oltre all'eliminazione)."
 	var ostili: bool = incontri[pi.id].ostili
@@ -1148,7 +1645,10 @@ func _controlla_missione(g: int, pi: Dictionary, az: Dictionary) -> String:
 		"ricerca":
 			if not opz.esterno:
 				return "La ricerca scientifica esiste solo nello spazio esterno."
-			if SCIENZIATI.get(p.us.get("tipo", ""), "") != (c.regno if int(pi.info.get("guida", 1)) == 2 else pi.info.vita):
+			if caa():
+				if valore_scienziato(g, pi) <= 0:
+					return "Serve nel Droide il programma scientifico adatto a queste forme di vita."
+			elif SCIENZIATI.get(p.us.get("tipo", ""), "") != (c.regno if int(pi.info.get("guida", 1)) == 2 else pi.info.vita):
 				return "Serve a bordo lo scienziato adatto a queste forme di vita."
 			if int(c.tec) <= 0:
 				return "Questa razza non ha un livello tecnologico da studiare."
@@ -1180,6 +1680,10 @@ func _risolvi_azione(g: int, pi: Dictionary, az: Dictionary, appena_atterrato: b
 	var ostili_prima: bool = inc.ostili and not inc.alieni.is_empty()
 	var invisibili: bool = c.get("invisibile", false)
 	v.scudi = az.get("scudi", tipo == "attendi" or (tipo == "fuoco" and az.get("con", "nave") == "nave"))
+	if caa():
+		p.nave.imago = bool(az.get("imago", false))
+		if p.nave.imago:
+			v.scudi = false  # con l'Imago attivato gli scudi restano spenti
 	if tipo == "decolla" and not appena_atterrato:
 		# reimbarco e partenza: gli alieni presenti possono attaccare chi si ritira
 		v.scudi = false if not v.a_terra.is_empty() else v.scudi
@@ -1196,7 +1700,10 @@ func _risolvi_azione(g: int, pi: Dictionary, az: Dictionary, appena_atterrato: b
 			if not v.a_terra.has(int(i)):
 				v.a_terra.append(int(i))
 		v.scesi = true
-		_dici(g, "%s disattiva gli scudi e sbarca %d Equipaggi." % [_nome(g), da_sbarcare.size()])
+		if caa():
+			_dici(g, "%s disattiva gli scudi e sbarca il Droide Multiuso Veles." % _nome(g))
+		else:
+			_dici(g, "%s disattiva gli scudi e sbarca %d Equipaggi." % [_nome(g), da_sbarcare.size()])
 		_dopo_lo_sbarco(g, pi)
 		ostili_prima = inc.ostili and not inc.alieni.is_empty()
 	if not v.a_terra.is_empty():
@@ -1212,12 +1719,15 @@ func _risolvi_azione(g: int, pi: Dictionary, az: Dictionary, appena_atterrato: b
 			v.riatterrato = true
 			inc.zona = _tira_zona(az.get("zona", "deserto"))
 			_dici(g, "Decollo e nuovo atterraggio: la zona ora è %s." % inc.zona)
-			_rischio_atterraggio(g, pi)
+			if not caa():
+				_rischio_atterraggio(g, pi)
 			if p.stato == "pianeta":
 				_turno_alieni(g, pi)
 		"fuoco":
 			var con_nave: bool = az.get("con", "nave") == "nave"
 			var forza := {"fc": fc_att_nave(g, pi), "laser": true, "sil": false} if con_nave else fc_att_equipaggi(g, pi)
+			if caa():
+				forza = _forza_caa(g, pi, az, con_nave, forza)
 			if ostili_prima and not invisibili:
 				# fuoco contro ostili: tiri contemporanei (la Legio spara con la forza di prima)
 				_turno_alieni(g, pi, not con_nave)
@@ -1226,8 +1736,9 @@ func _risolvi_azione(g: int, pi: Dictionary, az: Dictionary, appena_atterrato: b
 			elif ostili_prima:
 				# invisibili aggressivi: prima il loro attacco, poi quel che resta della Legio
 				_turno_alieni(g, pi, not con_nave)
-				if p.stato == "pianeta":
+				if p.stato == "pianeta" and not caa():
 					forza = {"fc": fc_att_nave(g, pi), "laser": true, "sil": false} if con_nave else fc_att_equipaggi(g, pi)
+				if p.stato == "pianeta":
 					_attacco_legio(g, pi, forza, int(az.get("k", 0)), con_nave)
 			else:
 				if invisibili:
@@ -1241,6 +1752,25 @@ func _risolvi_azione(g: int, pi: Dictionary, az: Dictionary, appena_atterrato: b
 				_missione(g, pi, az)
 	if p.stato == "pianeta":
 		v.turni += 1
+
+
+## C.A.A.: missili lanciati con il fuoco (F.I. e P.O. dalla nave, micromissili del Droide).
+func _forza_caa(g: int, pi: Dictionary, az: Dictionary, con_nave: bool, forza: Dictionary) -> Dictionary:
+	var p: Dictionary = gioc(g)
+	if con_nave:
+		var lanciati: Array = []
+		if az.get("fi", false) and _togli_caa(g, "fi", true):
+			forza.fc += 25
+			forza["disintegra"] = true
+			lanciati.append("un Furor Ignis")
+		if az.get("po", false) and _togli_caa(g, "po", true):
+			forza.fc += 20
+			lanciati.append("un Preciso Optima")
+		if not lanciati.is_empty():
+			_dici(g, "%s lancia %s." % [_nome(g), " e ".join(lanciati)])
+	elif forza.get("missili", false):
+		p.nave.scarico = true  # le braccia lanciamissili e il modulo si ricaricano risalendo sulla nave
+	return forza
 
 
 func _dopo_lo_sbarco(g: int, pi: Dictionary) -> void:
@@ -1317,7 +1847,7 @@ func _attacco_legio(g: int, pi: Dictionary, forza: Dictionary, k: int, con_nave:
 				alieni[k - 1].ferito = true
 				alieni[k - 1].fc = ceil(alieni[k - 1].fc / 2.0)
 	var nomi_esito := {"": "nessun effetto", "F": "Feriti (metà dei fattori eliminata)", "U": "Uccisi"}
-	_dici(g, "Fuoco %s: F.C. %d contro %d, differenza %+d, dado %d: %s." % ["dei Laser di bordo" if con_nave else "degli Equipaggi", forza.fc, int(ceil(difesa)), diff, dado, nomi_esito[esito]])
+	_dici(g, "Fuoco %s: F.C. %d contro %d, differenza %+d, dado %d: %s." % ["dei Laser di bordo" if con_nave else ("del Droide" if caa() else "degli Equipaggi"), forza.fc, int(ceil(difesa)), diff, dado, nomi_esito[esito]])
 	if uccisi > 0:
 		var punti_amoeba := 0
 		if c.get("speciale", "") == "amoeba":
@@ -1344,6 +1874,10 @@ func _eliminati(g: int, pi: Dictionary, forza: Dictionary, punti_amoeba := -1) -
 	var c: Dictionary = creatura_di(pi)
 	if not c.missioni.has("eliminazione") or v.fatte.has("eliminazione"):
 		return  # i punti dell'eliminazione si prendono una volta sola
+	if forza.get("disintegra", false):
+		v.fatte.append("eliminazione")
+		_dici(g, "Il Furor Ignis disintegra l'obiettivo: non resta nulla che dia punti.")
+		return
 	v.fatte.append("eliminazione")
 	var punti := int(c.val_elim)
 	if punti_amoeba >= 0 and c.get("speciale", "") == "amoeba":
@@ -1360,7 +1894,7 @@ func _eliminati(g: int, pi: Dictionary, forza: Dictionary, punti_amoeba := -1) -
 	if punti > 0:
 		v.punti += punti
 		v.bonus_extra = true
-		_dici(g, "Eliminazione riuscita: %d punti, se un Equipaggio completo sbarca e si reimbarca." % punti)
+		_dici(g, "Eliminazione riuscita: %d punti, se %s." % [punti, "il Droide sbarca e risale a bordo" if caa() else "un Equipaggio completo sbarca e si reimbarca"])
 
 
 ## Tiro degli alieni ostili, letto sulla tabella B. e_hanno_sparato: gli Equipaggi hanno fatto fuoco.
@@ -1371,7 +1905,7 @@ func _turno_alieni(g: int, pi: Dictionary, e_hanno_sparato := false) -> void:
 	var v: Dictionary = _visita(pi.id, g)
 	var inc: Dictionary = incontri[pi.id]
 	var c: Dictionary = creatura_di(pi)
-	if c.is_empty() or inc.alieni.is_empty() or c.get("inerme", false):
+	if c.is_empty() or inc.alieni.is_empty() or c.get("inerme", false) or inc.get("bloccati", false):
 		return
 	if not inc.ostili and not c.get("attacca_sempre", false):
 		return
@@ -1417,7 +1951,10 @@ func _turno_alieni(g: int, pi: Dictionary, e_hanno_sparato := false) -> void:
 		perdite += 1
 	if perdite > 0 and c.get("fc_speciale", "") == "cronos":
 		perdite *= d6()
-	_dici(g, "I %s attaccano gli Equipaggi: differenza %+d, dado %d: %s." % [c.nome, diff, dado, ("%d uomini perduti" % perdite) if perdite > 0 else "nessuna perdita"])
+	if caa():
+		_dici(g, "I %s attaccano il Droide: differenza %+d, dado %d: %s." % [c.nome, diff, dado, ("%d colpi" % perdite) if perdite > 0 else "nessun colpo"])
+	else:
+		_dici(g, "I %s attaccano gli Equipaggi: differenza %+d, dado %d: %s." % [c.nome, diff, dado, ("%d uomini perduti" % perdite) if perdite > 0 else "nessuna perdita"])
 	if perdite > 0:
 		_perdi_uomini(g, pi, perdite, true)
 
@@ -1449,7 +1986,10 @@ func _alieni_contro_nave(g: int, pi: Dictionary, n: int) -> void:
 		return
 	if c.get("speciale", "") == "nonons" and scudi_su:
 		if d6() >= 5:
-			p.nave.scudi = maxi(0, int(p.nave.scudi) - 1)
+			if caa():
+				_togli_caa(g, "sok")
+			else:
+				p.nave.scudi = maxi(0, int(p.nave.scudi) - 1)
 			_dici(g, "I Nonons colpiscono gli scudi attivati: uno scudo distrutto.")
 		else:
 			_dici(g, "I Nonons non riescono a superare gli scudi attivati.")
@@ -1479,6 +2019,9 @@ func _alieni_contro_nave(g: int, pi: Dictionary, n: int) -> void:
 
 
 func _perdi_uomini(g: int, pi: Dictionary, quanti: int, in_combattimento: bool) -> void:
+	if caa():
+		_danni_droide(g, quanti)
+		return
 	var p: Dictionary = gioc(g)
 	var v: Dictionary = _visita(pi.id, g)
 	var persi := 0
@@ -1512,6 +2055,9 @@ func _perdi_uomini(g: int, pi: Dictionary, quanti: int, in_combattimento: bool) 
 
 ## Danni alla nave, uno per uno sulla tabella C. Due danni allo scafo di fila la distruggono.
 func _danni_nave(g: int, quanti: int) -> void:
+	if caa():
+		_danni_gladiator(g, quanti)
+		return
 	var p: Dictionary = gioc(g)
 	var n: Dictionary = p.nave
 	var scafo_prima := false
@@ -1553,6 +2099,65 @@ func _danni_nave(g: int, quanti: int) -> void:
 		_salvataggio(g, "serbatoi distrutti")
 
 
+## C.A.A.: ogni danno colpisce il container indicato da un esito (6). Due container gia' danneggiati
+## colpiti nello stesso turno fanno cedere la struttura. Il Duplicatore Imago puo' prendersi i colpi.
+func _danni_gladiator(g: int, quanti: int) -> void:
+	var p: Dictionary = gioc(g)
+	var n: Dictionary = p.nave
+	if n.get("imago", false):
+		var d := d6()
+		if d % 2 == 1:
+			_dici(g, "Il Duplicatore Imago inganna il nemico (dado %d, dispari): è colpita l'immagine, nessun danno." % d)
+			return
+		_dici(g, "Il Duplicatore Imago non basta (dado %d, pari): è colpita la vera nave." % d)
+	var elenco: Array = []
+	for _i in quanti:
+		var dado := d6()
+		var k := dado - 1
+		var cosa: String = COMP_CAA[n.cont[k]].sigla if n.cont[k] != "" else "vuoto"
+		if n.rotti[k]:
+			n["colpi_su_rotti"] = int(n.get("colpi_su_rotti", 0)) + 1
+			elenco.append("container %d già danneggiato" % dado)
+			if int(n.colpi_su_rotti) >= 2:
+				_dici(g, "Danni al Gladiator: %s. Due container già danneggiati colpiti nello stesso turno: la struttura cede!" % ", ".join(elenco))
+				_salvataggio(g, "Gladiator distrutto")
+				return
+		else:
+			n.rotti[k] = true
+			elenco.append("container %d (%s)" % [dado, cosa])
+	_ricalcola_caa(p)
+	_dici(g, "Danni al Gladiator: %s." % ", ".join(elenco))
+
+
+## C.A.A.: i colpi al Droide (tanti quanti le perdite della tabella B) cadono sui suoi 10 spazi, esito (10).
+## Due colpi su parti gia' colpite nello stesso turno lo fanno esplodere.
+func _danni_droide(g: int, quanti: int, per_duello := false) -> void:
+	var p: Dictionary = gioc(g)
+	var n: Dictionary = p.nave
+	var elenco: Array = []
+	var su_rotti := 0
+	for _i in quanti:
+		var dado := d10()
+		var k := dado - 1
+		var cosa: String = DROIDE_CAA[n.dmv[k]].sigla if n.dmv[k] != "" else "vuoto"
+		if n.dmv_rotti[k]:
+			su_rotti += 1
+			elenco.append("spazio %d già colpito" % (k + 1))
+			if su_rotti >= 2:
+				if per_duello:
+					_dici(g, "Colpi al Droide: %s. Due danni su parti già colpite: nulla di fatto." % ", ".join(elenco))
+					return
+				_dici(g, "Colpi al Droide: %s. Due colpi su parti già danneggiate: il Droide esplode!" % ", ".join(elenco))
+				n.e[0] = 0
+				if p.stato == "pianeta" and p.pid >= 0:
+					_visita(p.pid, g).a_terra.clear()
+				return
+		else:
+			n.dmv_rotti[k] = true
+			elenco.append("spazio %d (%s)" % [k + 1, cosa])
+	_dici(g, "Colpi al Droide: %s." % ", ".join(elenco))
+
+
 func _missione(g: int, pi: Dictionary, az: Dictionary) -> void:
 	var p: Dictionary = gioc(g)
 	var v: Dictionary = _visita(pi.id, g)
@@ -1563,9 +2168,16 @@ func _missione(g: int, pi: Dictionary, az: Dictionary) -> void:
 		var punti := int(R.speciali[str(pi.info.extra).to_lower()].punti)
 		v.punti += punti
 		var cosa := {"OZ": "i minerali di OZ", "SECOR": "le gemme delle piante Secor", "DEP1": "i reperti del deposito", "DEP3": "i reperti del deposito"}
-		_dici(g, "Gli Equipaggi raccolgono %s: %d punti al reimbarco." % [cosa.get(pi.info.extra, "il bottino"), punti])
+		_dici(g, "%s %s: %d punti al reimbarco." % ["Il Droide raccoglie" if caa() else "Gli Equipaggi raccolgono", cosa.get(pi.info.extra, "il bottino"), punti])
+		return
+	if m == "informazioni":
+		_richiesta_info(g, pi)
 		return
 	var inc: Dictionary = incontri[pi.id]
+	if m == "duello":
+		v.missione = "duello"
+		_duello(g, pi, int(c.duello) if int(c.get("duello", 0)) > 0 else d6(), bool(az.get("resa", true)), false)
+		return
 	v.missione = m
 	var era_ostile: bool = inc.ostili
 	match m:
@@ -1603,6 +2215,8 @@ func _missione(g: int, pi: Dictionary, az: Dictionary) -> void:
 			var fattore := clampi(int(c.f_all), 1, 4)
 			if p.us.get("tipo", "") == "sociologo":
 				fattore = mini(4, fattore + int(p.us.val))
+			if caa() and n_caa(g, "trd", true) > 0:
+				fattore = mini(4, fattore + n_caa(g, "trd", true))  # ogni Traduttore vale come il sociologo
 			var dado2 := d6()
 			var letto := clampi(dado2 - (int(p.pers) if opz.esterno else 0), 1, 6)
 			var esito2: String = R.tab.E[letto - 1][4 - fattore]
@@ -1648,7 +2262,7 @@ func _missione(g: int, pi: Dictionary, az: Dictionary) -> void:
 			if esito3 == "no" and era_ostile:
 				esito3 = ""  # con alieni già aggressivi il No vale come nulla di fatto
 			if esito3 == "si":
-				var dado_g := clampi(d6() - (int(p.pers) if opz.esterno else 0), 1, 6)
+				var dado_g := clampi(d6() - (int(p.pers) if opz.esterno else 0) + n_caa(g, "pp", true), 1, 6)
 				var punti3 := int(R.tab.G[dado_g - 1])
 				_tiro(g, "G", 0, dado_g - 1, dado_g)
 				v.punti += punti3
@@ -1683,17 +2297,20 @@ func _missione(g: int, pi: Dictionary, az: Dictionary) -> void:
 		"ricerca":
 			v.fatte.append("ricerca")
 			var dado5 := d6()
-			var punti5 := dado5 + int(p.us.val) - int(c.tec)
+			var sci5 := valore_scienziato(g, pi) if caa() else int(p.us.val)
+			var punti5 := dado5 + sci5 - int(c.tec)
 			if punti5 > 0:
 				v.punti += punti5
 				v.bonus_extra = true
-			_dici(g, "Ricerca scientifica: dado %d + scienziato %d - tecnologia aliena %d = %d punti." % [dado5, p.us.val, c.tec, maxi(0, punti5)])
+			_dici(g, "Ricerca scientifica: dado %d + %s %d - tecnologia aliena %d = %d punti." % [dado5, "programmi del Droide" if caa() else "scienziato", sci5, c.tec, maxi(0, punti5)])
 		"ricerca_el":
 			# centri studi elettronici Tablin: (10) contro la capacita' del centro; senza programmi
 			# elettronici (che ha solo il Droide della C.A.A.) si tira il solo dado
 			v.fatte.append("ricerca_el")
 			var dado7 := d10()
-			var punti7 := int(R.tab_tablin.ric_el[dado7 - 1][int(c.capacita) - 1])
+			var riga7 := clampi(dado7 + n_caa(g, "el", true), 1, 10)
+			var punti7 := int(R.tab_tablin.ric_el[riga7 - 1][int(c.capacita) - 1])
+			_tiro(g, "EL", riga7 - 1, int(c.capacita) - 1, dado7, "programmi elettronici %d" % n_caa(g, "el", true))
 			if pi.info.classe == "disattivati" and punti7 > 0:
 				punti7 = 1  # centri disattivati: un solo punto
 			if punti7 >= 0:
@@ -1720,6 +2337,396 @@ func _missione(g: int, pi: Dictionary, az: Dictionary) -> void:
 				_dici(g, "Cattura della pietra Rotsa (dado %d): presa! %d punti al reimbarco." % [dado6, punti6])
 
 
+# ------------------------------------------------ C.A.A.: citta' sotterranee Tablin
+const CITTA_TABLIN := {
+	"villaggio": ["taverna", "taverna", "insulae", "insulae", "guarnigione", "guarnigione"],
+	"piccola": ["taverna", "taverna", "insulae", "insulae", "guarnigione", "guarnigione", "palazzo"],
+	"grande": ["taverna", "taverna", "taverna", "insulae", "insulae", "insulae", "guarnigione", "guarnigione", "guarnigione", "palazzo", "palazzo"],
+}
+const NOMI_CITTA := {"villaggio": "un villaggio", "piccola": "una piccola città", "grande": "una grande città"}
+const NOMI_QUARTIERE := {"taverna": "Tavernario", "insulae": "Insulae", "guarnigione": "Guarnigione", "palazzo": "Palazzo"}
+
+
+func _in_citta(g: int) -> bool:
+	var v := visita_di(g)
+	return not v.is_empty() and v.has("tablin") and not v.tablin.get("fine", false)
+
+
+## Si puo' cercare la via per le citta' Tablin: forme di vita BIO e una missione convenzionale riuscita.
+func tablin_possibile(g: int) -> String:
+	var p: Dictionary = gioc(g)
+	if not caa() or p.stato != "pianeta" or p.pid < 0:
+		return "Le città Tablin si cercano dai pianeti dello spazio Tablin."
+	var pi: Dictionary = settore.pianeti[p.pid]
+	var v: Dictionary = _visita(pi.id, g)
+	if v.has("tablin"):
+		return "Su questo pianeta la ricerca dei Tablin è già stata fatta."
+	if str(pi.info.vita) != "BIO":
+		return "Le vie dei Tablin si trovano solo dove ci sono forme di vita biologiche."
+	if not (int(v.punti) > 0 or v.get("duello_vinto", false)):
+		return "Prima serve una missione convenzionale riuscita su questo pianeta."
+	if not v.a_terra.is_empty():
+		return "Il Droide deve prima risalire: l'U.C. scende di persona."
+	return ""
+
+
+## az: {tipo: "tablin", passo: cerca | citta {citta} | agisci {cosa} | prosegui | esci}
+func azione_tablin(g: int, az: Dictionary) -> String:
+	var p: Dictionary = gioc(g)
+	var pi: Dictionary = settore.pianeti[p.pid]
+	var v: Dictionary = _visita(pi.id, g)
+	var passo: String = az.get("passo", "")
+	if passo == "cerca":
+		var err := tablin_possibile(g)
+		if err != "":
+			return err
+		_cerca_tablin(g, pi, v)
+		return ""
+	if not _in_citta(g):
+		return "L'U.C. non è nelle pianure sotterranee dei Tablin."
+	var t: Dictionary = v.tablin
+	match passo:
+		"citta":
+			if t.citta != "":
+				return "La città è già stata scelta."
+			var tipo: String = az.get("citta", "")
+			if not CITTA_TABLIN.has(tipo):
+				return "Scegli villaggio, piccola città o grande città."
+			t.citta = tipo
+			t.mazzo = CITTA_TABLIN[tipo].duplicate()
+			for i in range(t.mazzo.size() - 1, 0, -1):  # lo S.C. rimescola i quartieri
+				var j := rng.randi_range(0, i)
+				var tmp = t.mazzo[i]
+				t.mazzo[i] = t.mazzo[j]
+				t.mazzo[j] = tmp
+			_dici(g, "%s entra in %s dei Tablin %s." % [_nome(g), NOMI_CITTA[tipo], R.creature[t.razza].nome.trim_prefix("Tablin ")])
+			_nuovo_quartiere(g, pi, t)
+			return ""
+		"agisci":
+			if t.quartiere == "":
+				return "Prima scegli la città."
+			return _agisci_quartiere(g, pi, v, t, str(az.get("cosa", "")), bool(az.get("resa", true)))
+		"prosegui":
+			if not t.ok:
+				return "Si passa a un altro quartiere solo dopo una missione riuscita in questo."
+			if t.quartiere == "palazzo":
+				return "Il palazzo è l'ultima tappa."
+			if t.mazzo.is_empty():
+				_dici(g, "Non ci sono altri quartieri da visitare: l'U.C. torna verso la nave.")
+				_esci_citta(g, v)
+				return ""
+			_nuovo_quartiere(g, pi, t)
+			return ""
+		"esci":
+			_dici(g, "%s lascia la città e torna verso la nave." % _nome(g))
+			_esci_citta(g, v)
+			return ""
+	return "Passo sconosciuto."
+
+
+func _cerca_tablin(g: int, pi: Dictionary, v: Dictionary) -> void:
+	var p: Dictionary = gioc(g)
+	p.azione_fatta = true
+	var dado := d6()
+	var tiro := dado + int(v.get("ferite", 0))
+	v["tablin"] = {"razza": "", "citta": "", "quartiere": "", "mazzo": [], "ferite": 0, "esp_extra": 0,
+		"fatte": [], "ok": false, "fine": false, "guardie": []}
+	if tiro > int(p.esp):
+		v.tablin.fine = true
+		v["deve_partire"] = true
+		_dici(g, "Ricerca delle vie sotterranee (dado %d contro esperienza %d): il passaggio non si trova. Il turno prossimo si riparte." % [dado, p.esp])
+		return
+	# trovato: gli alieni si bloccano, timorosi e ammirati
+	if incontri.has(pi.id):
+		incontri[pi.id].ostili = false
+		incontri[pi.id]["bloccati"] = true
+	p.azione_fatta = false  # tutta la visita alla citta' avviene in questo stesso turno
+	var d_r := d6()
+	var razza := "duel" if d_r <= 3 else ("nummos" if d_r <= 5 else "fagan")
+	_dici(g, "Ricerca delle vie sotterranee (dado %d contro esperienza %d): trovato! Gli alieni si fermano, ammirati. Davanti all'U.C. si aprono le pianure sotterranee dei Tablin." % [dado, p.esp])
+	if d_r == 1:
+		# [CASA] con un 1 la citta' e' abbandonata
+		p.pol += 1
+		v.tablin.fine = true
+		v["deve_partire"] = true
+		p.azione_fatta = true
+		_dici(g, "La città è abbandonata: i reperti archeologici servono al Servizio di Sicurezza Solare. 1 punto politico (totale %d). Fine della missione." % p.pol)
+		return
+	v.tablin.razza = razza
+	_dici(g, "Dall'architettura si capisce che qui vivono i %s. Scegli dove entrare: villaggio, piccola città o grande città." % R.creature[razza].nome)
+
+
+func _nuovo_quartiere(g: int, pi: Dictionary, t: Dictionary) -> void:
+	t.quartiere = t.mazzo.pop_front()
+	t.ok = false
+	t.fatte = []
+	var testo := ""
+	match t.quartiere:
+		"taverna": testo = "Si entra nel quartiere dei Tavernari: bevendo e chiacchierando con gli avventori si ottengono informazioni, o se ne forniscono alle spie."
+		"insulae": testo = "Si entra nelle Insulae, le residenze dei Tablin: qui ci si può far credere semidei."
+		"palazzo": testo = "Si entra nel Palazzo, fulcro della vita politica tabliniana. Gli occupanti all'inizio sono pacifici."
+		"guarnigione":
+			var c: Dictionary = R.creature[t.razza]
+			var n := int(c.presenze[d6() - 1])
+			var fc := float(c.fc) if int(c.fc) > 0 else 5.0  # [CASA] i Nummos non hanno F.C.: 5
+			t.guardie = []
+			for _i in n:
+				t.guardie.append({"fc": fc, "ferito": false})
+			testo = "Si entra in una Guarnigione: %d soldati Tablin (F.C. %d) attaccano subito!" % [n, int(fc)]
+	_dici(g, "%s. %s" % [NOMI_QUARTIERE[t.quartiere].to_upper(), testo])
+	if t.quartiere == "guarnigione":
+		_guarnigione_attacca(g, pi, t)
+
+
+func _riga_esp(g: int, t: Dictionary, dado: int, massimo: int) -> int:
+	return clampi(dado + int(gioc(g).esp) + int(t.esp_extra) - int(t.ferite), 1, massimo)
+
+
+func _col_pers(g: int) -> int:
+	return maxi(0, int(gioc(g).pers) - 1)  # colonne 0/1, 2, 3, 4, 5
+
+
+func _agisci_quartiere(g: int, pi: Dictionary, v: Dictionary, t: Dictionary, cosa: String, resa: bool) -> String:
+	var p: Dictionary = gioc(g)
+	var c: Dictionary = R.creature[t.razza]
+	if t.fatte.has(cosa):
+		return "La stessa missione non si ripete nello stesso quartiere."
+	match t.quartiere:
+		"taverna":
+			if cosa not in ["beve", "toroks"]:
+				return "Nella taverna si beve e si chiacchiera (o si gioca a Toroks con i Fagan)."
+			if cosa == "toroks" and not c.get("toroks", false):
+				return "A Toroks si gioca solo con i Fagan."
+			t.fatte.append(cosa)
+			var dado := d6()
+			var riga := _riga_esp(g, t, dado, 6)
+			var val := int(R.tab_tablin.taverne[riga - 1][_col_pers(g)])
+			if cosa == "toroks":
+				val *= 2
+			_tiro(g, "TAV", riga - 1, _col_pers(g), dado, "esperienza %d" % (int(p.esp) + int(t.esp_extra)))
+			_esito_politico(g, v, t, val, "Taverna (dado %d%s)" % [dado, ", partita a Toroks" if cosa == "toroks" else ""], true)
+		"insulae":
+			if cosa != "autoproclamazione":
+				return "Nelle Insulae si tenta l'autoproclamazione."
+			if c.get("no_autoproclamazione", false):
+				return "I Nummos non accettano figure sociali non previste: autoproclamazione vietata."
+			t.fatte.append(cosa)
+			var dado2 := d6()
+			var riga2 := clampi(dado2 - int(t.ferite), 1, 6)
+			var val2 := int(R.tab_tablin.autoproclamazione[riga2 - 1][_col_pers(g)])
+			_tiro(g, "AUT", riga2 - 1, _col_pers(g), dado2)
+			if val2 > 0:
+				t.esp_extra += val2
+				t.ok = true
+				_dici(g, "Autoproclamazione (dado %d): la folla crede all'U.C. semidio. +%d esperienza, solo su questo pianeta." % [dado2, val2])
+			elif val2 == 0:
+				_dici(g, "Autoproclamazione (dado %d): nessuno ci fa caso." % dado2)
+			else:
+				_ferisci_uc(g, v, t, -val2, "la popolazione inferocita reagisce")
+		"guarnigione":
+			if cosa == "fuggi":
+				_dici(g, "%s fugge dalla guarnigione e torna alla nave." % _nome(g))
+				_esci_citta(g, v)
+				return ""
+			if cosa != "combatti":
+				return "Nella guarnigione si combatte o si fugge."
+			_uc_attacca(g, t)
+			if not t.fine and not t.guardie.is_empty():
+				_guarnigione_attacca(g, pi, t)
+			if not t.fine and t.guardie.is_empty():
+				t.ok = true
+				_dici(g, "La guarnigione è eliminata: si può passare a un altro quartiere.")
+		"palazzo":
+			if cosa not in ["diplomazia", "corruzione", "duello"]:
+				return "A palazzo: proposta diplomatica, corruzione o duello."
+			if cosa == "duello" and not c.missioni.has("duello"):
+				return "Il duello a palazzo si fa solo con i Tablin Duel."
+			if cosa == "corruzione" and c.get("incorruttibili", false):
+				return "I Duel sono famosi per la loro incorruttibilità assoluta."
+			t.fatte.append(cosa)
+			if cosa == "duello":
+				var vinti := _duello(g, pi, int(c.duello), resa, true)
+				if vinti > 0:
+					p.pol += vinti
+					_dici(g, "Punti politici: %d." % p.pol)
+			else:
+				var dado3 := d6()
+				var riga3 := _riga_esp(g, t, dado3, 8)
+				var fattore := d6() if cosa == "corruzione" or int(c.dipl) < 0 else int(c.dipl)
+				var col3 := clampi(fattore - 1, 0, 5)
+				var coppia: Array = R.tab_tablin.corruzione[riga3 - 1][col3]
+				var val3 := int(coppia[0] if cosa == "corruzione" else coppia[1])
+				_tiro(g, "POL", riga3 - 1, col3, dado3, "%s, fattore %d" % [cosa, fattore])
+				var nome := "Corruzione (fattore corruzione %d, comunicato dallo S.C.)" % fattore if cosa == "corruzione" else "Proposta diplomatica ufficiale (valore diplomatico %d)" % fattore
+				_esito_politico(g, v, t, val3, "%s, dado %d" % [nome, dado3], false)
+			# trovare il palazzo, quale che sia l'esito, chiude le attivita'
+			_dici(g, "Dopo il Palazzo le attività in città sono finite.")
+			_esci_citta(g, v)
+	return ""
+
+
+func _esito_politico(g: int, v: Dictionary, t: Dictionary, val: int, cosa: String, puo_proseguire: bool) -> void:
+	var p: Dictionary = gioc(g)
+	if val > 0:
+		p.pol += val
+		t.ok = puo_proseguire
+		_dici(g, "%s: riuscita, +%d punti politici (totale %d)." % [cosa, val, p.pol])
+	elif val == 0:
+		_dici(g, "%s: nulla di fatto." % cosa)
+	else:
+		# [CASA] un esito negativo costa punti politici (mai sotto zero) e chiude la missione
+		var persi := mini(-val, int(p.pol))
+		p.pol -= persi
+		_dici(g, "%s: fallita, %d punti politici perduti (totale %d). La missione in città finisce qui." % [cosa, persi, p.pol])
+		_esci_citta(g, v)
+
+
+func _ferisci_uc(g: int, v: Dictionary, t: Dictionary, quante: int, perche: String) -> void:
+	t.ferite += quante
+	_dici(g, "%s: l'U.C. riceve %d ferite (ora %d, ognuna toglie 1 a ogni esito casuale su questo pianeta)." % [perche, quante, t.ferite])
+	if int(t.ferite) >= 4:
+		# [CASA] con 4 ferite l'U.C. sviene e il Droide lo riporta a bordo
+		_dici(g, "L'U.C. sviene per le ferite: il Droide lo riporta alla nave.")
+		_esci_citta(g, v)
+
+
+func _guarnigione_attacca(g: int, pi: Dictionary, t: Dictionary) -> void:
+	var att := 0.0
+	for gu in t.guardie:
+		att += gu.fc
+	var dif := 4 + int(gioc(g).pers)  # l'U.C. a piedi: F.C. difesa 4
+	var diff := int(floor(att)) - dif
+	var dado := d6()
+	var ferite := int(R.tab.B[dado - 1][col7(diff)])
+	_tiro(g, "B", dado - 1, col7(diff), dado, "guarnigione, differenza %+d" % diff)
+	var v: Dictionary = _visita(pi.id, g)
+	if ferite > 0:
+		_ferisci_uc(g, v, t, ferite, "La guarnigione attacca (differenza %+d, dado %d)" % [diff, dado])
+	else:
+		_dici(g, "La guarnigione attacca (differenza %+d, dado %d): l'U.C. non è colpito." % [diff, dado])
+
+
+func _uc_attacca(g: int, t: Dictionary) -> void:
+	t.guardie.sort_custom(func(a, b): return a.fc < b.fc)
+	var bersaglio: Dictionary = t.guardie[0]
+	var att := 3 + int(gioc(g).pers) - int(t.ferite)  # l'U.C. a piedi: F.C. attacco 3
+	var diff := att - int(ceil(bersaglio.fc))
+	var dado := d6()
+	var esito: String = R.tab.A[dado - 1][col7(diff)]
+	_tiro(g, "A", dado - 1, col7(diff), dado, "U.C. contro la guarnigione, differenza %+d" % diff)
+	if esito == "U" or (esito == "F" and bersaglio.ferito):
+		t.guardie.pop_front()
+		_dici(g, "L'U.C. spara (differenza %+d, dado %d): un soldato eliminato, ne restano %d." % [diff, dado, t.guardie.size()])
+	elif esito == "F":
+		bersaglio.ferito = true
+		bersaglio.fc = ceil(bersaglio.fc / 2.0)
+		_dici(g, "L'U.C. spara (differenza %+d, dado %d): un soldato ferito." % [diff, dado])
+	else:
+		_dici(g, "L'U.C. spara (differenza %+d, dado %d): nessun effetto." % [diff, dado])
+
+
+func _esci_citta(g: int, v: Dictionary) -> void:
+	v.tablin.fine = true
+	v["deve_partire"] = true  # le ferite le cura il centro medico appena l'U.C. risale a bordo
+	gioc(g).azione_fatta = true
+
+
+## C.A.A.: richiesta di informazioni dopo una missione pacifica riuscita. Gli alieni descrivono il pianeta
+## a loro piu' vicino (entro 10 parsec), ma non la rotta per arrivarci.
+func _richiesta_info(g: int, pi: Dictionary) -> void:
+	var v: Dictionary = _visita(pi.id, g)
+	v.fatte.append("informazioni")
+	var vicino = null
+	var minimo := 999
+	for q in settore.pianeti:
+		if q.id == pi.id or q.eliminato or q.base:
+			continue
+		var d := Settore.dist(q.x, q.y, pi.x, pi.y) + absi(int(q.l) - int(pi.l)) * Settore.PASSO_LIVELLO
+		if d < minimo:
+			minimo = d
+			vicino = q
+	if vicino == null or minimo > 10:
+		_dici(g, "Richiesta di informazioni: «NESSUNO», non ci sono pianeti entro 10 parsec.")
+		return
+	_completa_info(vicino)
+	var noti: Array = gioc(g).get("info_ricevute", [])
+	if not noti.has(vicino.id):
+		noti.append(vicino.id)
+	gioc(g)["info_ricevute"] = noti
+	_dici(g, "Gli alieni descrivono il pianeta %d, il più vicino a loro (ma non la rotta): %s." % [vicino.id + 1, riassunto_info(vicino)])
+
+
+## C.A.A.: duello tra il Droide (o l'U.C. a palazzo) e un alieno. Alieno = valore duello + (10);
+## Legio = braccia + personalita' + (6). Differenza 1-2 nulla, 3 il perdente e' colpito e dimezza il
+## suo fattore, 4 o piu' morte. Si continua nello stesso turno finche' uno dei due non cade.
+## Restituisce i punti vinti (0 se perso o reso).
+func _duello(g: int, pi: Dictionary, valore: int, resa: bool, uc_a_palazzo: bool) -> int:
+	var p: Dictionary = gioc(g)
+	var v: Dictionary = _visita(pi.id, g)
+	var c := creatura_di(pi)
+	var nome_a: String = "la guardia del governatore" if uc_a_palazzo else ("un %s" % c.get("nome", "alieno"))
+	if not uc_a_palazzo and d6() == 1:
+		# [CASA] l'alieno rifiuta la sfida con un esito 1 su (6)
+		v.punti += 2
+		_dici(g, "Proposta di duello: %s rifiuta la sfida. 2 punti missione; il turno prossimo si riparte." % nome_a)
+		return 0
+	var base_l: int = int(p.pers)
+	if not uc_a_palazzo:
+		base_l += n_caa(g, "bma", true) + n_caa(g, "bal", true) + n_caa(g, "bs", true)
+	else:
+		base_l += 3  # [CASA] l'U.C. a piedi duella con il suo F.C. in attacco 3
+	var f_l := float(base_l)
+	var f_a := float(valore)
+	var colpito_l := false
+	var righe: Array = []
+	for _giro in 30:
+		var tl := int(ceil(f_l)) + d6() - int(v.get("ferite", 0))
+		var ta := int(ceil(f_a)) + d10()
+		var diff := absi(tl - ta)
+		var perde_l := tl < ta
+		righe.append("%d contro %d" % [tl, ta])
+		if diff <= 2:
+			continue
+		if diff == 3:
+			if perde_l:
+				colpito_l = true
+				f_l = ceil(f_l / 2.0)
+			else:
+				f_a = ceil(f_a / 2.0)
+			if perde_l and resa:
+				_dici(g, "Duello con %s (%s): colpito, %s si arrende e perde l'onore." % [nome_a, ", ".join(righe), "l'U.C." if uc_a_palazzo else "il Droide"])
+				p.punti -= 1
+				if not uc_a_palazzo:
+					_danni_droide(g, d6(), true)
+				return 0
+			continue
+		if perde_l:
+			_dici(g, "Duello con %s (%s): %s." % [nome_a, ", ".join(righe), "l'U.C. cade gravemente ferito e viene riportato alla nave" if uc_a_palazzo else "il Droide è distrutto"])
+			if not uc_a_palazzo:
+				p.nave.e[0] = 0
+				v.a_terra.clear()
+			return 0
+		_dici(g, "Duello con %s (%s): vittoria! %d punti%s." % [nome_a, ", ".join(righe), valore, " politici" if uc_a_palazzo else " missione"])
+		if not uc_a_palazzo:
+			v.punti += valore
+			v.bonus_extra = true
+			v["duello_vinto"] = true
+			if colpito_l:
+				_danni_droide(g, d6(), true)
+		return valore
+	_dici(g, "Duello con %s (%s): nessuno prevale, i duellanti si separano." % [nome_a, ", ".join(righe)])
+	return 0
+
+
+## C.A.A.: i programmi scientifici del Droide valgono un punto scienziato ciascuno, se adatti al regno.
+func valore_scienziato(g: int, pi: Dictionary) -> int:
+	var c := creatura_di(pi)
+	if c.is_empty():
+		return 0
+	var prog: String = {"A": "bio", "V": "bot", "M": "geo"}.get(str(c.get("regno", "")), "")
+	return 0 if prog == "" else n_caa(g, prog, true)
+
+
 func _reimbarca(g: int, pi: Dictionary) -> void:
 	var p: Dictionary = gioc(g)
 	var v: Dictionary = _visita(pi.id, g)
@@ -1729,6 +2736,10 @@ func _reimbarca(g: int, pi: Dictionary) -> void:
 		if p.nave.e[i] >= 3:
 			v.tornati = true
 	v.a_terra.clear()
+	if caa():
+		p.nave.scarico = false
+		_dici(g, "Il Droide risale sulla nave e ricarica i micromissili.")
+		return
 	_dici(g, "Gli Equipaggi si reimbarcano.")
 
 
@@ -1736,8 +2747,19 @@ func _decolla(g: int, pi: Dictionary, az: Dictionary) -> void:
 	var p: Dictionary = gioc(g)
 	var v: Dictionary = _visita(pi.id, g)
 	_reimbarca(g, pi)
+	if caa():
+		p.nave.imago = false
+		_guardiano(g, pi, false)
+		if p.stato != "pianeta":
+			return
 	if creatura_di(pi).get("danni_annullati_pari", false) and v.has("copia_nave"):
-		if d6() % 2 == 0:
+		var pari_k := d6() % 2 == 0
+		if pari_k and caa():
+			p.nave.rotti = v.copia_nave.rotti.duplicate()
+			p.nave.dmv_rotti = v.copia_nave.dmv_rotti.duplicate()
+			_ricalcola_caa(p)
+			_dici(g, "Al decollo il terrore psichico dei Krets Koron svanisce: i danni erano solo visioni.")
+		elif pari_k:
 			for k in ["scudi", "laser", "radar", "computer", "serbatoi"]:
 				p.nave[k] = maxi(int(p.nave[k]), int(v.copia_nave[k]))
 			var e0: Array = v.copia_nave.e
@@ -1754,22 +2776,34 @@ func _decolla(g: int, pi: Dictionary, az: Dictionary) -> void:
 		if punti > 0 and sci != "" and sci == pi.info.vita:
 			punti += int(p.us.val)
 			_dici(g, "Lo scienziato di bordo aggiunge %d punti." % p.us.val)
+		if caa() and punti > 0 and v.tornati and valore_scienziato(g, pi) > 0:
+			punti += valore_scienziato(g, pi)
+			_dici(g, "I programmi scientifici del Droide aggiungono %d punti." % valore_scienziato(g, pi))
+		if caa() and (v.missione != "" or not v.fatte.is_empty()):
+			p.esp += 1  # un punto esperienza per ogni missione svolta, riuscita o no
+			_dici(g, "Il Missus riconosce a %s un punto esperienza (ora %d)." % [_nome(g), p.esp])
 		if punti > 0:
 			if v.scesi and v.tornati and opz.get("tablin", false):
 				var divisi := int(ceil(float(punti) / livello_tablin(g)))  # [CASA] arrotondato per eccesso
 				p.punti += divisi
 				_dici(g, "Missione compiuta sul pianeta %d: %d punti divisi per %d (livello della nave) = %d. Totale: %d." % [pi.id + 1, punti, livello_tablin(g), divisi, p.punti])
+			elif v.scesi and v.tornati and caa():
+				p.punti += punti
+				_dici(g, "Missione compiuta sul pianeta %d: %d punti missione. Totale: %d." % [pi.id + 1, punti, p.punti])
 			elif v.scesi and v.tornati:
 				var netti := maxi(0, punti - int(scafo(g).livello))  # [CASA] mai sotto zero
 				p.punti += netti
 				_dici(g, "Missione compiuta sul pianeta %d: %d punti meno %d per il livello della nave = %d. Totale: %d." % [pi.id + 1, punti, scafo(g).livello, netti, p.punti])
 			else:
-				_dici(g, "Nessun Equipaggio completo è sbarcato e rientrato: i %d punti sono perduti." % punti)
+				_dici(g, "%s: i %d punti sono perduti." % ["Il Droide non è sbarcato e risalito" if caa() else "Nessun Equipaggio completo è sbarcato e rientrato", punti])
 		pi.noto = true  # dal momento del decollo il pianeta è "noto" e non rende più punti
 	visite.erase("%d:%d" % [pi.id, g])
 	p.pid = -1
 	p.azione_fatta = false
-	_esegui_rotta(g, az.get("segmenti", []), az.get("atterra", false), az.get("atteggiamento", {}))
+	if az.get("is", false):
+		_rotta_iperspazio(g, az.get("segmenti", []))
+	else:
+		_esegui_rotta(g, az.get("segmenti", []), az.get("atterra", false), az.get("atteggiamento", {}))
 	p.azione_fatta = true
 
 
@@ -1808,6 +2842,8 @@ func _arrivo_base(g: int) -> void:
 	p.da_allestire = true  # al rientro si sostituisce o si ripara qualsiasi elemento
 	p.azione_fatta = true
 	_dici(g, "%s rientra al pianeta base con %d punti." % [_nome(g), p.punti])
+	if caa():
+		return  # nella C.A.A. non ci sono gradi: alla base si ripara e si compra
 	if p.punti >= int(scafo(g).promozione):
 		p.grado += 1
 		p.punti = 0
@@ -1829,8 +2865,9 @@ func _salvataggio(g: int, motivo: String) -> void:
 		alieno.preda = -1
 	var b: Dictionary = settore.base()
 	p.foglio.append({"reset": true})
-	p.grado = maxi(0, p.grado - 1)
-	p.punti = 0
+	if not caa():
+		p.grado = maxi(0, p.grado - 1)
+		p.punti = 0
 	p.x = b.x
 	p.y = b.y
 	p.l = b.l
@@ -1841,6 +2878,10 @@ func _salvataggio(g: int, motivo: String) -> void:
 	p.da_allestire = true
 	p.azione_fatta = true
 	p.ha_mosso = true
+	if caa():
+		p.nave = {}
+		_dici(g, "Ritorno di emergenza (%s): %s rientra alla base dalla porta di salvataggio. Il Gladiator e il Droide sono perduti: vanno ricomprati." % [motivo, p.nome])
+		return
 	_dici(g, "Ritorno di salvataggio (%s): %s abbandona la nave e torna alla base attraverso la porta iperspaziale. Riparte da %s con 0 punti." % [motivo, p.nome, GRADI[p.grado]])
 
 
@@ -2006,7 +3047,7 @@ func comando(g: int, k: String, v) -> String:
 		"rotta":
 			if not v is Dictionary:
 				return "Rotta non valida."
-			return rotta(g, _segmenti(v.get("seg", [])), bool(v.get("atterra", false)), v.get("att", {}) if v.get("att", {}) is Dictionary else {})
+			return rotta(g, _segmenti(v.get("seg", [])), bool(v.get("atterra", false)), v.get("att", {}) if v.get("att", {}) is Dictionary else {}, bool(v.get("is", false)))
 		"info":
 			return chiedi_info(g, int(v))
 		"tot":
@@ -2061,7 +3102,7 @@ func in_json() -> String:
 func da_dizionario(d: Dictionary) -> void:
 	R = carica_regole()
 	opz = {"esterno": bool(d.opz.get("esterno", false)), "mosse_max": int(d.opz.get("mosse_max", 0)),
-		"tablin": bool(d.opz.get("tablin", false))}
+		"tablin": bool(d.opz.get("tablin", false)), "caa": bool(d.opz.get("caa", false))}
 	mossa = int(d.mossa)
 	di_turno = int(d.di_turno)
 	giocatori = _interi(d.giocatori.duplicate(true))

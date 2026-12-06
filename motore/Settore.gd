@@ -24,6 +24,10 @@ var buco_nero = null            # Vector2i oppure null
 var reti: Array = []            # per livello: Array di Vector2i (3 caselle adiacenti)
 var distorsioni: Array = []     # per livello: Array di Vector2i (3 caselle)
 var esterno := false
+## C.A.A. Tablin: per livello {ft, fm, me, mn} -> Array di Vector2i (fratture temporali, fasce di
+## meteoriti, mine elettroniche, mine nucleari). Vuoto fuori dalla C.A.A.
+var rischi_caa: Array = []
+const NOMI_RISCHI_CAA := {"ft": "Frattura Temporale", "fm": "Fascia di Meteoriti", "me": "Mina Elettronica", "mn": "Mina Nucleare"}
 var larg := LARGH               # i settori pronti possono essere piu' grandi (40 x 26)
 var alt := ALT
 var nome := ""
@@ -41,11 +45,12 @@ static func nome_casella(x: int, y: int, l: int) -> String:
 	return "%s%d livello %d" % [char(65 + y), x + 1, l + 1]
 
 
-func genera(rng: RandomNumberGenerator, spazio_esterno: bool) -> void:
+func genera(rng: RandomNumberGenerator, spazio_esterno: bool, tablin_caa := false) -> void:
 	esterno = spazio_esterno
 	pianeti.clear()
 	reti.clear()
 	distorsioni.clear()
+	rischi_caa.clear()
 	buco_nero = null
 	var id := 0
 	for l in LIVELLI:
@@ -65,6 +70,8 @@ func genera(rng: RandomNumberGenerator, spazio_esterno: bool) -> void:
 	base.scoperto = true
 	if esterno:
 		_genera_rischi(rng)
+	if tablin_caa:
+		genera_rischi_caa(rng)
 	while reti.size() < LIVELLI:
 		reti.append([])
 	while distorsioni.size() < LIVELLI:
@@ -123,6 +130,73 @@ func _genera_rischi(rng: RandomNumberGenerator) -> void:
 		distorsioni.append(dn)
 
 
+## C.A.A. (S.C. B): su ogni livello al massimo tre tipi di rischio. Il Buco Nero attraversa tutti i
+## livelli; [CASA] per ogni livello lo Spazio Computer ne sceglie altri due a caso tra reti, distorsioni
+## e i quattro rischi Tablin, togliendo reti e distorsioni dove non sono stati scelti.
+func genera_rischi_caa(rng: RandomNumberGenerator) -> void:
+	rischi_caa.clear()
+	var tipi := ["reti", "dist", "ft", "fm", "me", "mn"]
+	for l in LIVELLI:
+		var r := {"ft": [], "fm": [], "me": [], "mn": []}
+		rischi_caa.append(r)
+		var scelti: Array = []
+		while scelti.size() < 2:
+			var t: String = tipi[rng.randi_range(0, tipi.size() - 1)]
+			if not scelti.has(t):
+				scelti.append(t)
+		if not scelti.has("reti") and l < reti.size():
+			reti[l] = []
+		if not scelti.has("dist") and l < distorsioni.size():
+			distorsioni[l] = []
+		for t in scelti:
+			if r.has(t):
+				r[t] = _celle_rischio(rng, l, t == "fm", t == "me")
+
+
+## Tre caselle libere, lontane almeno 2 parsec dai pianeti: adiacenti tra loro, sparse o qualsiasi.
+func _celle_rischio(rng: RandomNumberGenerator, l: int, adiacenti: bool, sparse: bool) -> Array:
+	var out: Array = []
+	for i in 5000:
+		if out.size() >= 3:
+			break
+		var c := Vector2i(rng.randi_range(0, larg - 1), rng.randi_range(0, alt - 1))
+		if adiacenti and not out.is_empty():
+			c = out[out.size() - 1] + DIREZIONI.values()[rng.randi_range(0, 7)]
+		var libera: bool = dentro(c.x, c.y) and _lontano_dai_pianeti(c.x, c.y, l, 2) and c != buco_nero \
+			and not out.has(c) and rischio_caa(c.x, c.y, l) == ""
+		if libera and l < reti.size() and (reti[l].has(c) or distorsioni[l].has(c)):
+			libera = false
+		if libera and sparse:
+			for o in out:
+				if dist(o.x, o.y, c.x, c.y) <= 1:
+					libera = false
+		if not libera:
+			if adiacenti and i % 40 == 39:
+				out.clear()
+			continue
+		out.append(c)
+	return out
+
+
+## Il rischio Tablin in quella casella: "ft", "fm", "me", "mn" oppure "".
+func rischio_caa(x: int, y: int, l: int) -> String:
+	if l >= rischi_caa.size():
+		return ""
+	for t in rischi_caa[l]:
+		if rischi_caa[l][t].has(Vector2i(x, y)):
+			return t
+	return ""
+
+
+## Una qualsiasi cosa nella casella (pianeta o rischio): uscire li' dall'iperspazio distrugge la nave.
+func casella_occupata(x: int, y: int, l: int) -> bool:
+	if pianeta_in(x, y, l) != null or rischio_caa(x, y, l) != "":
+		return true
+	if buco_nero != null and buco_nero == Vector2i(x, y):
+		return true
+	return e_rete(x, y, l) or e_distorsione(x, y, l)
+
+
 func pianeta_in(x: int, y: int, l: int):
 	for p in pianeti:
 		if not p.eliminato and p.x == x and p.y == y and p.l == l:
@@ -178,7 +252,17 @@ func in_dizionario() -> Dictionary:
 			a2.append([c.x, c.y])
 		d.append(a2)
 	return {"pianeti": pianeti.duplicate(true), "esterno": esterno, "larg": larg, "alt": alt, "nome": nome,
-		"bn": [buco_nero.x, buco_nero.y] if buco_nero != null else [], "reti": r, "dist": d}
+		"bn": [buco_nero.x, buco_nero.y] if buco_nero != null else [], "reti": r, "dist": d, "caa": _caa_in_array()}
+
+
+func _caa_in_array() -> Array:
+	var out: Array = []
+	for r in rischi_caa:
+		var o := {}
+		for t in r:
+			o[t] = r[t].map(func(c): return [c.x, c.y])
+		out.append(o)
+	return out
 
 
 func da_dizionario(diz: Dictionary) -> void:
@@ -227,3 +311,9 @@ func da_dizionario(diz: Dictionary) -> void:
 		distorsioni.append(a2)
 	while distorsioni.size() < LIVELLI:
 		distorsioni.append([])
+	rischi_caa.clear()
+	for r in diz.get("caa", []):
+		var o := {}
+		for t in r:
+			o[t] = r[t].map(func(c): return Vector2i(int(c[0]), int(c[1])))
+		rischi_caa.append(o)

@@ -27,7 +27,12 @@ const INFO := {
 	"P": ["ZONE ATTERRAGGIO (S.C.)", ""],
 	"Q": ["COSTITUZIONE NAVI ALIENE (S.C.)", "F.C. Att. - F.C. Dif. - Movimento"],
 	"R": ["INGRESSI NAVI ALIENE (S.C.)", ""],
+	"TAV": ["TAVERNE (TABLIN)", "Dado (6) + esperienza - personalità U.C."],
+	"AUT": ["AUTOPROCLAMAZIONE (TABLIN)", "Dado (6) - personalità U.C."],
+	"POL": ["CORRUZIONE / DIPLOMAZIA (TABLIN)", "Dado (6) + esperienza - fattore corruzione o valore diplomatico"],
+	"EL": ["RICERCA TECNOLOGICA ELETTRONICI", "Dado (10) + programmi elettronici - centro studi"],
 }
+const PERS := ["0/1", "2", "3", "4", "5"]
 
 var font: Font
 var font_b: Font
@@ -49,9 +54,25 @@ static func _segno(v) -> String:
 
 ## Righe, colonne e caselle di una tabella, come stringhe da stampare.
 func modello(lettera: String) -> Dictionary:
-	var T = R.tab[lettera]
+	var T = R.tab.get(lettera, [])
 	var m := {"colonne": [], "righe": D6, "celle": [], "dado": "6"}
 	match lettera:
+		"TAV", "AUT":
+			m.colonne = PERS
+			m.righe = ["1", "2", "3", "4", "5", "6+"] if lettera == "TAV" else D6
+			for riga in R.tab_tablin["taverne" if lettera == "TAV" else "autoproclamazione"]:
+				m.celle.append(riga.map(func(x): return _segno(x) if int(x) != 0 else "-"))
+		"POL":
+			m.colonne = ["0/1", "2", "3", "4", "5", "6+"]
+			m.righe = ["1", "2", "3", "4", "5", "6", "7", "8+"]
+			for riga in R.tab_tablin.corruzione:
+				m.celle.append(riga.map(func(x): return "%s/%s" % [_segno(x[0]), _segno(x[1])]))
+		"EL":
+			m.dado = "10"
+			m.colonne = ["A1", "B2", "C3"]
+			m.righe = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10+"]
+			for riga in R.tab_tablin.ric_el:
+				m.celle.append(riga.map(func(x): return _segno(x)))
 		"A", "M":
 			m.colonne = COL7
 			for riga in T:
@@ -112,7 +133,8 @@ func _draw() -> void:
 	# testata: lettera grande, titolo, sottotitolo
 	var th := clampf(size.y * 0.1, 30, 46)
 	draw_rect(Rect2(marg, marg, th, th), GIALLO)
-	_testo_centrato(lettera, Rect2(marg, marg, th, th), int(th * 0.75), Color("1b1b1d"), true)
+	var fl := int(th * 0.75) if lettera.length() == 1 else int(th * 0.9 / lettera.length())
+	_testo_centrato(lettera, Rect2(marg, marg, th, th), fl, Color("1b1b1d"), true)
 	draw_string(font_b, Vector2(marg + th + 10, marg + th * 0.5), info[0], HORIZONTAL_ALIGNMENT_LEFT, w - th - 10, int(th * 0.42), CHIARO)
 	if info[1] != "":
 		draw_string(font, Vector2(marg + th + 10, marg + th * 0.92), info[1], HORIZONTAL_ALIGNMENT_LEFT, w - th - 10, int(th * 0.3), Color("b9b6af"))

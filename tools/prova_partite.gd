@@ -8,7 +8,7 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var n := int(args[0]) if args.size() > 0 else 40
 	var mosse := int(args[1]) if args.size() > 1 else 250
-	var stat := {"vittorie": 0, "promozioni": 0, "salvataggi": 0, "missioni": 0, "agganci": 0, "mosse": 0, "tablin_info": 0, "tablin_incontri": 0}
+	var stat := {"vittorie": 0, "promozioni": 0, "salvataggi": 0, "missioni": 0, "agganci": 0, "mosse": 0, "tablin_info": 0, "tablin_incontri": 0, "caa": 0, "caa_citta": 0, "caa_pol": 0, "caa_duelli": 0, "caa_rischi": 0, "caa_iper": 0, "caa_guardiani": 0}
 	for k in n:
 		var esterno := k % 2 == 1
 		var p := Partita.new()
@@ -16,7 +16,13 @@ func _initialize() -> void:
 		if k % 4 == 3:  # ogni tanto un settore gia' pronto
 			var file: String = ["alderan", "balderjones", "magnapericula"][k % 3]
 			pronto = JSON.parse_string(FileAccess.get_file_as_string("res://dati/settori/%s.json" % file))
-		p.inizia(["Notius", "Varro", "Livia"].slice(0, 1 + k % 3), {"esterno": esterno, "mosse_max": mosse, "tablin": k % 4 >= 2}, 1000 + k, pronto)
+		var caa := k % 5 == 4
+		p.inizia(["Notius", "Varro", "Livia"].slice(0, 1 + k % 3), {"esterno": esterno, "mosse_max": 40 if caa else mosse, "tablin": k % 4 >= 2, "caa": caa}, 1000 + k, pronto)
+		if caa:
+			stat.caa += 1
+			for gg in p.giocatori:
+				gg.esp = 4  # per provare spesso le citta' Tablin
+
 		var giri := 0
 		while not p.finita and giri < mosse * 4:
 			giri += 1
@@ -45,10 +51,16 @@ func _initialize() -> void:
 			if t.contains("Missione compiuta"): stat.missioni += 1
 			if t.contains("aggancia la nave"): stat.agganci += 1
 			if t.contains("FABIUS"): stat.vittorie += 1
+			if t.contains("entra in un") or t.contains("entra in una"): stat.caa_citta += 1
+			if t.contains("Duello con"): stat.caa_duelli += 1
+			if t.contains("Frattura Temporale") or t.contains("Meteoriti") or t.contains("Mina Nucleare"): stat.caa_rischi += 1
+			if t.contains("in iperspazio"): stat.caa_iper += 1
+			if t.contains("Guardiano Orbitale"): stat.caa_guardiani += 1
 			if t.contains("II Guida Incontri"): stat.tablin_info += 1
 			if t.contains("GUIDA INCONTRI A/") or t.contains("GUIDA INCONTRI ST/") or t.contains("GUIDA INCONTRI E/") or t.contains("II GUIDA"): stat.tablin_incontri += 1
 		for g in p.giocatori:
-			if g.punti < -60 or g.grado < 0 or g.grado > 4:
+			stat.caa_pol += int(g.get("pol", 0))
+			if (g.punti < -60 and not p.caa()) or g.punti < -400 or g.grado < 0 or g.grado > 4:
 				errori += 1
 				print("STATO STRANO ", g)
 		var js: String = p.in_json()
@@ -113,7 +125,26 @@ func _atteggiamento(p: Partita, g: int) -> Dictionary:
 func _gioca_turno(p: Partita) -> void:
 	var g := p.di_turno
 	var q: Dictionary = p.gioc(g)
-	if q.stato == "base" and q.da_allestire:
+	if q.stato == "base" and q.da_allestire and p.caa():
+		var comp: Array = Partita.COMP_CAA.keys()
+		var cont: Array = q.get("cfg_caa", {}).get("cont", [])
+		var dmv: Array = q.get("cfg_caa", {}).get("dmv", [])
+		if cont.is_empty() or p.rng.randf() < 0.15:
+			cont = ["jna", "z11", "vss", "m2", "sok", comp[p.rng.randi_range(0, comp.size() - 1)]]
+			if p.rng.randf() < 0.5: cont[4] = ["is", "c9", "b22", "fi", "po", "msl", "mca"][p.rng.randi_range(0, 6)]
+			if cont.count("jna") > 2: cont[5] = "sok"
+			var dk: Array = Partita.DROIDE_CAA.keys()
+			dmv = ["bal", "bs", "bma", "trd", "mec"]
+			for i in 5:
+				dmv.append(dk[p.rng.randi_range(0, dk.size() - 1)] if p.rng.randf() < 0.8 else "")
+		var cfg_caa := {"cont": cont, "dmv": dmv, "pers": p.rng.randi_range(0, 5)}
+		q["cfg_caa"] = cfg_caa
+		var e0 := p.allestisci(g, cfg_caa)
+		if e0 != "":
+			errori += 1
+			print("ALLESTIMENTO C.A.A. RIFIUTATO: ", e0, cont, dmv)
+			return
+	elif q.stato == "base" and q.da_allestire:
 		var s: Dictionary = p.scafo(g)
 		var cfg := {"e": int(s.min_e) + (1 if s.livello < 2 else 0), "radar": 2, "computer": 1, "serbatoi": int(s.max_serb) - 1,
 			"laser": 2, "moduli": ["zip3"], "pers": p.rng.randi_range(0, 5)}
@@ -146,6 +177,13 @@ func _gioca_turno(p: Partita) -> void:
 	if q.nave.get("tot", 0) > 0 and p.rng.randf() < 0.05 and not q.visti.is_empty():
 		p.lancia_tot(g, q.visti[0])
 		if q.azione_fatta: return
+	if p.caa() and p.n_caa(g, "is") > 0 and p.rng.randf() < 0.3:
+		var dirs := ["N", "S", "E", "O", "NE", "SO"]
+		var r0 := p.rotta(g, [{"n": p.rng.randi_range(3, 25), "dir": dirs[p.rng.randi_range(0, 5)]}], false, {}, true)
+		if r0 != "":
+			errori += 1
+			print("IPERSPAZIO RIFIUTATO: ", r0)
+		return
 	var res := _rotta_automa(p, g)
 	if res != "":
 		errori += 1
@@ -181,6 +219,18 @@ func _sul_pianeta(p: Partita, g: int) -> void:
 	for i in q.nave.e.size():
 		if q.nave.e[i] >= 3 and not v.a_terra.has(i): completi.append(i)
 	var prove: Array = []
+	if p.caa():
+		if v.has("tablin") and not v.tablin.fine:
+			_in_citta(p, g)
+			return
+		if p.tablin_possibile(g) == "":
+			if p.azione_pianeta(g, {"tipo": "tablin", "passo": "cerca"}) == "":
+				_in_citta(p, g)
+				return
+		for m in ["duello", "informazioni"]:
+			prove.append({"tipo": "missione", "missione": m, "equipaggi": completi, "resa": p.rng.randf() < 0.5})
+		prove.append({"tipo": "fuoco", "con": "nave", "k": 0, "fi": true, "po": true})
+		prove.append({"tipo": "attendi", "imago": true})
 	for m in ["raccolta", "cattura", "alleanza", "intimidazione", "commercio", "ricerca", "rotsa", "ricerca_el"]:
 		prove.append({"tipo": "missione", "missione": m, "equipaggi": completi, "con": "equipaggi"})
 	prove.append({"tipo": "missione", "missione": "intimidazione", "con": "nave"})
@@ -190,7 +240,7 @@ func _sul_pianeta(p: Partita, g: int) -> void:
 	prove.append({"tipo": "reimbarca"})
 	prove.append({"tipo": "riatterra", "zona": "foresta"})
 	prove.shuffle()
-	if v.turni < 4 and not pi.noto:
+	if v.turni < 4 and not pi.noto and not v.get("deve_partire", false):
 		for az in prove:
 			if p.azione_pianeta(g, az) == "":
 				return
@@ -199,3 +249,35 @@ func _sul_pianeta(p: Partita, g: int) -> void:
 	if e != "":
 		errori += 1
 		print("DECOLLO RIFIUTATO: ", e)
+
+
+func _in_citta(p: Partita, g: int) -> void:
+	# percorso casuale nella citta' Tablin, tutto nello stesso turno
+	for _i in 40:
+		var v: Dictionary = p.visita_di(g)
+		if v.is_empty() or not v.has("tablin") or v.tablin.fine:
+			return
+		var t: Dictionary = v.tablin
+		if t.citta == "":
+			_esegui(p, g, {"tipo": "tablin", "passo": "citta", "citta": ["villaggio", "piccola", "grande"][p.rng.randi_range(0, 2)]})
+			continue
+		if t.ok and p.rng.randf() < 0.7 and t.quartiere != "palazzo":
+			_esegui(p, g, {"tipo": "tablin", "passo": "prosegui"})
+			continue
+		var cose: Array = {"taverna": ["beve", "toroks"], "insulae": ["autoproclamazione"], "guarnigione": ["combatti", "combatti", "fuggi"],
+			"palazzo": ["diplomazia", "corruzione", "duello"]}[t.quartiere]
+		var fatto := false
+		cose.shuffle()
+		for c in cose:
+			if p.azione_pianeta(g, {"tipo": "tablin", "passo": "agisci", "cosa": c, "resa": true}) == "":
+				fatto = true
+				break
+		if not fatto:
+			_esegui(p, g, {"tipo": "tablin", "passo": "esci" if not t.ok or t.mazzo.is_empty() else "prosegui"})
+
+
+func _esegui(p: Partita, g: int, az: Dictionary) -> void:
+	var e := p.azione_pianeta(g, az)
+	if e != "":
+		errori += 1
+		print("AZIONE TABLIN RIFIUTATA: ", e, " ", az)
