@@ -496,7 +496,7 @@ func _get_tooltip(at: Vector2) -> String:
 ## Le tessere della planimetria per i componenti dei container del Gladiator.
 const TESSERA_CAA := {"jna": "serbatoi", "is": "ho12", "po": "magazzino", "fi": "magazzino", "z11": "laser",
 	"sok": "scudi", "m2": "computer", "mls": "camera_stagna", "msl": "camera_stagna", "vss": "radar",
-	"c9": "radar", "b22": "sil4", "tot": "tot", "mca": "computer", "": "libero"}
+	"c9": "c9", "b22": "sil4", "tot": "tot", "mca": "mca", "": "libero"}
 
 
 func _disegna_caa() -> void:

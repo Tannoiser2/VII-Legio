@@ -437,7 +437,9 @@ func _figura(tex: Texture2D, alto: float, colore_base: Color, tinta := Color.WHI
 	return n
 
 
-func _pedina_equipaggio(i: int, uomini: int) -> Node3D:
+## arma: l'arma del modulo di trasporto dell'Equipaggio ("zip3", "ho12", "sil4" o "" senza modulo).
+## Con il modulo a terra l'Equipaggio viaggia sulla navetta armata; a bordo la navetta vuota gli e' accanto.
+func _pedina_equipaggio(i: int, uomini: int, arma := "", giu := false) -> Node3D:
 	var n := Node3D.new()
 	var base := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
@@ -468,7 +470,18 @@ func _pedina_equipaggio(i: int, uomini: int) -> Node3D:
 		dr.name = "U0"
 		n.add_child(dr)
 		uomini = 0
-	for k in mini(uomini, posti.size()):
+	var uomini_a_piedi := uomini
+	if arma != "" and uomini > 0:
+		var nav := _nave_modulo("navetta_equipaggio" if giu else "navetta_vuota", arma)
+		if giu:
+			nav.position = Vector3(0, 0.07, 0)
+			uomini_a_piedi = 0
+		else:
+			nav.position = Vector3(0, 0.0, 1.6)  # parcheggiata davanti, oltre il nome dell'Equipaggio
+			nav.scale = Vector3.ONE * 0.7
+		nav.name = "Navetta"
+		n.add_child(nav)
+	for k in mini(uomini_a_piedi, posti.size()):
 		var l := _figura_3d("res://modelli/figure/legionario.glb", ALTO_LEGIONARIO, Color("2a2a2e"))
 		if l != null:
 			l.get_child(1).visible = false  # niente basetta per ogni uomo: c'e' quella dell'Equipaggio
@@ -495,6 +508,99 @@ func _pedina_equipaggio(i: int, uomini: int) -> Node3D:
 	n.set_meta("scelta", "e%d" % i)
 	n.add_to_group("sceglibili_%d" % get_instance_id())
 	return n
+
+
+## La navetta del modulo di trasporto (Meshy), lunga quanto la basetta, con il muso verso il campo
+## e l'arma individuale montata sul dorso: ZIP-3 (00/7) laser, HO-12 (00/6) ad aria, SIL-4 (00/8) ai siliconi.
+func _nave_modulo(modello: String, arma: String) -> Node3D:
+	var perno := Node3D.new()
+	var corpo := _istanza("navi/" + modello, 1.55)
+	corpo.position.y = 0.25 + 0.06  # meta' altezza della navetta piu' un palmo: e' un hovercraft
+	corpo.rotation.y = PI  # i modelli hanno il muso lungo -X: lo si gira verso gli alieni (+X)
+	perno.add_child(corpo)
+	var torretta := _arma_modulo(arma)
+	torretta.position = Vector3(0.3, 0.6, 0)
+	torretta.scale = Vector3.ONE * 1.5
+	torretta.rotation.y = PI  # le canne seguono il muso
+	perno.add_child(torretta)
+	return perno
+
+
+func _arma_modulo(arma: String) -> Node3D:
+	var t := Node3D.new()
+	var crema := _opaco(Color("e9dcb8"))
+	var ottone := _opaco(Color("c9a227"))
+	var scuro := _opaco(Color("2c2e33"))
+	var zoccolo := MeshInstance3D.new()
+	var zc := CylinderMesh.new()
+	zc.top_radius = 0.07
+	zc.bottom_radius = 0.09
+	zc.height = 0.06
+	zoccolo.mesh = zc
+	zoccolo.material_override = _opaco(Color("1f5f6b"))
+	t.add_child(zoccolo)
+	var canne: Array = []
+	match arma:
+		"ho12":  # canna grossa e corta, due bombole di compressione ai lati
+			canne = [[Vector3.ZERO, 0.045, 0.34, scuro]]
+			for z in [-0.08, 0.08]:
+				var b := MeshInstance3D.new()
+				var cp := CapsuleMesh.new()
+				cp.radius = 0.035
+				cp.height = 0.2
+				b.mesh = cp
+				b.material_override = crema
+				b.rotation.z = PI / 2.0
+				b.position = Vector3(0.06, 0.05, z)
+				t.add_child(b)
+		"sil4":  # tre canne parallele e il serbatoio di silicio violetto
+			for d in [Vector3(0, 0.07, 0), Vector3(0, 0.02, -0.04), Vector3(0, 0.02, 0.04)]:
+				canne.append([d, 0.014, 0.3, ottone])
+			var cr := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.05
+			sm.height = 0.1
+			cr.mesh = sm
+			var mv := StandardMaterial3D.new()
+			mv.albedo_color = Color("a77bd6")
+			mv.emission_enabled = true
+			mv.emission = Color("7a4fb0")
+			mv.emission_energy_multiplier = 0.6
+			cr.material_override = mv
+			cr.position = Vector3(0.1, 0.05, 0)
+			t.add_child(cr)
+		_:  # zip3: canna laser lunga e sottile con anelli di ottone e la punta rossa
+			canne = [[Vector3(0, 0.04, 0), 0.02, 0.46, crema]]
+			for x in [-0.08, -0.16, -0.24]:
+				var an := MeshInstance3D.new()
+				var tm := TorusMesh.new()
+				tm.inner_radius = 0.02
+				tm.outer_radius = 0.034
+				an.mesh = tm
+				an.material_override = ottone
+				an.rotation.z = PI / 2.0
+				an.position = Vector3(x, 0.04, 0)
+				t.add_child(an)
+			var punta := MeshInstance3D.new()
+			var ps := SphereMesh.new()
+			ps.radius = 0.022
+			ps.height = 0.044
+			punta.mesh = ps
+			punta.material_override = _piatto(Color("e0452f"))
+			punta.position = Vector3(-0.3, 0.04, 0)
+			t.add_child(punta)
+	for c in canne:
+		var cn := MeshInstance3D.new()
+		var cy := CylinderMesh.new()
+		cy.top_radius = c[1]
+		cy.bottom_radius = c[1] * 1.15
+		cy.height = c[2]
+		cn.mesh = cy
+		cn.material_override = c[3]
+		cn.rotation.z = PI / 2.0  # canna orizzontale, verso -X locale (il muso)
+		cn.position = (c[0] as Vector3) + Vector3(-c[2] * 0.4, 0.04 if (c[0] as Vector3) == Vector3.ZERO else 0.0, 0)
+		t.add_child(cn)
+	return t
 
 
 func _pedine_equipaggi(q: Dictionary, v: Dictionary, scelti: Array) -> void:
@@ -531,14 +637,17 @@ func _pedine_equipaggi(q: Dictionary, v: Dictionary, scelti: Array) -> void:
 			a_bordo += 1
 		var n: Node3D = _pedine.get(chiave)
 		var prima: Dictionary = _prima.get(chiave, {})
-		if n == null or int(prima.get("uomini", uomini)) != uomini:
+		var arma: String = str(q.nave.get("moduli", [])[i]) if i < q.nave.get("moduli", []).size() else ""
+		if n == null or int(prima.get("uomini", uomini)) != uomini or (arma != "" and bool(prima.get("giu", giu)) != giu):
 			var vecchia := n
-			n = _pedina_equipaggio(i, uomini)
+			n = _pedina_equipaggio(i, uomini, arma, giu)
 			n.position = vecchia.position if vecchia else meta
 			_mondo.add_child(n)
 			_pedine[chiave] = n
-			if vecchia:
+			if vecchia and int(prima.get("uomini", uomini)) != uomini:
 				_cade(vecchia, int(prima.get("uomini", uomini)) - uomini)
+			elif vecchia:
+				vecchia.queue_free()  # stesso Equipaggio, sale o scende dalla navetta
 		if uomini <= 0:
 			n.visible = false
 		n.get_node("Scelta").visible = scelti.has(i)

@@ -96,11 +96,13 @@ func ricostruisci() -> void:
 			if a != b:
 				_tubo(_pos(a) + Vector3.UP * 0.06, _pos(b) + Vector3.UP * 0.06, GIALLO)
 	# base
-	var base := _istanza("navi/orbital_base", 2.0)
-	base.position = _pos(Vector3i.ZERO) + Vector3.UP * 0.6
+	# la Base e' la Terra (Tellus): un globo, non una nave che si confonderebbe con la propria
+	var base := _istanza("pianeti/terra", 1.7)
+	base.position = _pos(Vector3i.ZERO) + Vector3.UP * 0.9
+	base.rotation.z = deg_to_rad(23.4)
 	_mondo.add_child(base)
-	_rotanti.append([base, 0.15])
-	_etichetta("BASE", _pos(Vector3i.ZERO) + Vector3(0, 0.02, 1.3), GIALLO)
+	_rotanti.append([base, 0.12])
+	_etichetta("BASE - TELLUS", _pos(Vector3i.ZERO) + Vector3(0, 0.02, 1.3), GIALLO)
 	# pianeti avvistati
 	for pid in st.pianeti:
 		var c: Vector3i = st.pianeti[pid]
