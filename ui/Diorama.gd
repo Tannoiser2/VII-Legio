@@ -106,12 +106,8 @@ func _scena(p: Partita, g: int) -> void:
 	suolo.material_override = sm
 	_mondo.add_child(suolo)
 	_oggetti_zona(amb)
-	# la nave posata a sinistra, con la rampa verso il campo
-	var nome_scafo: String = p.scafo(g).nome
-	var nave := _nave(nome_scafo, 6.5, true)
-	nave.position = Vector3(-6.2, 1.0, -1.2)  # sospesa a pochi palmi dal suolo
-	nave.rotation.y = deg_to_rad(160)  # il fianco col nome verso il campo
-	_mondo.add_child(nave)
+	# l'astronave resta in orbita (si vede solo nella mappa stellare): qui la piazzola degli Equipaggi
+	# ancora a bordo e il campo dove scendono con le navette
 	var rampa := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(5.6, 0.08, 3.8)
@@ -471,16 +467,17 @@ func _pedina_equipaggio(i: int, uomini: int, arma := "", giu := false) -> Node3D
 		n.add_child(dr)
 		uomini = 0
 	var uomini_a_piedi := uomini
-	if arma != "" and uomini > 0:
-		var nav := _nave_modulo("navetta_equipaggio" if giu else "navetta_vuota", arma)
-		if giu:
-			nav.position = Vector3(0, 0.07, 0)
-			uomini_a_piedi = 0
-		else:
-			nav.position = Vector3(0, 0.0, 1.6)  # parcheggiata davanti, oltre il nome dell'Equipaggio
-			nav.scale = Vector3.ONE * 0.7
+	if giu and uomini > 0:
+		# a terra si scende con la navetta del modulo: armata ed equipaggio a bordo se c'e' il modulo,
+		# altrimenti vuota e parcheggiata dietro gli uomini a piedi. In scala con i legionari.
+		var nav := _nave_modulo("navetta_equipaggio" if arma != "" else "navetta_vuota", arma)
 		nav.name = "Navetta"
 		n.add_child(nav)
+		if arma != "":
+			uomini_a_piedi = 0
+			base.scale = Vector3(2.1, 1, 1.25)
+		else:
+			nav.position = Vector3(0, 0.0, -1.0)
 	for k in mini(uomini_a_piedi, posti.size()):
 		var l := _figura_3d("res://modelli/figure/legionario.glb", ALTO_LEGIONARIO, Color("2a2a2e"))
 		if l != null:
@@ -514,12 +511,14 @@ func _pedina_equipaggio(i: int, uomini: int, arma := "", giu := false) -> Node3D
 ## e l'arma individuale montata sul dorso: ZIP-3 (00/7) laser, HO-12 (00/6) ad aria, SIL-4 (00/8) ai siliconi.
 func _nave_modulo(modello: String, arma: String) -> Node3D:
 	var perno := Node3D.new()
-	var corpo := _istanza("navi/" + modello, 1.55)
-	corpo.position.y = 0.25 + 0.06  # meta' altezza della navetta piu' un palmo: e' un hovercraft
+	var corpo := _istanza("navi/" + modello, ALTO_LEGIONARIO * 0.8 * 1.9)  # lunga quasi due uomini
+	corpo.position.y = ALTO_LEGIONARIO * 0.8 * 1.9 * 0.16 + 0.1  # meta' altezza della navetta piu' un palmo: e' un hovercraft
 	corpo.rotation.y = PI  # i modelli hanno il muso lungo -X: lo si gira verso gli alieni (+X)
 	perno.add_child(corpo)
+	if arma == "":
+		return perno
 	var torretta := _arma_modulo(arma)
-	torretta.position = Vector3(0.3, 0.6, 0)
+	torretta.position = Vector3(0.45, 0.72, 0)
 	torretta.scale = Vector3.ONE * 1.5
 	torretta.rotation.y = PI  # le canne seguono il muso
 	perno.add_child(torretta)
@@ -616,7 +615,7 @@ func _pedine_equipaggi(q: Dictionary, v: Dictionary, scelti: Array) -> void:
 			if f:
 				if us == "psi":
 					f.get_child(1).scale = Vector3(0.45, 1, 0.45)  # il PSI e' ancora in posa a T
-				f.position = Vector3(-3.0, 0.09, 7.0)
+				f.position = Vector3(-5.7, 0.09, 0.1)
 				f.rotation.y = deg_to_rad(20)
 				_mondo.add_child(f)
 				_pedine["us"] = f
@@ -630,7 +629,7 @@ func _pedine_equipaggi(q: Dictionary, v: Dictionary, scelti: Array) -> void:
 		var giu: bool = v.a_terra.has(i)
 		var meta: Vector3
 		if giu:
-			meta = Vector3(-2.0 + (a_terra % 3) * 1.9, 0, 0.6 + (a_terra / 3) * 1.9)
+			meta = Vector3(-2.4 + (a_terra % 2) * 3.2, 0, 0.6 + (a_terra / 2) * 2.4)
 			a_terra += 1
 		else:
 			meta = Vector3(-7.4 + (a_bordo % 3) * 1.75, 0.09, 1.9 + (a_bordo / 3) * 1.75)
@@ -638,7 +637,7 @@ func _pedine_equipaggi(q: Dictionary, v: Dictionary, scelti: Array) -> void:
 		var n: Node3D = _pedine.get(chiave)
 		var prima: Dictionary = _prima.get(chiave, {})
 		var arma: String = str(q.nave.get("moduli", [])[i]) if i < q.nave.get("moduli", []).size() else ""
-		if n == null or int(prima.get("uomini", uomini)) != uomini or (arma != "" and bool(prima.get("giu", giu)) != giu):
+		if n == null or int(prima.get("uomini", uomini)) != uomini or bool(prima.get("giu", giu)) != giu:
 			var vecchia := n
 			n = _pedina_equipaggio(i, uomini, arma, giu)
 			n.position = vecchia.position if vecchia else meta
