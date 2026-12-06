@@ -321,6 +321,7 @@ func _figura_3d(percorso: String, alto: float, colore_base: Color, ferito := fal
 	var n := Node3D.new()
 	var m: Node3D = scena.instantiate()
 	n.add_child(m)
+	_anima(m)
 	var aabb := _aabb_di(m, Transform3D.IDENTITY)
 	if aabb.size.y <= 0.001:
 		return null
@@ -328,6 +329,36 @@ func _figura_3d(percorso: String, alto: float, colore_base: Color, ferito := fal
 	m.scale = Vector3.ONE * k
 	m.position = Vector3(-aabb.get_center().x * k, -aabb.position.y * k + 0.07, -aabb.get_center().z * k)
 	var largo := maxf(aabb.size.x, aabb.size.z) * k
+	var scheletri := m.find_children("*", "Skeleton3D", true, false)
+	if not scheletri.is_empty():
+		# figura Mixamo: la mesh misura la posa a T e non sta dove la mette lo scheletro,
+		# quindi si centra sulle anche e si posa sul piede piu' basso, dalle ossa a riposo
+		var sk: Skeleton3D = scheletri[0]
+		var t := Transform3D.IDENTITY
+		var nodo: Node = sk
+		while nodo != m and nodo is Node3D:
+			t = (nodo as Node3D).transform * t
+			nodo = nodo.get_parent()
+		# l'animazione di Mixamo sposta le anche rispetto al riposo: se ne tiene conto
+		var spinta := Vector3.ZERO
+		for ap in m.find_children("*", "AnimationPlayer", true, false):
+			for nome in (ap as AnimationPlayer).get_animation_list():
+				var a := (ap as AnimationPlayer).get_animation(nome)
+				for tr in a.get_track_count():
+					if a.track_get_type(tr) == Animation.TYPE_POSITION_3D and str(a.track_get_path(tr)).ends_with(sk.get_bone_name(0)):
+						spinta = a.position_track_interpolate(tr, 0.0) - sk.get_bone_rest(0).origin
+				break
+		var anche := t * (sk.get_bone_global_rest(0).origin + spinta)
+		var giu := INF
+		var su := -INF
+		for b in sk.get_bone_count():
+			var y := (t * (sk.get_bone_global_rest(b).origin + spinta)).y
+			giu = minf(giu, y)
+			su = maxf(su, y)
+		k = alto / maxf((su - giu) * 1.06, 0.001)
+		m.scale = Vector3.ONE * k
+		m.position = Vector3(-anche.x * k, -giu * k + 0.07, -anche.z * k)
+		largo = alto * 0.5
 	var basetta := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = clampf(largo * 0.42, 0.3, 2.6)
@@ -339,6 +370,24 @@ func _figura_3d(percorso: String, alto: float, colore_base: Color, ferito := fal
 	n.add_child(basetta)
 	n.set_meta("largo", largo)
 	return n
+
+
+## Le figure animate con Mixamo (legionario, Princeps Robur): l'animazione di riposo in ciclo,
+## partita da un punto a caso perche' gli uomini dello stesso Equipaggio non respirino all'unisono.
+func _anima(m: Node) -> void:
+	var ap: AnimationPlayer = m.find_child("*", true, false) as AnimationPlayer
+	if ap == null:
+		for c in m.find_children("*", "AnimationPlayer", true, false):
+			ap = c
+			break
+	if ap == null or ap.get_animation_list().is_empty():
+		return
+	var nome: String = ap.get_animation_list()[0]
+	var a := ap.get_animation(nome)
+	a.loop_mode = Animation.LOOP_LINEAR
+	ap.play(nome)
+	ap.seek(randf() * a.length, true)
+	ap.speed_scale = randf_range(0.85, 1.1)
 
 
 func _aabb_di(n: Node, x: Transform3D) -> AABB:
@@ -423,7 +472,7 @@ func _pedina_equipaggio(i: int, uomini: int) -> Node3D:
 		var l := _figura_3d("res://modelli/figure/legionario.glb", ALTO_LEGIONARIO, Color("2a2a2e"))
 		if l != null:
 			l.get_child(1).visible = false  # niente basetta per ogni uomo: c'e' quella dell'Equipaggio
-			l.scale = Vector3.ONE * 0.62  # in T-pose: le braccia aperte occupano spazio
+			l.scale = Vector3.ONE * 0.8  # tre uomini a riposo stanno sulla basetta dell'Equipaggio
 		else:
 			l = _figura(tex, ALTO_LEGIONARIO, Color("2a2a2e"))
 		l.position = Vector3(posti[k].x, 0.07, posti[k].y)
@@ -459,8 +508,9 @@ func _pedine_equipaggi(q: Dictionary, v: Dictionary, scelti: Array) -> void:
 		if us in ["psi", "robur"]:
 			var f := _figura_3d("res://modelli/figure/princeps_%s.glb" % us, ALTO_LEGIONARIO * 1.4 * (0.95 if us == "robur" else 0.85), Color("c9a227"))
 			if f:
-				f.get_child(1).scale = Vector3(0.45, 1, 0.45)  # in T-pose la basetta verrebbe troppo larga
-				f.position = Vector3(-4.6, 0.09, 3.6)
+				if us == "psi":
+					f.get_child(1).scale = Vector3(0.45, 1, 0.45)  # il PSI e' ancora in posa a T
+				f.position = Vector3(-3.0, 0.09, 7.0)
 				f.rotation.y = deg_to_rad(20)
 				_mondo.add_child(f)
 				_pedine["us"] = f
