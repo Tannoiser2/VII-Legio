@@ -298,6 +298,7 @@ function stima() {
   let pos = [0, 0, 0];
   const tratte = [];
   const pianeti = {};
+  const bordi = {};
   for (const voce of V.foglio || []) {
     if (voce.reset) { pos = [0, 0, 0]; continue; }
     const limite = voce.noti >= 0 ? voce.noti : 1e9;
@@ -324,8 +325,12 @@ function stima() {
       pianeti[a.pid] = [da[0] + a.dx, da[1] + a.dy, da[2]];
     }
     if (voce.att !== undefined && pianeti[voce.att]) pos = pianeti[voce.att].slice();
+    if (voce.limite) {  // bordo della zona da esplorare toccato
+      if (voce.limite.dx) bordi['x' + (voce.limite.dx > 0 ? '+' : '-')] = pos[0] + 0.5 * voce.limite.dx;
+      if (voce.limite.dy) bordi['y' + (voce.limite.dy > 0 ? '+' : '-')] = pos[1] + 0.5 * voce.limite.dy;
+    }
   }
-  return { pos, tratte, pianeti };
+  return { pos, tratte, pianeti, bordi };
 }
 
 const carta = {
@@ -377,6 +382,13 @@ const carta = {
       }
     }
     const st = stima();
+    for (const kk in st.bordi) {  // lati rossi della zona da esplorare
+      const v = st.bordi[kk];
+      c.strokeStyle = '#e0452f'; c.lineWidth = 3; c.beginPath();
+      if (kk[0] === 'x') { const [a] = sc(v, 0); c.moveTo(a, 0); c.lineTo(a, r.height); }
+      else { const [, b] = sc(0, v); c.moveTo(0, b); c.lineTo(r.width, b); }
+      c.stroke();
+    }
     for (const p of st.tratte) {
       for (let i = 1; i < p.length; i++) {
         if (p[i][2] !== p[i - 1][2]) continue;

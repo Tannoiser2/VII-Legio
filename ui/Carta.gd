@@ -40,6 +40,7 @@ static func calcola_stima(p: Dictionary) -> Dictionary:
 	var pos := Vector3i.ZERO
 	var tratte: Array = []
 	var pianeti := {}
+	var bordi := {}      # "x+1" -> coordinata del bordo est trovato, ecc.
 	for voce in p.foglio:
 		if voce.has("reset"):
 			pos = Vector3i.ZERO
@@ -74,7 +75,16 @@ static func calcola_stima(p: Dictionary) -> Dictionary:
 			pianeti[int(a.pid)] = Vector3i(da.x + int(a.dx), da.y + int(a.dy), da.z)
 		if voce.has("att") and pianeti.has(int(voce.att)):
 			pos = pianeti[int(voce.att)]
-	return {"pos": pos, "tratte": tratte, "pianeti": pianeti}
+		if voce.has("limite"):
+			# il bordo della zona da esplorare sta mezzo parsec oltre il punto in cui ci si e' fermati
+			var lim: Dictionary = voce.limite
+			if int(lim.get("dx", 0)) != 0:
+				bordi["x%+d" % int(lim.dx)] = pos.x + 0.5 * int(lim.dx)
+			if int(lim.get("dy", 0)) != 0:
+				bordi["y%+d" % int(lim.dy)] = pos.y + 0.5 * int(lim.dy)
+			if int(lim.get("dz", 0)) != 0:
+				bordi["z%+d" % int(lim.dz)] = pos.z + int(lim.dz)
+	return {"pos": pos, "tratte": tratte, "pianeti": pianeti, "bordi": bordi}
 
 
 func _a_schermo(x: float, y: float) -> Vector2:
@@ -112,6 +122,24 @@ func _draw() -> void:
 		var pb := _a_schermo(0, 0)
 		draw_rect(Rect2(pb - Vector2(9, 9), Vector2(18, 18)), GIALLO, false, 2.0)
 		draw_string(font, pb + Vector2(-5, 6), "B", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, GIALLO)
+	# bordi della zona da esplorare gia' toccati: un lato rosso, con la zona proibita velata
+	var ROSSO_B := Color("e0452f")
+	for k in _stima.get("bordi", {}):
+		var val: float = _stima.bordi[k]
+		var segno := 1 if k.ends_with("+1") else -1
+		if k.begins_with("x"):
+			var px := _a_schermo(val, 0).x
+			var fuori := Rect2(Vector2(px, 0), Vector2(size.x - px, size.y)) if segno > 0 else Rect2(Vector2.ZERO, Vector2(px, size.y))
+			draw_rect(fuori, Color(0.88, 0.27, 0.18, 0.10))
+			draw_line(Vector2(px, 0), Vector2(px, size.y), ROSSO_B, 3.0)
+		elif k.begins_with("y"):
+			var py := _a_schermo(0, val).y
+			var fuori2 := Rect2(Vector2(0, py), Vector2(size.x, size.y - py)) if segno > 0 else Rect2(Vector2.ZERO, Vector2(size.x, py))
+			draw_rect(fuori2, Color(0.88, 0.27, 0.18, 0.10))
+			draw_line(Vector2(0, py), Vector2(size.x, py), ROSSO_B, 3.0)
+	for k in _stima.get("bordi", {}):
+		if k.begins_with("z") and int(_stima.bordi[k]) == livello_rel + (1 if k.ends_with("+1") else -1):
+			draw_string(font, Vector2(10, 22), "Limite: nessun livello %s" % ("sotto" if k.ends_with("+1") else "sopra"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ROSSO_B)
 	# pianeti avvistati
 	for pid in _stima.pianeti:
 		var c: Vector3i = _stima.pianeti[pid]

@@ -1022,8 +1022,17 @@ func _avvia_prova(spec: String) -> void:
 		_conferma_allestimento()
 	if passi >= 2:
 		seg = [{"n": 5, "dir": "N"}, {"n": 4, "dir": "NE"}]
+		# VII_ROTTA="S6,SO3" per provare rotte particolari (es. fino al limite)
+		if OS.get_environment("VII_ROTTA") != "":
+			seg = []
+			for t in OS.get_environment("VII_ROTTA").split(","):
+				var dir := t.rstrip("0123456789")
+				seg.append({"n": int(t.substr(dir.length())), "dir": dir})
 		_esegui_rotta()
 	if passi == 3:
+		for _t in maxi(0, int(OS.get_environment("VII_TURNI")) - 1):
+			_fine_turno()
+			passaggio = false
 		_fine_turno()
 		passaggio = false
 		_mostra_gioco()

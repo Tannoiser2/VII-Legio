@@ -65,6 +65,30 @@ func ricostruisci() -> void:
 		ymax = maxi(ymax, v.y + 3)
 	for z in range(zmin, zmax + 1):
 		_griglia(z, xmin, xmax, ymin, ymax, z == livello_rel)
+	# bordi della zona da esplorare gia' toccati: pareti rosse velate su tutti i livelli
+	var bordi: Dictionary = st.get("bordi", {})
+	for k in bordi:
+		if k.begins_with("z"):
+			continue
+		var val: float = bordi[k]
+		var muro := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		var alto := (zmax - zmin) * DY + 3.0
+		if k.begins_with("x"):
+			bm.size = Vector3(0.06, alto, ymax - ymin + 1)
+			muro.position = Vector3(val, -(zmin + zmax) * DY / 2.0, (ymin + ymax) / 2.0)
+		else:
+			bm.size = Vector3(xmax - xmin + 1, alto, 0.06)
+			muro.position = Vector3((xmin + xmax) / 2.0, -(zmin + zmax) * DY / 2.0, val)
+		muro.mesh = bm
+		muro.material_override = _piatto(Color(0.9, 0.25, 0.15, 0.28))
+		_mondo.add_child(muro)
+		for z in range(zmin, zmax + 1):
+			var h := -z * DY + 0.03
+			if k.begins_with("x"):
+				_tubo(Vector3(val, h, ymin - 0.5), Vector3(val, h, ymax + 0.5), Color("e0452f"))
+			else:
+				_tubo(Vector3(xmin - 0.5, h, val), Vector3(xmax + 0.5, h, val), Color("e0452f"))
 	# rotte
 	for punti in st.tratte:
 		for k in range(1, punti.size()):

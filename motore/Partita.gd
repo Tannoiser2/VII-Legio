@@ -527,12 +527,16 @@ func _esegui_rotta(g: int, segmenti: Array, atterra: bool, atteggiamento: Dictio
 				var nl := l + (-1 if s.dir == "ALTO" else 1)
 				if nl < 0 or nl >= Settore.LIVELLI:
 					al_limite = true
+					voce["limite"] = {"dz": nl - l}
 					break
 				l = nl
 			else:
 				var d: Vector2i = Settore.DIREZIONI[s.dir]
 				if not settore.dentro(x + d.x, y + d.y):
 					al_limite = true
+					# quale bordo si e' toccato: serve per segnarlo in rosso sul foglio di rotta
+					voce["limite"] = {"dx": d.x if not settore.dentro(x + d.x, y) else 0,
+						"dy": d.y if not settore.dentro(x, y + d.y) else 0}
 					break
 				x += d.x
 				y += d.y
