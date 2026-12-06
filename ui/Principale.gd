@@ -419,7 +419,10 @@ func _mostra_guida() -> void:
 	rl.custom_minimum_size = Vector2(300, 160)
 	pan[1].add_child(rl)
 	rl.resized.connect(_adatta_testo.bind(rl, voce.testo, 21, 11))
-	vb.add_child(_a_capo(_etichetta("Illustrazioni: %s.  Tavole di Silvio Cadelo (International Team 1982 / Studio Supernova)." % Grafica.nome_serie(Grafica.serie), 13, Color("8d8a84")), 400))
+	var credito := "Tavole originali di Silvio Cadelo (International Team 1982 / Studio Supernova)."
+	if Grafica.serie != "originale" and Grafica.ha("creature", voce.id):
+		credito = "Illustrazioni: %s, dalle tavole originali di Silvio Cadelo." % Grafica.nome_serie(Grafica.serie)
+	vb.add_child(_a_capo(_etichetta(credito, 13, Color("8d8a84")), 400))
 
 
 func _chiudi_guida() -> void:
