@@ -144,6 +144,9 @@ func allestisci(g: int, cfg: Dictionary) -> String:
 		"laser": int(cfg.get("laser", 0)), "radar": int(cfg.get("radar", 0)),
 		"computer": int(cfg.get("computer", 0)), "serbatoi": int(cfg.get("serbatoi", 0)),
 		"tot": int(cfg.get("tot", 0))}
+	# l'allestimento di partenza, per disegnare sulla planimetria i settori distrutti
+	p.nave["origine"] = {"e": e.size(), "scudi": p.nave.scudi, "laser": p.nave.laser, "radar": p.nave.radar,
+		"computer": p.nave.computer, "serbatoi": p.nave.serbatoi, "tot": p.nave.tot}
 	p.us = {}
 	var us: Dictionary = cfg.get("us", {})
 	if not us.is_empty():

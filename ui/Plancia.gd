@@ -1,133 +1,106 @@
 extends Control
-## La plancia della nave: la sagoma dello scafo, gli Equipaggi con i loro uomini (a bordo, a terra
-## o perduti) e gli impianti con i loro punti: scudi, Laser, radar, computer, serbatoi e moduli.
+## La plancia della nave come planimetria vista dall'alto, nello stile delle tavole tecniche della
+## Guida Incontri: il ponte di comando a prua, i motori a poppa e in mezzo tanti alloggiamenti quanti
+## sono gli spazi dello scafo. Ogni componente imbarcato (Equipaggi, scudi SOK 9, Laser ZIP 11,
+## radar VISUS, computer MATER, serbatoi J.NA, moduli e specialista) occupa un alloggiamento e si
+## raccorda al corridoio centrale; gli spazi liberi restano vuoti, quelli distrutti sono segnati.
+## Toccando un alloggiamento se ne legge il nome.
 
 const GIALLO := Color("f2c21a")
-const CHIARO := Color("e9e6df")
+const CARTA := Color("f1ede3")
+const INCHIOSTRO := Color("1d1d20")
+const GRIGIO := Color("8a877f")
+const ROSSO := Color("c23b2a")
 const COLORI_EQ := [Color("d8b23a"), Color("4f8fd6"), Color("cf5b3c"), Color("5fae5a"), Color("b46ad1"), Color("e08a2f"), Color("3fb5b0"), Color("c9c9c9")]
-const IMPIANTI := [["scudi", "SCUDI SOK 9", "sok9"], ["laser", "LASER ZIP 11", "zip11"], ["radar", "RADAR VISUS", "visus"],
-	["computer", "COMPUTER MATER", "mater"], ["serbatoi", "SERBATOI J.NA", "jna"], ["tot", "TOT 100%", ""]]
+const NOMI := {"e": "Equipaggio", "scudi": "Scudo SOK 9", "laser": "Laser di bordo ZIP 11", "radar": "Radar VISUS",
+	"computer": "Computer MATER", "serbatoi": "Serbatoio J.NA", "tot": "Bomba TOT 100%", "zip3": "Modulo Laser ZIP 3",
+	"ho12": "Modulo aria HO 12", "sil4": "Modulo siliconi SIL 4", "us": "Specialista", "libero": "Spazio libero"}
 
 var font: Font
 var font_b: Font
 var partita: Partita
 var giocatore := 0
+var cfg_prova := {}         # durante l'allestimento: la configurazione che si sta scegliendo
+var _celle: Array = []      # [{r: Rect2, t}] per i tocchi
 
 
-func mostra(p: Partita, g: int) -> void:
+func mostra(p: Partita, g: int, cfg := {}) -> void:
 	partita = p
 	giocatore = g
+	cfg_prova = cfg
 	queue_redraw()
 
 
+## Gli alloggiamenti, da prua a poppa: [tipo, indice, stato] con stato "ok", "giu" (a terra), "rotto".
+func _alloggiamenti(n: Dictionary, a_terra: Array) -> Array:
+	var orig: Dictionary = n.get("origine", {})
+	var out: Array = []
+	if str(n.get("us_tipo", "")) != "":
+		out.append(["us", 0, "ok"])
+	for chiave in ["computer", "radar", "laser"]:
+		for k in maxi(int(orig.get(chiave, 0)), int(n.get(chiave, 0))):
+			out.append([chiave, k, "ok" if k < int(n.get(chiave, 0)) else "rotto"])
+	var e: Array = n.get("e", [])
+	for k in e.size():
+		out.append(["e", k, "giu" if a_terra.has(k) else ("rotto" if int(e[k]) <= 0 else "ok")])
+	for m in n.get("moduli", []):
+		out.append([m, 0, "ok"])
+	for chiave in ["tot", "scudi", "serbatoi"]:
+		for k in maxi(int(orig.get(chiave, 0)), int(n.get(chiave, 0))):
+			out.append([chiave, k, "ok" if k < int(n.get(chiave, 0)) else "rotto"])
+	return out
+
+
+func _nave_da_cfg(c: Dictionary) -> Dictionary:
+	var e: Array = []
+	for _i in int(c.get("e", 0)):
+		e.append(3)
+	var mod: Array = []
+	for m in ["zip3", "ho12", "sil4"]:
+		for _i in int(c.get(m, 0)):
+			mod.append(m)
+	return {"e": e, "moduli": mod, "scudi": int(c.get("scudi", 0)), "laser": int(c.get("laser", 0)),
+		"radar": int(c.get("radar", 0)), "computer": int(c.get("computer", 0)), "serbatoi": int(c.get("serbatoi", 0)),
+		"tot": int(c.get("tot", 0)), "us_tipo": "" if int(c.get("us", 0)) == 0 else "x"}
+
+
 func _draw() -> void:
+	_celle.clear()
 	draw_rect(Rect2(Vector2.ZERO, size), Color("131316"))
 	if partita == null or font == null:
 		return
 	var q: Dictionary = partita.gioc(giocatore)
 	var s: Dictionary = partita.scafo(giocatore)
-	var marg := 12.0
-	var w := size.x - 2 * marg
-	var y := marg
-	# sagoma e nome dello scafo
-	var tex := Grafica.texture("navi", str(s.nome).to_lower())
-	var alto_sag := clampf(size.y * 0.2, 50, 130)
-	if tex:
-		var k := minf(alto_sag / tex.get_height(), w * 0.45 / tex.get_width())
-		var dim := Vector2(tex.get_width(), tex.get_height()) * k
-		draw_rect(Rect2(Vector2(marg, y), dim).grow(4), Color("f3f0e8"))
-		draw_texture_rect(tex, Rect2(Vector2(marg, y), dim), false)
-		var xt := marg + dim.x + 18
-		var titolo := "NAVE TIPO " + str(s.nome).to_upper()
-		var ft := 22
-		while ft > 12 and font_b.get_string_size(titolo, HORIZONTAL_ALIGNMENT_LEFT, -1, ft).x > w + marg - xt:
-			ft -= 1
-		draw_string(font_b, Vector2(xt, y + 26), titolo, HORIZONTAL_ALIGNMENT_LEFT, -1, ft, GIALLO)
-		draw_string(font, Vector2(xt, y + 50), "%s %s" % [Partita.GRADI[q.grado], q.nome], HORIZONTAL_ALIGNMENT_LEFT, w - xt, 16, CHIARO)
-		draw_string(font, Vector2(xt, y + 72), _dove(q), HORIZONTAL_ALIGNMENT_LEFT, w - xt + marg, 15, Color("b9b6af"))
-		y += maxf(dim.y, 80) + 16
-	if q.nave.is_empty():
-		draw_string(font_b, Vector2(marg, y + 20), "Nave da allestire al pianeta base.", HORIZONTAL_ALIGNMENT_LEFT, w, 18, CHIARO)
-		return
-	var n: Dictionary = q.nave
-	var v: Dictionary = partita.visita_di(giocatore) if q.stato == "pianeta" else {"a_terra": []}
-	# Equipaggi
-	var e: Array = n.e
-	var tot := 0
-	for x in e:
-		tot += int(x)
-	draw_string(font_b, Vector2(marg, y + 16), "EQUIPAGGI  -  %d uomini" % tot, HORIZONTAL_ALIGNMENT_LEFT, w, 17, GIALLO)
-	y += 26
-	var colonne := clampi(int(w / 150.0), 2, 6)
-	var cw := w / colonne
-	var righe := int(ceil(e.size() / float(colonne)))
-	var spazio_imp := clampf(size.y * 0.34, 120, 260)
-	var ch := clampf((size.y - y - spazio_imp) / maxi(1, righe), 70, 120)
-	for i in e.size():
-		var r := Rect2(marg + (i % colonne) * cw, y + (i / colonne) * ch, cw - 8, ch - 8)
-		var uomini := int(e[i])
-		var giu: bool = v.a_terra.has(i)
-		draw_rect(r, Color("232326"))
-		draw_rect(Rect2(r.position, Vector2(6, r.size.y)), COLORI_EQ[i % COLORI_EQ.size()])
-		draw_string(font_b, r.position + Vector2(14, 20), "E%d" % (i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, CHIARO)
-		var stato := "perduto" if uomini <= 0 else ("A TERRA" if giu else "a bordo")
-		draw_string(font_b if giu else font, r.position + Vector2(48, 20), stato, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 52, 14, GIALLO if giu else Color("b9b6af"))
-		var hf := minf(r.size.y - 30, 72.0)
-		var leg := Grafica.texture("sagome", "legionario")
-		for k in maxi(uomini, 3):
-			var piede := r.position + Vector2(18 + k * hf * 0.5, r.size.y - 4)
-			if leg:
-				var lw := hf * leg.get_width() / leg.get_height()
-				draw_texture_rect(leg, Rect2(piede + Vector2(0, -hf), Vector2(lw, hf)), false, Color.WHITE if k < uomini else Color(1, 1, 1, 0.12))
-			else:
-				_omino(piede, hf, k < uomini, COLORI_EQ[i % COLORI_EQ.size()])
-	y += righe * ch + 8
-	# impianti
-	draw_string(font_b, Vector2(marg, y + 16), "IMPIANTI", HORIZONTAL_ALIGNMENT_LEFT, w, 17, GIALLO)
-	y += 26
-	var voci: Array = []
-	for imp in IMPIANTI:
-		if imp[0] == "tot" and not s.get("tot", false):
-			continue
-		voci.append([imp[1], int(n.get(imp[0], 0)), imp[2]])
-	for mod in ["zip3", "ho12", "sil4"]:
-		var c := (n.get("moduli", []) as Array).count(mod)
-		if c > 0:
-			voci.append([{"zip3": "MODULO LASER ZIP 3", "ho12": "MODULO ARIA HO 12", "sil4": "MODULO SILICONI SIL 4"}[mod], c, mod])
-	var spec: Dictionary = q.get("us", {})
-	if not spec.is_empty():
-		var t := str(spec.get("tipo", ""))
-		voci.append(["SPECIALISTA " + t.to_upper(), int(spec.get("val", 1)) if t in ["geologo", "botanico", "biologo", "sociologo"] else 1, {"psi": "psi", "robur": "robur"}.get(t, "")])
-	var col2 := 2 if w > 420 else 1
-	var rh := clampf((size.y - y - marg - 20) / ceil(voci.size() / float(col2)), 24, 70)
-	var cw2 := w / col2
-	for k in voci.size():
-		var x := marg + (k % col2) * cw2
-		var yy := y + (k / col2) * rh
-		# la tavola tecnica dell'impianto, dalla Guida Incontri
-		var icona: Texture2D = Grafica.texture("tecnica", voci[k][2]) if voci[k][2] != "" else null
-		var li := 0.0
-		if icona:
-			var hi := rh - 6
-			li = minf(hi * icona.get_width() / icona.get_height(), cw2 * 0.34)
-			var r := Rect2(x, yy + 2, li, hi)
-			draw_rect(r.grow(1), Color("f3f0e8"))
-			var k2 := minf(r.size.x / icona.get_width(), r.size.y / icona.get_height())
-			var d := Vector2(icona.get_width(), icona.get_height()) * k2
-			draw_texture_rect(icona, Rect2(r.position + (r.size - d) / 2, d), false)
-			li += 8
-		var fs := int(clampf(rh * 0.3, 12, 16))
-		draw_string(font_b, Vector2(x + li, yy + rh * 0.42), voci[k][0], HORIZONTAL_ALIGNMENT_LEFT, cw2 - li - 6, fs, CHIARO)
-		for t in mini(int(voci[k][1]), 10):
-			var lato := clampf(rh * 0.24, 9, 16)
-			draw_rect(Rect2(x + li + t * (lato + 4), yy + rh * 0.55, lato, lato), GIALLO)
-		if int(voci[k][1]) == 0:
-			draw_string(font, Vector2(x + li, yy + rh * 0.8), "assente", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("8d8a84"))
-	var autonomia := int(n.get("serbatoi", 0)) * int(s.spinta)
-	draw_string(font, Vector2(marg, size.y - marg), "Autonomia: %d parsec per rotta." % autonomia, HORIZONTAL_ALIGNMENT_LEFT, w, 14, Color("b9b6af"))
+	var marg := 10.0
+	draw_string(font_b, Vector2(marg, marg + 20), "NAVE TIPO %s" % str(s.nome).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, size.x * 0.7, 20, GIALLO)
+	draw_string(font, Vector2(marg, marg + 42), "%s %s - %s" % [Partita.GRADI[q.grado], q.nome, _dove(q)], HORIZONTAL_ALIGNMENT_LEFT, size.x - 2 * marg, 14, Color("b9b6af"))
+	var n := {}
+	var a_terra: Array = []
+	if not cfg_prova.is_empty():
+		n = _nave_da_cfg(cfg_prova)
+	elif not q.nave.is_empty():
+		n = q.nave.duplicate()
+		n["us_tipo"] = str(q.get("us", {}).get("tipo", ""))
+		if q.stato == "pianeta":
+			a_terra = partita.visita_di(giocatore).a_terra
+	var spazi := int(s.spazi)
+	var all: Array = _alloggiamenti(n, a_terra) if not n.is_empty() else []
+	var usati := all.size() - (1 if str(n.get("us_tipo", "")) != "" else 0)  # lo specialista non occupa spazio
+	for _i in maxi(0, spazi - usati):
+		all.append(["libero", 0, "ok"])
+	var foglio := Rect2(marg, marg + 54, size.x - 2 * marg, size.y - marg * 2 - 54 - 26)
+	draw_rect(foglio, CARTA)
+	_disegna_scafo(foglio.grow(-14), all)
+	var auton := int(n.get("serbatoi", 0)) * int(s.spinta)
+	var testo := "Spazi occupati %d su %d   -   autonomia %d parsec per rotta" % [mini(usati, spazi), spazi, auton]
+	if n.is_empty():
+		testo = "Nave da allestire al pianeta base: %d spazi disponibili." % spazi
+	draw_string(font, Vector2(marg, size.y - marg - 2), testo, HORIZONTAL_ALIGNMENT_LEFT, size.x - 2 * marg, 14, Color("b9b6af"))
 
 
 func _dove(q: Dictionary) -> String:
+	if not cfg_prova.is_empty():
+		return "allestimento in corso"
 	match str(q.stato):
 		"base": return "al pianeta base"
 		"pianeta": return "atterrata sul pianeta %d" % (int(q.pid) + 1)
@@ -135,16 +108,245 @@ func _dove(q: Dictionary) -> String:
 	return "in volo"
 
 
-## Un legionario disegnato: elmo con cresta, corpo e scudo; grigio e vuoto se il posto e' libero.
-func _omino(piede: Vector2, h: float, pieno: bool, col: Color) -> void:
-	var c := Color("d9c9a8") if pieno else Color(1, 1, 1, 0.12)
-	var testa := piede + Vector2(0, -h * 0.8)
-	draw_circle(testa, h * 0.11, c)
+# --------------------------------------------------------------- scafo
+func _disegna_scafo(area: Rect2, all: Array) -> void:
+	# ponte a prua, due file di alloggiamenti ai lati del corridoio, motori a poppa;
+	# in un riquadro alto la nave si mette in piedi (prua in alto)
+	var colonne := int(ceil(all.size() / 2.0))
+	var orizzontale := area.size.x >= area.size.y
+	var lungo := area.size.x if orizzontale else area.size.y
+	var largo := area.size.y if orizzontale else area.size.x
+	var cella := minf(lungo / (colonne + 2.6), largo / 2.7)
+	var prua := cella * 1.5
+	var poppa := cella * 1.1
+	var corr := cella * 0.3
+	var tot_lungo := prua + poppa + cella * colonne
+	var tot_largo := cella * 2 + corr
+	var o := area.position
+	if orizzontale:
+		o += Vector2(lungo - tot_lungo, largo - tot_largo) / 2.0
+	else:
+		o += Vector2(largo - tot_largo, lungo - tot_lungo) / 2.0
+	var T := func(u: float, v: float) -> Vector2:
+		return o + (Vector2(u, v) if orizzontale else Vector2(v, u))
+	var lw := maxf(1.2, cella * 0.022)
+	# sagoma dello scafo
+	var y0 := -cella * 0.14
+	var y1 := tot_largo + cella * 0.14
+	var bordo := PackedVector2Array([T.call(0.0, tot_largo * 0.5), T.call(prua * 0.4, y0 + cella * 0.25),
+		T.call(prua * 0.9, y0), T.call(tot_lungo - poppa * 0.55, y0), T.call(tot_lungo, y0 + cella * 0.45),
+		T.call(tot_lungo, y1 - cella * 0.45), T.call(tot_lungo - poppa * 0.55, y1), T.call(prua * 0.9, y1),
+		T.call(prua * 0.4, y1 - cella * 0.25)])
+	draw_colored_polygon(bordo, Color("e1dbcc"))
+	bordo.append(bordo[0])
+	draw_polyline(bordo, INCHIOSTRO, lw * 2.4, true)
+	# costolature della corazza
+	for k in colonne + 1:
+		var u := prua + k * cella
+		draw_line(T.call(u, y0), T.call(u, y0 + cella * 0.1), INCHIOSTRO, lw)
+		draw_line(T.call(u, y1), T.call(u, y1 - cella * 0.1), INCHIOSTRO, lw)
+	# corridoio centrale con le porte
+	var c0: Vector2 = T.call(prua * 0.75, cella)
+	var c1: Vector2 = T.call(tot_lungo - poppa * 0.35, cella + corr)
+	draw_rect(Rect2(c0, c1 - c0).abs(), Color("d2cab6"))
+	var passo := cella * 0.25
+	var u2 := prua * 0.8
+	while u2 < tot_lungo - poppa * 0.4:
+		draw_line(T.call(u2, cella + corr * 0.5), T.call(u2 + passo * 0.45, cella + corr * 0.5), GRIGIO, lw)
+		u2 += passo
+	_ponte(T, prua, tot_largo, cella, lw)
+	_motori(T, tot_lungo, poppa, tot_largo, cella, lw)
+	for k in all.size():
+		var basso := k % 2 == 1
+		var u := prua + (k / 2) * cella
+		var v := cella + corr if basso else 0.0
+		var a: Vector2 = T.call(u, v)
+		var b: Vector2 = T.call(u + cella, v + cella)
+		_alloggio(Rect2(a, b - a).abs(), all[k], basso, orizzontale, lw)
+
+
+func _ponte(T: Callable, prua: float, largo: float, cella: float, lw: float) -> void:
+	var s := cella * 0.32
+	draw_arc(T.call(prua * 0.85, largo * 0.5), prua * 0.62, 0, TAU, 32, Color(INCHIOSTRO, 0.0), 1)
+	# vetrata e consolle del ponte
+	var punti := PackedVector2Array()
+	for k in 13:
+		var a := lerpf(-0.9, 0.9, k / 12.0)
+		punti.append(T.call(prua * 0.85 - cos(a) * prua * 0.62, largo * 0.5 + sin(a) * largo * 0.42))
+	draw_polyline(punti, INCHIOSTRO, lw * 3, true)
+	_sedile(T.call(prua * 0.62, largo * 0.5), s * 1.25, true)
+	_sedile(T.call(prua * 0.55, largo * 0.5 - cella * 0.5), s * 0.9, true)
+	_sedile(T.call(prua * 0.55, largo * 0.5 + cella * 0.5), s * 0.9, true)
+	_scritta("PONTE", T.call(prua * 0.55, largo * 0.5 + cella * 0.86), cella * 0.13)
+
+
+func _motori(T: Callable, fine: float, poppa: float, largo: float, cella: float, lw: float) -> void:
+	for k in 3:
+		var v := largo * (0.2 + 0.3 * k)
+		var a: Vector2 = T.call(fine - poppa * 0.95, v - cella * 0.17)
+		var b: Vector2 = T.call(fine + poppa * 0.12, v + cella * 0.17)
+		var r := Rect2(a, b - a).abs()
+		draw_rect(r, Color("bdb49f"))
+		draw_rect(r, INCHIOSTRO, false, lw)
+		for t in 6:
+			var u := fine - poppa * 0.9 + t * poppa * 0.17
+			draw_line(T.call(u, v - cella * 0.17), T.call(u, v + cella * 0.17), INCHIOSTRO, lw * 0.7)
+
+
+func _scritta(t: String, centro: Vector2, alto: float, col := INCHIOSTRO) -> void:
+	var fs := int(clampf(alto, 8, 18))
+	var w := font_b.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	draw_string(font_b, centro + Vector2(-w / 2.0, fs * 0.35), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+
+
+## Il sedile delle tavole tecniche: schienale, cuscino e due braccioli; vuoto se il posto e' libero.
+func _sedile(c: Vector2, s: float, pieno: bool) -> void:
+	var r := Rect2(c - Vector2(s * 0.5, s * 0.5), Vector2(s, s))
 	if pieno:
-		draw_rect(Rect2(testa + Vector2(-h * 0.03, -h * 0.22), Vector2(h * 0.06, h * 0.1)), GIALLO)
-	var corpo := PackedVector2Array([piede + Vector2(-h * 0.15, 0), piede + Vector2(h * 0.15, 0),
-		testa + Vector2(h * 0.12, h * 0.14), testa + Vector2(-h * 0.12, h * 0.14)])
-	draw_colored_polygon(corpo, Color("9c2b22") if pieno else Color(1, 1, 1, 0.08))
-	if pieno:
-		draw_rect(Rect2(piede + Vector2(h * 0.08, -h * 0.55), Vector2(h * 0.14, h * 0.32)), col)
-		draw_line(piede + Vector2(-h * 0.2, 0), testa + Vector2(-h * 0.2, -h * 0.25), Color("8a7450"), 2.0)
+		draw_rect(r, INCHIOSTRO)
+		draw_rect(Rect2(r.position + Vector2(s * 0.15, s * 0.12), Vector2(s * 0.7, s * 0.22)), Color("faf7ef"))
+	else:
+		draw_rect(r, INCHIOSTRO, false, maxf(1.0, s * 0.08))
+	draw_rect(Rect2(r.position + Vector2(-s * 0.16, s * 0.3), Vector2(s * 0.16, s * 0.5)), INCHIOSTRO)
+	draw_rect(Rect2(r.position + Vector2(s, s * 0.3), Vector2(s * 0.16, s * 0.5)), INCHIOSTRO)
+
+
+func _alloggio(r: Rect2, voce: Array, basso: bool, orizzontale: bool, lw: float) -> void:
+	var tipo: String = voce[0]
+	var stato: String = voce[2]
+	var rr := r.grow(-r.size.x * 0.045)
+	var fuori := Vector2(0, 1) if basso else Vector2(0, -1)  # verso la murata
+	if not orizzontale:
+		fuori = Vector2(1, 0) if basso else Vector2(-1, 0)
+	var lato := fuori.orthogonal()
+	if tipo == "libero":
+		_tratteggio(rr, GRIGIO, lw)
+		_scritta("libero", rr.get_center(), rr.size.x * 0.13, GRIGIO)
+		_celle.append({"r": rr, "t": NOMI.libero})
+		return
+	var fondo := Color("faf7ef")
+	draw_rect(rr, fondo)
+	draw_rect(rr, INCHIOSTRO, false, lw * 1.4)
+	# porta verso il corridoio
+	var porta := rr.get_center() - fuori * rr.size.y * 0.5
+	draw_line(porta - lato * rr.size.x * 0.15, porta + lato * rr.size.x * 0.15, fondo, lw * 4)
+	var c := rr.get_center()
+	var s := rr.size.x
+	match tipo:
+		"e":
+			var uomini := 3
+			if cfg_prova.is_empty() and not partita.gioc(giocatore).nave.is_empty():
+				uomini = int(partita.gioc(giocatore).nave.e[voce[1]])
+			var colore: Color = COLORI_EQ[int(voce[1]) % COLORI_EQ.size()]
+			var striscia := Rect2(c + fuori * s * 0.42 - lato.abs() * s * 0.455 - fuori.abs() * s * 0.04, lato.abs() * s * 0.91 + fuori.abs() * s * 0.08)
+			draw_rect(striscia, colore)
+			for k in 3:
+				_sedile(c + lato * (k - 1) * s * 0.28 + fuori * s * 0.05, s * 0.19, k < uomini and stato == "ok")
+			for k in 3:  # cuccette
+				var bc := c + lato * (k - 1) * s * 0.28 - fuori * s * 0.26
+				draw_rect(Rect2(bc - Vector2(s * 0.1, s * 0.06), Vector2(s * 0.2, s * 0.12)), INCHIOSTRO, false, lw * 0.8)
+			_scritta("E%d" % (int(voce[1]) + 1), c + fuori * s * 0.28, s * 0.15)
+			if stato == "giu":
+				_scritta("A TERRA", c - fuori * s * 0.1, s * 0.13, Color("a66f00"))
+		"scudi":
+			var p0 := c + fuori * s * 0.2
+			draw_arc(p0, s * 0.3, fuori.angle() - 1.0, fuori.angle() + 1.0, 16, INCHIOSTRO, lw * 1.6, true)
+			for k in 11:
+				var ang := fuori.angle() - 0.9 + k * 0.18
+				draw_line(p0 + Vector2.from_angle(ang) * s * 0.12, p0 + Vector2.from_angle(ang) * s * 0.36, GRIGIO, lw * 0.5)
+			draw_rect(Rect2(c - lato.abs() * s * 0.28 - fuori.abs() * s * 0.03, lato.abs() * s * 0.56 + fuori.abs() * s * 0.06), INCHIOSTRO)
+			_sedile(c - fuori * s * 0.25, s * 0.19, true)
+		"laser":
+			for k in 3:
+				var off := lato * (k - 1) * s * 0.22
+				var a := c + off - fuori * s * 0.08
+				var b := c + off + fuori * s * 0.52
+				draw_line(a, b, INCHIOSTRO, s * 0.1)
+				for t in 4:
+					var m := a.lerp(b, 0.2 + t * 0.18)
+					draw_line(m - lato * s * 0.05, m + lato * s * 0.05, fondo, lw * 0.8)
+			_sedile(c - fuori * s * 0.3, s * 0.19, true)
+		"radar":
+			var d := c + fuori * s * 0.12
+			draw_circle(d, s * 0.23, Color("e6e0d0"))
+			draw_arc(d, s * 0.23, 0, TAU, 28, INCHIOSTRO, lw * 1.3, true)
+			draw_arc(d, s * 0.12, 0, TAU, 20, INCHIOSTRO, lw * 0.8, true)
+			draw_line(d - lato * s * 0.23, d + lato * s * 0.23, INCHIOSTRO, lw * 0.7)
+			draw_line(d - fuori * s * 0.23, d + fuori * s * 0.23, INCHIOSTRO, lw * 0.7)
+			_sedile(c - fuori * s * 0.3 + lato * s * 0.17, s * 0.17, true)
+			_sedile(c - fuori * s * 0.3 - lato * s * 0.17, s * 0.17, true)
+		"computer":
+			var ca := c + fuori * s * 0.36
+			draw_arc(ca, s * 0.42, fuori.angle() + PI - 0.95, fuori.angle() + PI + 0.95, 20, INCHIOSTRO, s * 0.07, true)
+			for k in 5:
+				draw_rect(Rect2(c + lato * (k - 2) * s * 0.1 + fuori * s * 0.1 - Vector2(s * 0.03, s * 0.03), Vector2(s * 0.06, s * 0.06)), INCHIOSTRO)
+			_sedile(c - fuori * s * 0.2 + lato * s * 0.16, s * 0.17, true)
+			_sedile(c - fuori * s * 0.2 - lato * s * 0.16, s * 0.17, true)
+		"serbatoi":
+			var a2 := c - lato * s * 0.26
+			var b2 := c + lato * s * 0.26
+			draw_line(a2, b2, INCHIOSTRO, s * 0.44)
+			draw_circle(a2, s * 0.22, INCHIOSTRO)
+			draw_circle(b2, s * 0.22, INCHIOSTRO)
+			for t in 5:
+				var m2 := a2.lerp(b2, t / 4.0)
+				draw_line(m2 - fuori * s * 0.19, m2 + fuori * s * 0.19, fondo, lw)
+		"tot":
+			draw_circle(c, s * 0.25, INCHIOSTRO)
+			for k in 3:
+				draw_arc(c, s * 0.15, k * TAU / 3.0 - 0.45, k * TAU / 3.0 + 0.45, 8, GIALLO, s * 0.15)
+			draw_circle(c, s * 0.05, GIALLO)
+		"zip3", "ho12", "sil4":
+			for k in 3:
+				var bb := c + lato * (k - 1) * s * 0.24
+				if tipo == "zip3":
+					draw_line(bb - fuori * s * 0.22, bb + fuori * s * 0.22, INCHIOSTRO, s * 0.08)
+				elif tipo == "ho12":
+					draw_circle(bb, s * 0.1, INCHIOSTRO)
+					draw_circle(bb, s * 0.045, fondo)
+				else:
+					draw_colored_polygon(PackedVector2Array([bb - fuori * s * 0.2, bb + lato * s * 0.09, bb + fuori * s * 0.14, bb - lato * s * 0.09]), INCHIOSTRO)
+		"us":
+			_sedile(c, s * 0.24, true)
+			draw_arc(c, s * 0.34, 0, TAU, 28, INCHIOSTRO, lw, true)
+	# sigla dell'alloggiamento, piccola, verso il corridoio
+	var sigla: String = {"scudi": "SOK 9", "laser": "ZIP 11", "radar": "VISUS", "computer": "MATER", "serbatoi": "J.NA",
+		"tot": "TOT", "zip3": "ZIP 3", "ho12": "HO 12", "sil4": "SIL 4", "us": _sigla_us()}.get(tipo, "")
+	if sigla != "":  # nell'angolo, come il riferimento delle tavole
+		var fs := int(clampf(s * 0.1, 8, 14))
+		draw_string(font_b, rr.position + Vector2(s * 0.05, fs * 1.05), sigla, HORIZONTAL_ALIGNMENT_LEFT, s * 0.9, fs, INCHIOSTRO)
+	if stato == "rotto":
+		draw_rect(rr, Color(0.76, 0.23, 0.16, 0.22))
+		draw_line(rr.position, rr.end, ROSSO, lw * 2.5)
+		draw_line(Vector2(rr.position.x, rr.end.y), Vector2(rr.end.x, rr.position.y), ROSSO, lw * 2.5)
+	var nome_c: String = NOMI.get(tipo, tipo)
+	if tipo == "e":
+		nome_c = "Equipaggio E%d" % (int(voce[1]) + 1)
+	_celle.append({"r": rr, "t": nome_c + (" (distrutto)" if stato == "rotto" else (" (a terra)" if stato == "giu" else ""))})
+
+
+func _sigla_us() -> String:
+	if not cfg_prova.is_empty() or partita == null:
+		return "SPEC."
+	return str(partita.gioc(giocatore).get("us", {}).get("tipo", "")).to_upper().left(9)
+
+
+func _tratteggio(r: Rect2, col: Color, lw: float) -> void:
+	var passo := r.size.x / 8.0
+	var lati := [[r.position, Vector2(r.end.x, r.position.y)], [Vector2(r.end.x, r.position.y), r.end],
+		[r.end, Vector2(r.position.x, r.end.y)], [Vector2(r.position.x, r.end.y), r.position]]
+	for l2 in lati:
+		var a: Vector2 = l2[0]
+		var b: Vector2 = l2[1]
+		var l := a.distance_to(b)
+		var k := 0.0
+		while k < l:
+			draw_line(a.lerp(b, k / l), a.lerp(b, minf(k + passo * 0.5, l) / l), col, lw)
+			k += passo
+
+
+func _get_tooltip(at: Vector2) -> String:
+	for c in _celle:
+		if c.r.has_point(at):
+			return c.t
+	return ""

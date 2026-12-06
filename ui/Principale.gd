@@ -1238,6 +1238,8 @@ func _mostra_gioco() -> void:
 	stato_visto = partita.gioc(g).stato
 	if stato_visto == "pianeta":
 		vista_sx = "sbarco"
+	elif stato_visto == "base" and partita.gioc(g).da_allestire:
+		vista_sx = "nave"
 	elif vista_sx == "sbarco":
 		vista_sx = "rotta"
 	_mostra_vista()
@@ -1433,6 +1435,8 @@ func _azioni_allestimento(g: int) -> void:
 	riga_fine.add_child(_bottone("CONFERMA ALLESTIMENTO", _conferma_allestimento, 280))
 	azioni.add_child(riga_fine)
 	avviso_lbl.text = partita.controlla_allestimento(g, _cfg_per_motore())
+	if plancia != null and is_instance_valid(plancia) and vista_sx == "nave":
+		plancia.mostra(partita, g, cfg.duplicate())  # la planimetria si compone mentre si sceglie
 
 
 func _conferma_allestimento() -> void:
@@ -1773,7 +1777,8 @@ func _mostra_vista() -> void:
 		b.add_theme_stylebox_override("normal", _scatola(GIALLO if k == vista_sx else SCURO, Color("55555b"), 1))
 	match vista_sx:
 		"nave":
-			plancia.mostra(partita, partita.di_turno)
+			var qn: Dictionary = partita.gioc(partita.di_turno)
+			plancia.mostra(partita, partita.di_turno, cfg.duplicate() if qn.stato == "base" and qn.da_allestire and not cfg.is_empty() else {})
 		"sbarco":
 			diorama.aggiorna(partita, partita.di_turno, _scelti_sbarco())
 		"spazio":
