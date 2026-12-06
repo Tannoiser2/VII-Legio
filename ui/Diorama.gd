@@ -1,0 +1,553 @@
+extends "res://ui/Vista3D.gd"
+## Il diorama dello sbarco: un pezzo di pianeta in 3D con il suolo e il cielo del suo tipo, la zona
+## di atterraggio, la nave posata, gli Equipaggi come pedine di legionari (a bordo sulla rampa, a
+## terra sul campo) e gli alieni come stendee con la loro illustrazione della Guida Incontri.
+## Toccando un Equipaggio lo si sceglie per lo sbarco o per il fuoco; toccando un alieno se ne
+## legge la scheda. I cambiamenti si vedono con piccole animazioni: chi sbarca cammina, chi cade
+## si piega a terra, i colpi lasciano una scia.
+
+signal equipaggio_toccato(indice: int)
+signal alieno_toccato()
+
+const MODELLO_NAVE := {"Frombola": "corvette", "Gladium": "frigate", "Spatha": "corsair", "Hasta": "dreadnought"}
+## per tipo di pianeta: suolo chiaro, suolo scuro, cielo in alto, orizzonte, nebbia (0 = niente aria)
+const AMBIENTI := {
+	"A": [Color(0.42, 0.52, 0.3), Color(0.3, 0.36, 0.22), Color(0.28, 0.48, 0.8), Color(0.78, 0.86, 0.94), 0.0025],
+	"B": [Color(0.55, 0.55, 0.56), Color(0.32, 0.32, 0.34), Color(0.0, 0.0, 0.02), Color(0.06, 0.06, 0.09), 0.0],
+	"C": [Color(0.6, 0.5, 0.38), Color(0.38, 0.3, 0.24), Color(0.04, 0.03, 0.03), Color(0.25, 0.18, 0.12), 0.0],
+	"D": [Color(0.66, 0.35, 0.2), Color(0.44, 0.2, 0.12), Color(0.55, 0.38, 0.3), Color(0.86, 0.66, 0.5), 0.003],
+	"E": [Color(0.72, 0.42, 0.24), Color(0.5, 0.26, 0.15), Color(0.48, 0.32, 0.28), Color(0.82, 0.6, 0.46), 0.003],
+	"F": [Color(0.76, 0.62, 0.34), Color(0.55, 0.42, 0.22), Color(0.72, 0.58, 0.3), Color(0.93, 0.84, 0.56), 0.007],
+	"G": [Color(0.62, 0.55, 0.45), Color(0.4, 0.33, 0.27), Color(0.55, 0.38, 0.22), Color(0.9, 0.75, 0.55), 0.004],
+	"H": [Color(0.58, 0.6, 0.64), Color(0.36, 0.38, 0.44), Color(0.3, 0.38, 0.55), Color(0.78, 0.8, 0.86), 0.004],
+}
+const COLORI_EQ := [Color("d8b23a"), Color("4f8fd6"), Color("cf5b3c"), Color("5fae5a"), Color("b46ad1"), Color("e08a2f"), Color("3fb5b0"), Color("c9c9c9")]
+
+const ALTO_LEGIONARIO := 1.25
+var tipo := "A"
+var _scala := {}
+var zona := ""
+var _pedine := {}          # "e<i>" -> Node3D, "a<i>" -> Node3D
+var _prima := {}           # stato precedente, per animare le differenze
+var _tiro_visto := 0
+var _chiave_scena := ""
+
+
+func _ready() -> void:
+	super._ready()
+	# il campo resta intero in larghezza anche in un riquadro stretto
+	_cam.keep_aspect = Camera3D.KEEP_WIDTH
+	_cam.fov = 62.0
+	_yaw = -0.05
+	_pitch = 0.4
+	_dist = 15.5
+	_dist_min = 6.0
+	_dist_max = 40.0
+	_bersaglio = Vector3(-0.4, 0.8, -0.4)
+	_aggiorna_camera()
+
+
+## Ricostruisce la scena se cambia pianeta, altrimenti anima le differenze.
+func aggiorna(p: Partita, g: int, scelti: Array) -> void:
+	var q: Dictionary = p.gioc(g)
+	if q.stato != "pianeta":
+		return
+	var pi: Dictionary = p.settore.pianeti[q.pid]
+	var inc: Dictionary = p.incontro_di(g)
+	var v: Dictionary = p.visita_di(g)
+	tipo = str(pi.info.tipo) if str(pi.info.tipo) != "" else "A"
+	zona = str(inc.get("zona", ""))
+	var chiave := "%d:%d:%s" % [g, int(q.pid), zona]
+	if chiave != _chiave_scena:
+		_chiave_scena = chiave
+		_scena(p, g)
+		_prima = {}
+		_tiro_visto = p.tiri_n
+	_pedine_equipaggi(q, v, scelti)
+	_pedine_alieni(p, pi, inc)
+	# scie dei colpi dell'ultimo tiro
+	if p.tiri_n != _tiro_visto and not p.tiri.is_empty():
+		_tiro_visto = p.tiri_n
+		var t: Dictionary = p.tiri[-1]
+		if t.t == "A":
+			_scie(true)
+		elif t.t == "B":
+			_scie(false)
+
+
+# ------------------------------------------------------------------ scena
+func _scena(p: Partita, g: int) -> void:
+	for c in _mondo.get_children():
+		c.queue_free()
+	_rotanti.clear()
+	_pedine.clear()
+	var amb: Array = AMBIENTI.get(tipo, AMBIENTI.A)
+	var pano := PanoramaSkyMaterial.new()
+	pano.panorama = _cielo(amb)
+	_env.sky.sky_material = pano
+	_env.fog_enabled = float(amb[4]) > 0.0
+	_env.fog_light_color = amb[3]
+	_env.fog_density = float(amb[4])
+	_env.fog_sky_affect = 0.0
+	_env.ambient_light_color = (amb[3] as Color).lerp(Color(0.5, 0.5, 0.55), 0.5)
+	# suolo con macchie e rilievi disegnati da uno shader
+	var suolo := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(60, 60)
+	pm.subdivide_width = 80
+	pm.subdivide_depth = 80
+	suolo.mesh = pm
+	var sm := ShaderMaterial.new()
+	sm.shader = _shader_suolo()
+	sm.set_shader_parameter("chiaro", amb[0])
+	sm.set_shader_parameter("scuro", amb[1])
+	sm.set_shader_parameter("seme", float(hash(_chiave_scena) % 1000))
+	suolo.material_override = sm
+	_mondo.add_child(suolo)
+	_oggetti_zona(amb)
+	# la nave posata a sinistra, con la rampa verso il campo
+	var nome_scafo: String = p.scafo(g).nome
+	var nave := _istanza("navi/" + MODELLO_NAVE.get(nome_scafo, "corvette"), 6.5)
+	nave.position = Vector3(-6.2, 1.25, -1.2)
+	nave.rotation.y = deg_to_rad(-20)
+	_mondo.add_child(nave)
+	for x in [-1.6, 1.6]:
+		var gamba := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.06
+		cm.bottom_radius = 0.12
+		cm.height = 1.0
+		gamba.mesh = cm
+		gamba.material_override = _opaco(Color("55565c"))
+		gamba.position = nave.position + Vector3(x, -0.75, 0.2)
+		_mondo.add_child(gamba)
+	var rampa := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(5.6, 0.08, 3.8)
+	rampa.mesh = bm
+	rampa.material_override = _opaco(Color("6b6c72"))
+	rampa.position = Vector3(-5.6, 0.05, 2.6)
+	_mondo.add_child(rampa)
+	_etichetta("A BORDO", Vector3(-7.4, 0.11, 4.9), GIALLO, 100, true)
+	_etichetta("A TERRA", Vector3(-2.8, 0.03, 4.9), Color(1, 1, 1, 0.75), 100, true)
+
+
+func _opaco(c: Color) -> StandardMaterial3D:
+	var k := "o" + c.to_html()
+	if not _mat_cache.has(k):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = c
+		m.roughness = 0.85
+		_mat_cache[k] = m
+	return _mat_cache[k]
+
+
+func _cielo(amb: Array) -> Texture2D:
+	var w := 1024
+	var h := 512
+	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
+	var alto: Color = amb[2]
+	var oriz: Color = amb[3]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(tipo)
+	for y in h:
+		var t := clampf(float(y) / (h * 0.5), 0.0, 1.0)
+		var c := alto.lerp(oriz, pow(t, 1.6)) if y < h / 2 else oriz.darkened(0.25)
+		for x in w:
+			img.set_pixel(x, y, c)
+	if float(amb[4]) == 0.0:
+		# senza atmosfera: stelle e il pianeta madre all'orizzonte
+		for _i in 900:
+			var v := rng.randf_range(0.3, 0.9)
+			img.set_pixel(rng.randi_range(0, w - 1), rng.randi_range(0, int(h * 0.48)), Color(v, v, v))
+		_disco(img, Vector2(w * 0.62, h * 0.30), 46.0, Color(0.55, 0.6, 0.75), Color(0.25, 0.28, 0.4))
+	elif tipo in ["G", "H"]:
+		# giganti gassosi: bande di nubi
+		for y in int(h * 0.5):
+			var b := sin(y * 0.11) * 0.06 + sin(y * 0.031) * 0.05
+			for x in w:
+				img.set_pixel(x, y, img.get_pixel(x, y).lightened(b) if b > 0 else img.get_pixel(x, y).darkened(-b))
+	else:
+		_disco(img, Vector2(w * 0.3, h * 0.2), 18.0, Color(1.0, 0.97, 0.88), Color(1.0, 0.9, 0.7))
+	return ImageTexture.create_from_image(img)
+
+
+static func _disco(img: Image, c: Vector2, r: float, luce: Color, ombra: Color) -> void:
+	for y in range(int(c.y - r), int(c.y + r) + 1):
+		for x in range(int(c.x - r), int(c.x + r) + 1):
+			var d := Vector2(x, y).distance_to(c)
+			if d <= r and x >= 0 and y >= 0 and x < img.get_width() and y < img.get_height():
+				var t := clampf((x - c.x + r * 0.4) / (r * 1.6), 0.0, 1.0)
+				img.set_pixel(x, y, ombra.lerp(luce, t))
+
+
+func _shader_suolo() -> Shader:
+	var s := Shader.new()
+	s.code = """
+shader_type spatial;
+render_mode cull_disabled;
+uniform vec4 chiaro : source_color;
+uniform vec4 scuro : source_color;
+uniform float seme = 0.0;
+varying vec3 mondo;
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + seme) * 43758.5453); }
+float rumore(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p) { float v = 0.0; float a = 0.5; for (int k = 0; k < 5; k++) { v += a * rumore(p); p *= 2.03; a *= 0.5; } return v; }
+void vertex() {
+	mondo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float lontano = smoothstep(9.0, 26.0, length(mondo.xz));
+	VERTEX.y += (fbm(mondo.xz * 0.12) - 0.4) * 3.5 * lontano;
+}
+void fragment() {
+	float n = fbm(mondo.xz * 0.35);
+	float m = fbm(mondo.xz * 2.2);
+	ALBEDO = mix(scuro.rgb, chiaro.rgb, smoothstep(0.25, 0.75, n)) * (0.85 + 0.25 * m);
+	ROUGHNESS = 0.95;
+}
+"""
+	return s
+
+
+## Oggetti della zona di atterraggio (gioco avanzato) o qualche roccia.
+func _oggetti_zona(amb: Array) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(_chiave_scena)
+	var roccia := _opaco((amb[1] as Color).darkened(0.15))
+	match zona:
+		"piramide":
+			var pir := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.0
+			cm.bottom_radius = 4.2
+			cm.height = 3.6
+			cm.radial_segments = 4
+			cm.rings = 1
+			pir.mesh = cm
+			pir.material_override = _opaco(Color("b49a6a"))
+			pir.position = Vector3(5.5, 1.8, -9.5)
+			pir.rotation.y = PI / 4
+			_mondo.add_child(pir)
+		"villaggio":
+			for k in 6:
+				var casa := Node3D.new()
+				var corpo := MeshInstance3D.new()
+				var bm := BoxMesh.new()
+				bm.size = Vector3(1.0, 0.8, 1.0)
+				corpo.mesh = bm
+				corpo.material_override = _opaco(Color("8b7a5e"))
+				corpo.position.y = 0.4
+				casa.add_child(corpo)
+				var tetto := MeshInstance3D.new()
+				var tm := CylinderMesh.new()
+				tm.top_radius = 0.0
+				tm.bottom_radius = 0.85
+				tm.height = 0.7
+				tm.radial_segments = 6
+				tetto.mesh = tm
+				tetto.material_override = _opaco(Color("6d4a32"))
+				tetto.position.y = 1.15
+				casa.add_child(tetto)
+				casa.position = Vector3(4.0 + (k % 3) * 1.8, 0, -5.5 - (k / 3) * 1.9)
+				_mondo.add_child(casa)
+		"foresta", "palude":
+			for k in 26:
+				var albero := MeshInstance3D.new()
+				var cm2 := CylinderMesh.new()
+				cm2.top_radius = 0.0
+				cm2.bottom_radius = rng.randf_range(0.35, 0.6)
+				cm2.height = rng.randf_range(1.4, 2.6) * (0.6 if zona == "palude" else 1.0)
+				albero.mesh = cm2
+				albero.material_override = _opaco(Color("2f5a2c") if zona == "foresta" else Color("4d5a2a"))
+				albero.position = Vector3(rng.randf_range(-11, 11), cm2.height / 2.0, rng.randf_range(-11, -4.5))
+				_mondo.add_child(albero)
+			if zona == "palude":
+				_specchio(Color(0.2, 0.28, 0.18, 0.85), Vector3(5, 0.03, 4.5), Vector2(7, 4))
+		"acqua":
+			_specchio(Color(0.18, 0.35, 0.55, 0.85), Vector3(6.5, 0.04, 0), Vector2(9, 14))
+		"ghiaccio":
+			for k in 16:
+				var cr := MeshInstance3D.new()
+				var pm := PrismMesh.new()
+				pm.size = Vector3(rng.randf_range(0.4, 0.9), rng.randf_range(0.8, 2.2), 0.5)
+				cr.mesh = pm
+				var m := StandardMaterial3D.new()
+				m.albedo_color = Color(0.82, 0.9, 1.0, 0.85)
+				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				m.roughness = 0.2
+				cr.material_override = m
+				cr.position = Vector3(rng.randf_range(-11, 11), pm.size.y / 2.0, rng.randf_range(-11, -4.5))
+				cr.rotation.y = rng.randf_range(0, PI)
+				_mondo.add_child(cr)
+	# rocce sparse ai margini
+	for k in 18:
+		var r := MeshInstance3D.new()
+		var sp := SphereMesh.new()
+		var raggio := rng.randf_range(0.2, 0.7)
+		sp.radius = raggio
+		sp.height = raggio * 1.1
+		sp.radial_segments = 7
+		sp.rings = 4
+		r.mesh = sp
+		r.material_override = roccia
+		var ang := rng.randf_range(0, TAU)
+		var dist := rng.randf_range(8.5, 14.0)
+		r.position = Vector3(cos(ang) * dist, raggio * 0.25, sin(ang) * dist * 0.8)
+		_mondo.add_child(r)
+
+
+func _specchio(c: Color, pos: Vector3, dim: Vector2) -> void:
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = dim
+	mi.mesh = pm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 0.1
+	m.metallic = 0.3
+	mi.material_override = m
+	mi.position = pos
+	_mondo.add_child(mi)
+
+
+# ------------------------------------------------------------- Equipaggi
+## Uno stendee: la figura scontornata su cartoncino, in piedi su una basetta di plastica.
+## Resta fermo con il suo orientamento (non si gira verso la camera).
+func _figura(tex: Texture2D, alto: float, colore_base: Color, tinta := Color.WHITE) -> Node3D:
+	var n := Node3D.new()
+	var largo := alto * 0.6
+	if tex:
+		var aspetto := float(tex.get_width()) / float(tex.get_height())
+		largo = alto * aspetto
+	var carta := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(largo, alto)
+	carta.mesh = qm
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tex
+	m.albedo_color = tinta
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.9
+	carta.material_override = m
+	carta.position.y = alto / 2.0 + 0.05
+	n.add_child(carta)
+	var basetta := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(clampf(largo * 0.55, 0.25, 1.6), 0.07, clampf(alto * 0.16, 0.18, 0.6))
+	basetta.mesh = bm
+	basetta.material_override = _opaco(colore_base)
+	basetta.position.y = 0.035
+	n.add_child(basetta)
+	return n
+
+
+func _pedina_equipaggio(i: int, uomini: int) -> Node3D:
+	var n := Node3D.new()
+	var base := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.5
+	cm.bottom_radius = 0.54
+	cm.height = 0.07
+	base.mesh = cm
+	base.material_override = _opaco(COLORI_EQ[i % COLORI_EQ.size()].darkened(0.35))
+	base.position.y = 0.035
+	n.add_child(base)
+	var anello := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.56
+	tm.outer_radius = 0.64
+	anello.mesh = tm
+	anello.material_override = _piatto(GIALLO)
+	anello.scale = Vector3(1, 0.3, 1)
+	anello.position.y = 0.04
+	anello.name = "Scelta"
+	anello.visible = false
+	n.add_child(anello)
+	var posti := [Vector2(-0.24, -0.12), Vector2(0.0, 0.1), Vector2(0.24, -0.12), Vector2(-0.12, 0.3), Vector2(0.12, 0.3), Vector2(0, -0.32)]
+	var tex := Grafica.texture("sagome", "legionario")
+	for k in mini(uomini, posti.size()):
+		var l := _figura(tex, ALTO_LEGIONARIO, Color("2a2a2e"))
+		l.position = Vector3(posti[k].x, 0.07, posti[k].y)
+		l.rotation.y = deg_to_rad(18)  # di tre quarti verso il campo e gli alieni
+		l.name = "U%d" % k
+		n.add_child(l)
+	var et := Label3D.new()
+	et.text = "E%d  %d" % [i + 1, uomini]
+	et.font = font
+	et.font_size = 64
+	et.pixel_size = 0.006
+	et.outline_size = 10
+	et.outline_modulate = Color(0, 0, 0, 0.85)
+	et.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	et.rotation_degrees = Vector3(-90, 0, 0)
+	et.position = Vector3(0, 0.08, 0.78)
+	et.name = "Nome"
+	n.add_child(et)
+	n.scale = Vector3.ONE * 1.4
+	n.set_meta("scelta", "e%d" % i)
+	n.add_to_group("sceglibili_%d" % get_instance_id())
+	return n
+
+
+func _pedine_equipaggi(q: Dictionary, v: Dictionary, scelti: Array) -> void:
+	var e: Array = q.nave.get("e", [])
+	var a_bordo := 0
+	var a_terra := 0
+	for i in e.size():
+		var chiave := "e%d" % i
+		var uomini := int(e[i])
+		var giu: bool = v.a_terra.has(i)
+		var meta: Vector3
+		if giu:
+			meta = Vector3(-2.0 + (a_terra % 3) * 1.9, 0, 0.6 + (a_terra / 3) * 1.9)
+			a_terra += 1
+		else:
+			meta = Vector3(-7.4 + (a_bordo % 3) * 1.75, 0.09, 1.9 + (a_bordo / 3) * 1.75)
+			a_bordo += 1
+		var n: Node3D = _pedine.get(chiave)
+		var prima: Dictionary = _prima.get(chiave, {})
+		if n == null or int(prima.get("uomini", uomini)) != uomini:
+			var vecchia := n
+			n = _pedina_equipaggio(i, uomini)
+			n.position = vecchia.position if vecchia else meta
+			_mondo.add_child(n)
+			_pedine[chiave] = n
+			if vecchia:
+				_cade(vecchia, int(prima.get("uomini", uomini)) - uomini)
+		if uomini <= 0:
+			n.visible = false
+		n.get_node("Scelta").visible = scelti.has(i)
+		if n.position.distance_to(meta) > 0.01:
+			var tw := create_tween()
+			tw.tween_property(n, "position", meta, 0.9 if prima.get("giu", giu) != giu else 0.3).set_trans(Tween.TRANS_SINE)
+		_prima[chiave] = {"uomini": uomini, "giu": giu}
+
+
+## Una pedina che perde uomini: la vecchia si piega a terra e svanisce.
+func _cade(n: Node3D, persi: int) -> void:
+	var tw := create_tween()
+	tw.tween_property(n, "rotation:z", deg_to_rad(80), 0.5).set_trans(Tween.TRANS_QUAD)
+	tw.tween_interval(0.4)
+	tw.tween_property(n, "scale", Vector3(0.01, 0.01, 0.01), 0.4)
+	tw.tween_callback(n.queue_free)
+	if persi > 0:
+		_etichetta("-%d" % persi, n.position + Vector3(0, 1.2, 0), Color("ff6a50"), 90)
+
+
+# ----------------------------------------------------------------- alieni
+func _stendee(id: String, ostile: bool, ferito: bool) -> Node3D:
+	var tex := Grafica.texture("sagome", id)
+	if tex == null:
+		tex = Grafica.texture("creature", id)
+	# la stessa proporzione con il legionario che c'e' sulla tavola della creatura
+	if _scala.is_empty():
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://dati/scala.json"))
+		_scala = d if d is Dictionary else {"_": 1}
+	var alto := ALTO_LEGIONARIO * 1.4 * clampf(float(_scala.get(id, 1.5)), 0.2, 6.0)  # 1.4 = scala delle pedine degli Equipaggi
+	var n := _figura(tex, alto, Color("a83a2c") if ostile else Color("3d8a49"), Color(1, 0.72, 0.68) if ferito else Color.WHITE)
+	n.set_meta("largo", alto * (float(tex.get_width()) / tex.get_height() if tex else 0.7))
+	n.set_meta("scelta", "a")
+	n.add_to_group("sceglibili_%d" % get_instance_id())
+	return n
+
+
+func _pedine_alieni(p: Partita, pi: Dictionary, inc: Dictionary) -> void:
+	var cid := Viste.id_illustrazione(pi)
+	var alieni: Array = inc.get("alieni", [])
+	var ostili: bool = inc.get("ostili", false)
+	var mostrati := mini(alieni.size(), 8)
+	var prima_n := int(_prima.get("n_alieni", -1))
+	var campione := _stendee(cid, ostili, false)
+	var passo := clampf(float(campione.get_meta("largo", 2.0)) * 0.9, 0.9, 5.0)
+	campione.free()
+	# chi non c'e' piu' cade
+	for k in range(mostrati, 8):
+		var vecchio: Node3D = _pedine.get("a%d" % k)
+		if vecchio:
+			_pedine.erase("a%d" % k)
+			var tw := create_tween()
+			tw.tween_property(vecchio, "rotation:x", deg_to_rad(-88), 0.6).set_trans(Tween.TRANS_BOUNCE)
+			tw.tween_interval(0.6)
+			tw.tween_property(vecchio, "scale", Vector3(0.01, 0.01, 0.01), 0.4)
+			tw.tween_callback(vecchio.queue_free)
+	for k in mostrati:
+		var chiave := "a%d" % k
+		var ferito: bool = alieni[k].get("ferito", false)
+		var stato := "%s:%s:%s" % [cid, ostili, ferito]
+		var n: Node3D = _pedine.get(chiave)
+		var meta := Vector3(2.4 + (k % 4) * passo, 0, -1.6 + (k / 4) * maxf(2.4, passo) + (k % 2) * 0.6)
+		if n == null or str(_prima.get(chiave, "")) != stato:
+			if n:
+				n.queue_free()
+			n = _stendee(cid, ostili, ferito)
+			n.position = meta
+			n.rotation.y = deg_to_rad(-25 - (k % 4) * 6)  # rivolti verso la nave, fermi sul terreno
+			_mondo.add_child(n)
+			if prima_n >= 0 and k >= prima_n:
+				n.scale = Vector3(0.01, 0.01, 0.01)
+				create_tween().tween_property(n, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_BACK)
+			_pedine[chiave] = n
+			_prima[chiave] = stato
+	var vecchia := _mondo.get_node_or_null("Conteggio")
+	if vecchia:
+		vecchia.free()
+	if alieni.size() > mostrati:
+		var et := _etichetta("x %d" % alieni.size(), Vector3(9.8, 0.05, 1.8), Color("ff6a50") if ostili else Color.WHITE, 110)
+		et.name = "Conteggio"
+	_prima["n_alieni"] = alieni.size()
+
+
+## Scie dei colpi: dagli Equipaggi a terra (o dalla nave) agli alieni, o al contrario.
+func _scie(dei_legionari: bool) -> void:
+	var da: Array = []
+	var a: Array = []
+	for k in _pedine:
+		var n: Node3D = _pedine[k]
+		if not is_instance_valid(n):
+			continue
+		if k.begins_with("e"):
+			da.append(n.position + Vector3(0, 0.45, 0))
+		else:
+			a.append(n.position + Vector3(0, 1.0, 0))
+	if da.is_empty():
+		da.append(Vector3(-5.5, 1.6, -0.5))
+	if a.is_empty():
+		return
+	for k in mini(6, maxi(da.size(), a.size())):
+		var p0: Vector3 = da[k % da.size()]
+		var p1: Vector3 = a[k % a.size()]
+		if not dei_legionari:
+			var t := p0
+			p0 = p1
+			p1 = t
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.05, 0.05, p0.distance_to(p1))
+		mi.mesh = bm
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color(1.0, 0.85, 0.25, 0.9) if dei_legionari else Color(1.0, 0.35, 0.25, 0.9)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mi.material_override = m
+		_mondo.add_child(mi)
+		mi.look_at_from_position((p0 + p1) / 2.0, p1, Vector3.UP)
+		var tw := create_tween()
+		tw.tween_interval(0.08 * k)
+		tw.tween_property(m, "albedo_color:a", 0.0, 0.9)
+		tw.tween_callback(mi.queue_free)
+
+
+func _clic(pos: Vector2) -> void:
+	var n := _scelto(pos, 60.0)
+	if n == null:
+		return
+	var s: String = n.get_meta("scelta")
+	if s.begins_with("e"):
+		equipaggio_toccato.emit(int(s.substr(1)))
+	else:
+		alieno_toccato.emit()

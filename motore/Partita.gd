@@ -55,6 +55,21 @@ func inizia(nomi: Array, opzioni: Dictionary, seme: int, settore_pronto = null) 
 	_inizio_turno()
 
 
+## Tiri sulle Tabelle Operazioni, per mostrarli al tavolo (non vanno nel salvataggio).
+## r = riga (dado - 1), c = colonna (-1 se la tabella ha una colonna sola), d = dado, n = nota.
+var tiri: Array = []
+var tiri_n := 0
+var info_ev := 0              # cresce a ogni tentativo di informazione (anche D.N.S.)
+var info_ultima := {}         # {pid, liv, dado, ok} dell'ultimo tentativo
+
+
+func _tiro(g: int, tab: String, r: int, c := -1, d := 0, n := "") -> void:
+	tiri_n += 1
+	tiri.append({"k": tiri_n, "m": mossa, "g": g, "t": tab, "r": r, "c": c, "d": d if d > 0 else r + 1, "n": n})
+	if tiri.size() > 30:
+		tiri.pop_front()
+
+
 func d6() -> int:
 	return rng.randi_range(1, 6)
 
@@ -227,28 +242,39 @@ func riassunto_info(pi: Dictionary) -> String:
 
 
 ## Tira il prossimo livello di informazione. Restituisce false con D.N.S. (dati non sufficienti).
+## I dadi usati restano in info.dadi (uno per livello) per mostrare il percorso sulla scheda.
 func _prossimo_livello(pi: Dictionary) -> bool:
 	var i: Dictionary = pi.info
 	var I: Dictionary = R.info
-	match int(i.liv):
+	var liv := int(i.liv)
+	var dado := 0
+	var ok := true
+	match liv:
 		0:
-			var t: String = I.liv1[d10() - 1]
+			dado = d10()
+			var t: String = I.liv1[dado - 1]
 			if t == "DNS":
-				return false
-			i.tipo = t
-			i.radio = I.pianeti[t].radio[d6() - 1]
+				ok = false
+			else:
+				i.tipo = t
+				var dr := d6()
+				i.radio = I.pianeti[t].radio[dr - 1]
+				i["dado_radio"] = dr
 		1:
-			var v: String = I.pianeti[i.tipo].vita[d6() - 1]
+			dado = d6()
+			var v: String = I.pianeti[i.tipo].vita[dado - 1]
 			if v == "DNS":
-				return false
-			i.vita = v
-			if v == "SV":
-				i.fine = true
+				ok = false
+			else:
+				i.vita = v
+				if v == "SV":
+					i.fine = true
 		2:
-			var s: String = I.liv3[i.vita][d10() - 1]
+			dado = d10()
+			var s: String = I.liv3[i.vita][dado - 1]
 			if s == "DNS":
-				return false
-			if s == "OZ" or s == "SECOR":
+				ok = false
+			elif s == "OZ" or s == "SECOR":
 				i.extra = s
 				i.fine = true
 			elif s == "NS+":
@@ -257,22 +283,35 @@ func _prossimo_livello(pi: Dictionary) -> bool:
 			else:
 				i.sap = s
 		3:
-			var c: String = I.liv4["%s_%s" % [i.vita, i.sap]][d6() - 1]
+			dado = d6()
+			var c: String = I.liv4["%s_%s" % [i.vita, i.sap]][dado - 1]
 			if c == "DNS":
-				return false
-			i.classe = c
+				ok = false
+			else:
+				i.classe = c
 		4:
-			var n: String = I.liv5[i.sap][(d10() if i.sap == "S" else d6()) - 1]
+			dado = d10() if i.sap == "S" else d6()
+			var n: String = I.liv5[i.sap][dado - 1]
 			if n == "DNS":
-				return false
-			i.natura = n
+				ok = false
+			else:
+				i.natura = n
 		5:
-			var cr: String = I.liv6["%s_%s_%s" % [i.vita, i.sap, i.classe]][d10() - 1]
+			dado = d10()
+			var cr: String = I.liv6["%s_%s_%s" % [i.vita, i.sap, i.classe]][dado - 1]
 			if cr == "DNS":
-				return false
-			i.creatura = cr
-			_adatta_natura(pi)
-	i.liv = int(i.liv) + 1
+				ok = false
+			else:
+				i.creatura = cr
+				_adatta_natura(pi)
+	info_ev += 1
+	info_ultima = {"pid": int(pi.id), "liv": liv + 1, "dado": dado, "ok": ok}
+	if not ok:
+		return false
+	if not i.has("dadi"):
+		i["dadi"] = [0, 0, 0, 0, 0, 0]
+	i.dadi[liv] = dado
+	i.liv = liv + 1
 	return true
 
 
@@ -625,7 +664,9 @@ func _rischio_atterraggio(g: int, pi: Dictionary) -> void:
 	_completa_tipo(pi)
 	var massa := int(R.tab.O[pi.info.tipo])
 	# [CASA] lettura del regolamento S.C.: danni solo se il dado è uguale alla massa
-	if massa > 0 and d6() == massa:
+	var dado_o := d6()
+	_tiro(di_turno, "O", 0, "ABCDEFGH".find(pi.info.tipo), dado_o, "pianeta tipo %s" % pi.info.tipo)
+	if massa > 0 and dado_o == massa:
 		_dici(g, "Atterraggio difficile per la massa del pianeta: %d danni." % massa)
 		_danni_nave(g, massa)
 
@@ -655,7 +696,9 @@ func _crea_incontro(pi: Dictionary, zona_scelta: String) -> void:
 
 
 func _tira_zona(scelta: String) -> String:
-	var z: String = R.tab.P[d10() - 1]
+	var dado_p := d10()
+	var z: String = R.tab.P[dado_p - 1]
+	_tiro(di_turno, "P", dado_p - 1)
 	if z == "scelta":
 		z = scelta if ZONE.has(scelta) else "deserto"
 	return z
@@ -1093,6 +1136,7 @@ func _attacco_legio(g: int, pi: Dictionary, forza: Dictionary, k: int, con_nave:
 		diff = 0  # i Super Civiles pareggiano qualunque attacco
 	var dado := d6()
 	var esito: String = R.tab.A[dado - 1][col7(diff)]
+	_tiro(di_turno, "A", dado - 1, col7(diff), dado, "differenza %+d" % diff)
 	var uccisi := 0
 	if esito == "U":
 		uccisi = k
@@ -1198,6 +1242,7 @@ func _turno_alieni(g: int, pi: Dictionary, e_hanno_sparato := false) -> void:
 		"cronos", "normo": diff = 0
 	var dado := d6()
 	var perdite := int(R.tab.B[dado - 1][col7(diff)])
+	_tiro(di_turno, "B", dado - 1, col7(diff), dado, "differenza %+d" % diff)
 	if perdite > 0 and c.get("velenoso", false):
 		perdite *= 2
 	if perdite > 0 and c.get("perdite_pari", false) and perdite % 2 == 1:
@@ -1248,6 +1293,7 @@ func _alieni_contro_nave(g: int, pi: Dictionary, n: int) -> void:
 		"cronos", "normo": diff = 0
 	var dado := d6()
 	var danni := int(R.tab.B[dado - 1][col7(diff)])
+	_tiro(di_turno, "B", dado - 1, col7(diff), dado, "differenza %+d" % diff)
 	if danni > 0 and c.get("fc_speciale", "") == "cronos":
 		danni *= d6()
 	_dici(g, "I %s attaccano la nave (difesa %d): differenza %+d, dado %d: %s." % [c.nome, dif, diff, dado, ("%d danni" % danni) if danni > 0 else "nessun danno"])
@@ -1294,7 +1340,9 @@ func _danni_nave(g: int, quanti: int) -> void:
 	var scafo_prima := false
 	var elenco: Array = []
 	for _i in quanti:
-		var voce: String = R.tab.C[d6() - 1]
+		var dado_c := d6()
+		var voce: String = R.tab.C[dado_c - 1]
+		_tiro(di_turno, "C", dado_c - 1)
 		if voce == "scafo":
 			if scafo_prima:
 				_dici(g, "Danni: %s, poi di nuovo allo scafo. La nave si disgrega!" % ", ".join(elenco + ["scafo"]))
@@ -1355,6 +1403,7 @@ func _missione(g: int, pi: Dictionary, az: Dictionary) -> void:
 			elif diff == 0: col = 3
 			var dado := d6()
 			var esito: String = R.tab.D[dado - 1][col]
+			_tiro(g, "D", dado - 1, col, dado)
 			if esito == "si":
 				var punti := int(c.val_catt)
 				if preda.ferito:
@@ -1379,6 +1428,7 @@ func _missione(g: int, pi: Dictionary, az: Dictionary) -> void:
 			var dado2 := d6()
 			var letto := clampi(dado2 - (int(p.pers) if opz.esterno else 0), 1, 6)
 			var esito2: String = R.tab.E[letto - 1][4 - fattore]
+			_tiro(g, "E", letto - 1, 4 - fattore, dado2, "fattore alleanza %d" % fattore)
 			if esito2 == "si":
 				v.punti += int(c.val_all)
 				v.bonus_extra = true
@@ -1410,11 +1460,13 @@ func _missione(g: int, pi: Dictionary, az: Dictionary) -> void:
 			elif diff3 <= 5: col3 = 4
 			var dado3 := d6()
 			var esito3: String = R.tab.F[dado3 - 1][col3]
+			_tiro(g, "F", dado3 - 1, col3, dado3, "differenza %+d" % diff3)
 			if esito3 == "no" and era_ostile:
 				esito3 = ""  # con alieni già aggressivi il No vale come nulla di fatto
 			if esito3 == "si":
 				var dado_g := clampi(d6() - (int(p.pers) if opz.esterno else 0), 1, 6)
 				var punti3 := int(R.tab.G[dado_g - 1])
+				_tiro(g, "G", 0, dado_g - 1, dado_g)
 				v.punti += punti3
 				v.bonus_extra = true
 				v.missione = "fatta"
@@ -1429,6 +1481,10 @@ func _missione(g: int, pi: Dictionary, az: Dictionary) -> void:
 			v.comm_turni += 1
 			var dado4 := d6()
 			var punti4 = R.tab.I[dado4 - 1][int(p.pers)] if opz.esterno else R.tab.H[dado4 - 1]
+			if opz.esterno:
+				_tiro(g, "I", dado4 - 1, int(p.pers), dado4, "personalità %d" % int(p.pers))
+			else:
+				_tiro(g, "H", 0, dado4 - 1, dado4)
 			if punti4 == null or int(punti4) == 0:
 				_dici(g, "Scambi commerciali (dado %d): nessun affare." % dado4)
 			elif int(punti4) > 0:
@@ -1515,7 +1571,9 @@ func lancia_tot(g: int, pid: int) -> String:
 		return "Bersaglio non valido: deve essere un pianeta nel raggio dei radar."
 	p.azione_fatta = true
 	var col := int(p.pers) if opz.esterno else 3
-	if not R.tab.L[d6() - 1][col]:
+	var dado_l := d6()
+	_tiro(g, "L", dado_l - 1, col, dado_l)
+	if not R.tab.L[dado_l - 1][col]:
 		_dici(g, "%s esita: gli scrupoli impediscono il lancio del Tot 100%%." % _nome(g))
 		return ""
 	p.nave.tot -= 1
@@ -1615,11 +1673,15 @@ func _livello_piu_popolato() -> int:
 
 func _fase_aliena() -> void:
 	if alieno == null:
-		var lato: String = R.tab.R[d6() - 1]
+		var dado_r := d6()
+		var lato: String = R.tab.R[dado_r - 1]
+		_tiro(-1, "R", 0, mini(dado_r - 1, 4), dado_r)
 		var liv := _livello_piu_popolato()
 		if lato == "" or liv < 0:
 			return
-		var tipo: Dictionary = R.tab.Q[d6() - 1]
+		var dado_q := d6()
+		var tipo: Dictionary = R.tab.Q[dado_q - 1]
+		_tiro(-1, "Q", dado_q - 1)
 		var vicino: Dictionary = giocatori[_navi_in_volo()[0]]
 		for i in _navi_in_volo():
 			if giocatori[i].l == liv:
@@ -1670,6 +1732,7 @@ func _attacco_nave_aliena(g: int) -> void:
 	var diff := int(alieno.att) - 5 * int(p.nave.scudi)
 	var dado := d6()
 	var danni := int(R.tab.N[dado - 1][col8(diff)])
+	_tiro(g, "N", dado - 1, col8(diff), dado, "differenza %+d" % diff)
 	_dici(g, "La nave %s attacca %s: differenza %+d, dado %d: %s." % [alieno.nome, p.nome, diff, dado, ("%d danni" % danni) if danni > 0 else "nessun danno"])
 	if danni > 0:
 		_danni_nave(g, danni)
@@ -1689,6 +1752,7 @@ func azione_agganciato(g: int, sgancia: bool) -> String:
 		var diff := 6 * int(p.nave.laser) - int(alieno.dif)
 		var dado := d6()
 		var esito: String = R.tab.M[dado - 1][col7(diff)]
+		_tiro(g, "M", dado - 1, col7(diff), dado, "differenza %+d" % diff)
 		if esito == "R" and alieno.ridotta:
 			esito = "D"  # un doppio R equivale a D
 		if esito == "D":

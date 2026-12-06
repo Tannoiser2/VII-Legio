@@ -27,7 +27,16 @@ static func pubblica(p: Partita, posti: Array) -> Dictionary:
 				t = "%s: %s" % [p.giocatori[v.g].nome, t]  # sulla TV si capisce a chi parla lo Spazio Computer
 			diario.append({"m": v.m, "t": _taglia(t, 400)})
 	return {"mossa": p.mossa, "turno": p.di_turno, "esterno": p.opz.esterno, "finita": p.finita,
-		"vinc": p.vincitore, "g": gs, "diario": diario.slice(maxi(0, diario.size() - 30)), "inc": ultimo_incontro(p)}
+		"vinc": p.vincitore, "g": gs, "diario": diario.slice(maxi(0, diario.size() - 30)), "inc": ultimo_incontro(p),
+		"tiro": p.tiri[-1] if not p.tiri.is_empty() else {}, "info": _ultima_info(p)}
+
+
+## Il pianeta dell'ultima richiesta di informazioni, per la scheda dello Spazio Computer sulla TV.
+static func _ultima_info(p: Partita) -> Dictionary:
+	var pid := int(p.info_ultima.get("pid", -1))
+	if pid < 0 or pid >= p.settore.pianeti.size():
+		return {}
+	return {"pid": pid, "info": p.settore.pianeti[pid].info.duplicate(true), "ultima": p.info_ultima.duplicate()}
 
 
 ## La razza dell'ultima pagina della Guida Incontri letta ad alta voce (per l'illustrazione sulla TV).

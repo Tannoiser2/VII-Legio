@@ -10,6 +10,12 @@ const SCURO := Color("29292c")
 const ROSSO := Color("d8553f")
 const CartaScript := preload("res://ui/Carta.gd")
 const EditorSettoriScript := preload("res://ui/Editor.gd")
+const Spazio3DScript := preload("res://ui/Spazio3D.gd")
+const TabellaScript := preload("res://ui/Tabella.gd")
+const SchedaScript := preload("res://ui/Scheda.gd")
+const DioramaScript := preload("res://ui/Diorama.gd")
+const PlanciaScript := preload("res://ui/Plancia.gd")
+const VISTE_SX := [["rotta", "ROTTA"], ["spazio", "3D"], ["nave", "NAVE"], ["sbarco", "SBARCO"], ["scheda", "SCHEDA"], ["tabelle", "TABELLE"]]
 
 const DIR_GRIGLIA := ["NO", "N", "NE", "O", "", "E", "SO", "S", "SE"]
 const ATTEGGIAMENTI := ["A - scudi attivati, senza fuoco", "B - scudi attivati, fuoco dei Laser di bordo",
@@ -25,6 +31,25 @@ var font_b: Font = preload("res://fonts/Poppins-Bold.ttf")
 
 var partita: Partita
 var carta: Control
+var spazio: Control           # foglio di rotta in 3D
+var tabella: Control          # Tabelle Operazioni
+var scheda: Control           # scheda informazioni dello Spazio Computer
+var vista_sx := "rotta"
+var pannello_sx: Control
+var plancia: Control          # la nave con Equipaggi e impianti
+var diorama: Control          # lo sbarco in 3D
+var sbarco_box: Control
+var mini_tabella: Control     # l'ultimo tiro sopra il diorama
+var mini_box: Control
+var sel_equip: Array = []     # Equipaggi scelti toccandoli nel diorama
+var stato_visto := ""
+var vista_bottoni := {}
+var vista_righe := {}         # per ogni vista la sua riga di comandi
+var tiro_i := -1              # quale tiro di partita.tiri si mostra
+var tiri_visti := 0
+var info_vista := 0
+var scheda_pid := -1
+var regole := {}
 var corpo: Control            # contenitore della schermata corrente
 var azioni: VBoxContainer     # pannello azioni (a destra in basso)
 var diario_lbl: RichTextLabel
@@ -357,10 +382,17 @@ func _carica_guida() -> void:
 		guida.append({"id": cid, "nome": c.nome, "rif": str(c.rif), "testo": c.testo})
 	guida.append({"id": "oz", "nome": "Minerali di Oz", "rif": "1/9", "testo": R.speciali.oz.testo})
 	guida.append({"id": "secor", "nome": "Piante Secor", "rif": "2/13", "testo": R.speciali.secor.testo})
+	# le tavole tecniche della Legio (parte 00 della Guida Incontri)
+	var tec = JSON.parse_string(FileAccess.get_file_as_string("res://dati/tecnica.json"))
+	var tecniche: Array = []
+	if tec is Array:
+		for t in tec:
+			tecniche.append({"id": t.id, "nome": "%s - %s" % [t.nome, t.sotto], "rif": t.rif if t.rif != "" else "00", "testo": t.testo, "cat": "tecnica"})
 	guida.sort_custom(func(a, b):
 		var pa: PackedStringArray = a.rif.split("/")
 		var pb: PackedStringArray = b.rif.split("/")
 		return int(pa[0]) * 100 + int(pa[1]) < int(pb[0]) * 100 + int(pb[1]))
+	guida = tecniche + guida
 
 
 func _apri_guida(id: String, da: String) -> void:
@@ -402,7 +434,7 @@ func _mostra_guida() -> void:
 	hb.add_theme_constant_override("separation", 12)
 	hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_child(hb)
-	var img := _illustrazione("creature", voce.id, Vector2(260, 260))
+	var img := _illustrazione(voce.get("cat", "creature"), voce.id, Vector2(260, 260))
 	if img:
 		img.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		img.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -420,7 +452,9 @@ func _mostra_guida() -> void:
 	pan[1].add_child(rl)
 	rl.resized.connect(_adatta_testo.bind(rl, voce.testo, 21, 11))
 	var credito := "Tavole originali di Silvio Cadelo (International Team 1982 / Studio Supernova)."
-	if Grafica.serie != "originale" and Grafica.ha("creature", voce.id):
+	if voce.get("cat", "") == "tecnica":
+		credito = "Tavole tecniche della Guida Incontri, parte 00: l'equipaggiamento della VII Legio."
+	elif Grafica.serie != "originale" and Grafica.ha("creature", voce.id):
 		credito = "Illustrazioni: %s, dalle tavole originali di Silvio Cadelo." % Grafica.nome_serie(Grafica.serie)
 	vb.add_child(_a_capo(_etichetta(credito, 13, Color("8d8a84")), 400))
 
@@ -678,6 +712,44 @@ func _mostra_tavolo(errore := "") -> void:
 		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		riga.add_child(info)
 		com[1].add_child(riga)
+	# l'ultimo tiro sulle Tabelle Operazioni e la scheda informazioni dell'ultimo pianeta
+	var tiro: Dictionary = pub.get("tiro", {})
+	var inf: Dictionary = pub.get("info", {})
+	if not tiro.is_empty() or not inf.is_empty():
+		com[0].size_flags_vertical = Control.SIZE_FILL
+		var mezzo := HBoxContainer.new()
+		mezzo.add_theme_constant_override("separation", 12)
+		mezzo.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		sx.add_child(mezzo)
+		if regole.is_empty():
+			regole = Partita.carica_regole()
+		if not tiro.is_empty():
+			var pt := _pannello("ULTIMO TIRO - TABELLE OPERAZIONI")
+			pt[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			pt[0].size_flags_vertical = Control.SIZE_EXPAND_FILL
+			mezzo.add_child(pt[0])
+			var tb = TabellaScript.new()
+			tb.font = font_n
+			tb.font_b = font_b
+			tb.R = regole
+			tb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			tb.custom_minimum_size = Vector2(260, 180)
+			pt[1].add_child(tb)
+			tb.mostra(tiro)
+		if not inf.is_empty():
+			var ps := _pannello("SCHEDA INFORMAZIONI - PIANETA %d" % (int(inf.pid) + 1))
+			ps[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			ps[0].size_flags_vertical = Control.SIZE_EXPAND_FILL
+			ps[0].size_flags_stretch_ratio = 1.6
+			mezzo.add_child(ps[0])
+			var sk = SchedaScript.new()
+			sk.font = font_n
+			sk.font_b = font_b
+			sk.R = regole
+			sk.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			sk.custom_minimum_size = Vector2(360, 180)
+			ps[1].add_child(sk)
+			sk.mostra({"id": int(inf.pid), "info": inf.info, "base": false}, inf.ultima)
 	var basso := HBoxContainer.new()
 	basso.add_theme_constant_override("separation", 12)
 	sx.add_child(basso)
@@ -972,6 +1044,12 @@ func _avvia_prova(spec: String) -> void:
 			partita.fine_turno()
 			partita.fine_turno()
 		_mostra_gioco()
+	if OS.get_environment("VII_EQ") != "" and partita != null and partita.gioc(0).stato == "pianeta":
+		partita.gioc(0).nave.e = [3, 3, 3, 3, 2]
+		partita.visita_di(0).a_terra = [1, 3]
+		_mostra_gioco()
+	if OS.get_environment("VII_VISTA") != "" and partita != null:
+		_vista(OS.get_environment("VII_VISTA"))
 
 
 # ------------------------------------------------------------ schermata gioco
@@ -1010,23 +1088,120 @@ func _mostra_gioco() -> void:
 	hb.add_theme_constant_override("separation", 12)
 	hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_child(hb)
-	# sinistra: foglio di rotta
-	var sx := _pannello("FOGLIO DI ROTTA - STIMA DEL COMANDANTE")
+	# sinistra: foglio di rotta (2D o 3D), scheda informazioni e Tabelle Operazioni
+	var sx := _pannello("")
+	pannello_sx = sx[0]
 	sx[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sx[0].size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sx[0].size_flags_stretch_ratio = 0.55 if verticale else 1.0
 	hb.add_child(sx[0])
+	var schede := HBoxContainer.new()
+	schede.add_theme_constant_override("separation", 4)
+	vista_bottoni.clear()
+	for v in VISTE_SX:
+		var b := _bottone(v[1], _vista.bind(v[0]))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.x = 64
+		b.add_theme_font_size_override("font_size", 14)
+		b.add_theme_font_override("font", font_b)
+		vista_bottoni[v[0]] = b
+		schede.add_child(b)
+	sx[1].add_child(schede)
+	if regole.is_empty():
+		regole = Partita.carica_regole()
 	carta = CartaScript.new()
 	carta.font = font_n
-	carta.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	carta.custom_minimum_size = Vector2(300, 200)
-	carta.clip_contents = true
-	sx[1].add_child(carta)
+	spazio = Spazio3DScript.new()
+	spazio.font = font_b
+	scheda = SchedaScript.new()
+	scheda.font = font_n
+	scheda.font_b = font_b
+	scheda.R = regole
+	tabella = TabellaScript.new()
+	tabella.font = font_n
+	tabella.font_b = font_b
+	tabella.R = regole
+	plancia = PlanciaScript.new()
+	plancia.font = font_n
+	plancia.font_b = font_b
+	# sbarco: il diorama con, sopra, l'ultimo tiro sulle Tabelle Operazioni
+	sbarco_box = Control.new()
+	diorama = DioramaScript.new()
+	diorama.font = font_b
+	diorama.set_anchors_preset(Control.PRESET_FULL_RECT)
+	diorama.equipaggio_toccato.connect(_tocca_equipaggio)
+	diorama.alieno_toccato.connect(_tocca_alieno)
+	sbarco_box.add_child(diorama)
+	mini_box = PanelContainer.new()
+	mini_box.add_theme_stylebox_override("panel", _scatola(Color(0.07, 0.07, 0.08, 0.92), GIALLO, 1))
+	mini_box.anchor_left = 0.5
+	mini_box.anchor_top = 0.52
+	mini_box.anchor_right = 1.0
+	mini_box.anchor_bottom = 1.0
+	mini_box.offset_left = -10
+	mini_box.offset_right = -8
+	mini_box.offset_bottom = -8
+	mini_box.mouse_filter = Control.MOUSE_FILTER_STOP
+	var mv := VBoxContainer.new()
+	mini_box.add_child(mv)
+	mini_tabella = TabellaScript.new()
+	mini_tabella.font = font_n
+	mini_tabella.font_b = font_b
+	mini_tabella.R = regole
+	mini_tabella.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mini_tabella.custom_minimum_size = Vector2(200, 120)
+	mv.add_child(mini_tabella)
+	var chiudi := _bottone("Chiudi la tabella", func(): mini_box.visible = false)
+	chiudi.custom_minimum_size.y = 32
+	mv.add_child(chiudi)
+	mini_box.visible = false
+	sbarco_box.add_child(mini_box)
+	for c in [carta, spazio, plancia, sbarco_box, scheda, tabella]:
+		c.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		c.custom_minimum_size = Vector2(300, 200)
+		c.clip_contents = true
+		sx[1].add_child(c)
+	vista_righe.clear()
 	var liv := HBoxContainer.new()
 	liv.add_child(_bottone("Livello sopra", _livello.bind(-1), 150))
 	liv.add_child(_bottone("Livello sotto", _livello.bind(1), 150))
-	liv.add_child(_bottone("Centra sulla nave", func(): carta.imposta(partita, partita.di_turno), 180))
+	liv.add_child(_bottone("Centra sulla nave", _centra, 180))
 	sx[1].add_child(liv)
+	vista_righe["rotta"] = liv
+	vista_righe["spazio"] = liv
+	var rs := HBoxContainer.new()
+	rs.add_child(_bottone("Pianeta precedente", _scheda_pianeta.bind(-1), 200))
+	rs.add_child(_bottone("Pianeta seguente", _scheda_pianeta.bind(1), 190))
+	sx[1].add_child(rs)
+	vista_righe["scheda"] = rs
+	var rn := HBoxContainer.new()
+	rn.add_child(_bottone("Centra sulla nave", _centra, 180))
+	sx[1].add_child(rn)
+	vista_righe["nave"] = rn
+	var rb := HBoxContainer.new()
+	var spiega := _etichetta("Tocca un Equipaggio a bordo per sceglierlo, un alieno per la sua scheda. Trascina per girare il campo.", 13, Color("b9b6af"))
+	spiega.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	spiega.custom_minimum_size.x = 260
+	spiega.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rb.add_child(spiega)
+	rb.add_child(_bottone("Ultimo tiro", _mostra_mini_tiro, 130))
+	sx[1].add_child(rb)
+	vista_righe["sbarco"] = rb
+	var rt := HBoxContainer.new()
+	rt.add_child(_bottone("Tiro precedente", _scorri_tiro.bind(-1), 170))
+	rt.add_child(_bottone("Tiro seguente", _scorri_tiro.bind(1), 160))
+	var cons := OptionButton.new()
+	cons.add_item("Consulta una tabella")
+	for k in TabellaScript.INFO:
+		cons.add_item("%s  %s" % [k, TabellaScript.INFO[k][0]])
+	cons.custom_minimum_size = Vector2(200, 40)
+	cons.fit_to_longest_item = false
+	cons.clip_text = true
+	cons.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cons.item_selected.connect(_consulta)
+	rt.add_child(cons)
+	sx[1].add_child(rt)
+	vista_righe["tabelle"] = rt
 	# destra: Spazio Computer e azioni
 	var dx := VBoxContainer.new()
 	dx.add_theme_constant_override("separation", 10)
@@ -1058,6 +1233,14 @@ func _mostra_gioco() -> void:
 	dx.add_child(az[0])
 	azioni = az[1]
 	carta.imposta(partita, g)
+	tiri_visti = partita.tiri_n
+	info_vista = partita.info_ev
+	stato_visto = partita.gioc(g).stato
+	if stato_visto == "pianeta":
+		vista_sx = "sbarco"
+	elif vista_sx == "sbarco":
+		vista_sx = "rotta"
+	_mostra_vista()
 	_aggiorna()
 
 
@@ -1088,6 +1271,35 @@ func _aggiorna() -> void:
 		nave = "%s: %d uomini, scudi %d, Laser %d, radar %d, computer %d, serbatoi %d" % [s.nome, uomini, n.scudi, n.laser, n.radar, n.computer, n.serbatoi]
 	barra_lbl.text = "Mossa %d   %s %s   Punti %d su %d   %s" % [partita.mossa, Partita.GRADI[p.grado], p.nome, p.punti, int(s.promozione), nave]
 	carta.aggiorna()
+	# appena atterrati si va allo sbarco; dopo un tiro sulle Tabelle Operazioni o una nuova
+	# informazione, si mostra da se' la tabella o la scheda (durante lo sbarco, la tabella sta
+	# sopra il diorama)
+	var stato_ora: String = partita.gioc(partita.di_turno).stato
+	if stato_ora != stato_visto:
+		if stato_ora == "pianeta":
+			vista_sx = "sbarco"
+			sel_equip.clear()
+		elif vista_sx == "sbarco":
+			vista_sx = "rotta"
+		stato_visto = stato_ora
+		tiri_visti = partita.tiri_n
+		info_vista = partita.info_ev
+	if vista_sx == "sbarco":
+		if partita.tiri_n != tiri_visti and not partita.tiri.is_empty():
+			tiri_visti = partita.tiri_n
+			tiro_i = partita.tiri.size() - 1
+			_mostra_mini_tiro()
+		info_vista = partita.info_ev
+	elif partita.tiri_n != tiri_visti and not partita.tiri.is_empty():
+		tiri_visti = partita.tiri_n
+		tiro_i = partita.tiri.size() - 1
+		info_vista = partita.info_ev
+		vista_sx = "tabelle"
+	elif partita.info_ev != info_vista:
+		info_vista = partita.info_ev
+		scheda_pid = int(partita.info_ultima.get("pid", -1))
+		vista_sx = "scheda"
+	_mostra_vista()
 	_aggiorna_diario()
 	_aggiorna_azioni()
 
@@ -1440,10 +1652,10 @@ func _azioni_pianeta(g: int) -> void:
 			completi.append(i)
 	if n_sbarco < 0 or n_sbarco > completi.size():
 		n_sbarco = completi.size()
-	var scelti: Array = completi.slice(0, n_sbarco)
+	var scelti: Array = _scelti_sbarco()
 	var opz_riga := HBoxContainer.new()
 	opz_riga.add_theme_constant_override("separation", 20)
-	var c1 := _contatore("Equipaggi da sbarcare", n_sbarco, _poni.bind("n_sbarco", _aggiorna_azioni), 0, completi.size())
+	var c1 := _contatore("Equipaggi da sbarcare", scelti.size(), _cambia_n_sbarco, 0, completi.size())
 	c1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	opz_riga.add_child(c1)
 	var n_alieni: int = inc.get("alieni", []).size()
@@ -1508,6 +1720,163 @@ func _poni_cfg(v, chiave: String) -> void:
 func _livello(delta: int) -> void:
 	carta.livello_rel += delta
 	carta.queue_redraw()
+	if vista_sx == "spazio":
+		spazio.cambia_livello(carta.livello_rel)
+
+
+func _centra() -> void:
+	carta.imposta(partita, partita.di_turno)
+	if vista_sx == "spazio":
+		spazio.centra()
+
+
+func _vista(v: String) -> void:
+	vista_sx = v
+	if v == "scheda" and scheda_pid < 0:
+		scheda_pid = _pianeta_scheda_predefinito()
+	if v == "tabelle" and tiro_i < 0:
+		tiro_i = partita.tiri.size() - 1
+	_mostra_vista()
+
+
+func _pianeta_scheda_predefinito() -> int:
+	var p: Dictionary = partita.gioc(partita.di_turno)
+	if p.stato == "pianeta":
+		return int(p.pid)
+	return int(partita.info_ultima.get("pid", -1))
+
+
+func _mostra_vista() -> void:
+	if carta == null or not is_instance_valid(carta):
+		return
+	# la scheda ha sei colonne: quando si guarda, il pannello si allarga
+	if not verticale:
+		pannello_sx.size_flags_stretch_ratio = {"scheda": 1.9, "tabelle": 1.25, "sbarco": 1.25}.get(vista_sx, 1.0)
+	else:
+		pannello_sx.size_flags_stretch_ratio = 0.55 if vista_sx == "rotta" else 1.0
+	var atterrato: bool = partita.gioc(partita.di_turno).stato == "pianeta"
+	vista_bottoni["sbarco"].disabled = not atterrato
+	if vista_sx == "sbarco" and not atterrato:
+		vista_sx = "rotta"
+	plancia.visible = vista_sx == "nave"
+	sbarco_box.visible = vista_sx == "sbarco"
+	carta.visible = vista_sx == "rotta"
+	spazio.visible = vista_sx == "spazio"
+	scheda.visible = vista_sx == "scheda"
+	tabella.visible = vista_sx == "tabelle"
+	for k in vista_righe:
+		vista_righe[k].visible = false
+	vista_righe[vista_sx].visible = true
+	for k in vista_bottoni:
+		var b: Button = vista_bottoni[k]
+		b.add_theme_color_override("font_color", Color("1b1b1d") if k == vista_sx else CHIARO)
+		b.add_theme_stylebox_override("normal", _scatola(GIALLO if k == vista_sx else SCURO, Color("55555b"), 1))
+	match vista_sx:
+		"nave":
+			plancia.mostra(partita, partita.di_turno)
+		"sbarco":
+			diorama.aggiorna(partita, partita.di_turno, _scelti_sbarco())
+		"spazio":
+			spazio.imposta(partita, partita.di_turno, carta.livello_rel)
+		"scheda":
+			var pi: Dictionary = partita.settore.pianeti[scheda_pid] if scheda_pid >= 0 and scheda_pid < partita.settore.pianeti.size() else {}
+			scheda.mostra(pi, partita.info_ultima)
+		"tabelle":
+			if tiro_i >= 0 and tiro_i < partita.tiri.size():
+				tabella.mostra(partita.tiri[tiro_i])
+			elif tabella.tiro.is_empty():
+				tabella.mostra({"t": "A", "r": -1, "c": -1, "d": 0, "n": ""})
+
+
+func _completi() -> Array:
+	var g := partita.di_turno
+	var p: Dictionary = partita.gioc(g)
+	var v: Dictionary = partita.visita_di(g)
+	var out: Array = []
+	for i in p.nave.e.size():
+		if p.nave.e[i] >= 3 and not v.a_terra.has(i):
+			out.append(i)
+	return out
+
+
+## Gli Equipaggi per lo sbarco e il fuoco: quelli toccati nel diorama, altrimenti i primi n_sbarco.
+func _scelti_sbarco() -> Array:
+	var completi := _completi()
+	var sel: Array = sel_equip.filter(func(i): return completi.has(i))
+	if not sel.is_empty():
+		return sel
+	if n_sbarco < 0 or n_sbarco > completi.size():
+		n_sbarco = completi.size()
+	return completi.slice(0, n_sbarco)
+
+
+func _tocca_equipaggio(i: int) -> void:
+	if not _completi().has(i):
+		avviso_lbl.text = "E%d non può essere scelto: %s." % [i + 1, "è già a terra" if partita.visita_di(partita.di_turno).a_terra.has(i) else "ha meno di 3 uomini"]
+		return
+	if sel_equip.is_empty():
+		sel_equip = _scelti_sbarco().duplicate() if n_sbarco < _completi().size() else []
+	if sel_equip.has(i):
+		sel_equip.erase(i)
+	else:
+		sel_equip.append(i)
+	sel_equip.sort()
+	n_sbarco = sel_equip.size()
+	if sel_equip.is_empty():
+		n_sbarco = 0
+	_aggiorna_azioni()
+	diorama.aggiorna(partita, partita.di_turno, _scelti_sbarco())
+
+
+func _tocca_alieno() -> void:
+	var pi: Dictionary = partita.settore.pianeti[partita.gioc(partita.di_turno).pid]
+	var cid := Viste.id_illustrazione(pi)
+	if cid != "":
+		_apri_guida(cid, "gioco")
+
+
+func _mostra_mini_tiro() -> void:
+	if partita.tiri.is_empty() or mini_tabella == null:
+		return
+	mini_tabella.mostra(partita.tiri[-1])
+	mini_box.visible = true
+
+
+func _scheda_pianeta(delta: int) -> void:
+	# scorre i pianeti di cui si ha almeno un'informazione (o avvistati)
+	var st: Dictionary = CartaScript.calcola_stima(partita.gioc(partita.di_turno))
+	var elenco: Array = st.pianeti.keys()
+	for pi in partita.settore.pianeti:
+		if int(pi.info.liv) > 0 and not elenco.has(int(pi.id)):
+			elenco.append(int(pi.id))
+	elenco.sort()
+	if elenco.is_empty():
+		return
+	var i := elenco.find(scheda_pid)
+	scheda_pid = elenco[posmod(i + delta, elenco.size())] if i >= 0 else elenco[0]
+	_mostra_vista()
+
+
+func _cambia_n_sbarco(v) -> void:
+	sel_equip.clear()
+	n_sbarco = int(v)
+	_aggiorna_azioni()
+	if vista_sx == "sbarco":
+		diorama.aggiorna(partita, partita.di_turno, _scelti_sbarco())
+
+
+func _scorri_tiro(delta: int) -> void:
+	if partita.tiri.is_empty():
+		return
+	tiro_i = clampi(tiro_i + delta, 0, partita.tiri.size() - 1)
+	_mostra_vista()
+
+
+func _consulta(i: int) -> void:
+	if i <= 0:
+		return
+	tiro_i = -1
+	tabella.mostra({"t": TabellaScript.INFO.keys()[i - 1], "r": -1, "c": -1, "d": 0, "n": ""})
 
 
 func _pagina(delta: int) -> void:

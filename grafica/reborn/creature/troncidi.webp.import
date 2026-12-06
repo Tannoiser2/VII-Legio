@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/troncidi.webp-5211bd42864c610e26e55aba27bfb99
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.82
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

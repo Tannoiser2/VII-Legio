@@ -33,11 +33,25 @@ Fatto e verificato con partite automatiche:
 - Guida Incontri illustrata: le 40 tavole di Silvio Cadelo (dalle scansioni della ristampa)
   sfogliabili dal menu, accanto al pianeta su cui si è atterrati, sulla TV come "ultimo incontro"
   e sul telefono; le sagome delle quattro navi nell'allestimento e sulla TV;
-- serie di illustrazioni a scelta dal menu (vedi sotto: Originale, Reborn a colori, ...).
+- serie di illustrazioni a scelta dal menu (vedi sotto: Originale, Reborn a colori, ...);
+- pannello di sinistra a sei viste: ROTTA (foglio di rotta 2D), 3D (lo spazio con i livelli uno
+  sopra l'altro e i pianeti che ruotano, modelli di Triplanetary), NAVE (plancia con gli Equipaggi
+  e gli impianti, con le tavole tecniche della Guida Incontri), SBARCO (diorama 3D del pianeta con
+  il suolo e il cielo del suo tipo, la zona di atterraggio, la nave, gli Equipaggi come stendee del
+  legionario del regolamento e gli alieni come stendee scontornati, nelle proporzioni delle tavole;
+  si toccano gli Equipaggi per sceglierli), SCHEDA (la scheda informazioni dello Spazio Computer
+  con il percorso delle informazioni ricevute e i dadi) e TABELLE (le Tabelle Operazioni con riga,
+  colonna e risultato del tiro evidenziati; si aprono da sole dopo ogni tiro);
+- sulla TV anche l'ultimo tiro sulle Tabelle Operazioni e la scheda dell'ultimo pianeta;
+- nella Guida Incontri anche la parte 00, l'equipaggiamento della Legio (testi letti con l'OCR).
 
 Da fare:
 
 - espansione Tablin e varianti della ristampa.
+
+Strumenti per la grafica: `tools/ritaglia_sagome.py` (sagome scontornate e, con `--scale`,
+le proporzioni creatura/legionario in `dati/scala.json`), `tools/ritaglia_tecnica.py` (tavole
+tecniche, sagome delle navi e testi della parte 00 dalla scansione della Guida Incontri).
 
 ## Illustrazioni: Originale e Reborn
 
