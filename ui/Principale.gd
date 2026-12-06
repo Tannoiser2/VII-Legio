@@ -1110,6 +1110,9 @@ func _avvia_prova(spec: String) -> void:
 				partita.azione_pianeta(0, {"tipo": "tablin", "passo": "citta", "citta": "grande"})
 		passaggio = false
 		_mostra_gioco()
+	if OS.get_environment("VII_US") != "" and partita != null:
+		partita.gioc(0).us = {"tipo": OS.get_environment("VII_US"), "val": 1}
+		_mostra_gioco()
 	if OS.get_environment("VII_EQ") != "" and partita != null and partita.gioc(0).stato == "pianeta":
 		partita.gioc(0).nave.e = [3, 3, 3, 3, 2]
 		partita.visita_di(0).a_terra = [1, 3]

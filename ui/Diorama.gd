@@ -316,6 +316,57 @@ func _specchio(c: Color, pos: Vector3, dim: Vector2) -> void:
 
 
 # ------------------------------------------------------------- Equipaggi
+## Un modello 3D (Meshy) alto `alto` sulla sua basetta; resta fermo con il suo orientamento.
+## Restituisce null se il modello non c'e'. Il largo e' messo nel meta "largo".
+
+
+
+func _figura_3d(percorso: String, alto: float, colore_base: Color, ferito := false) -> Node3D:
+	if not ResourceLoader.exists(percorso):
+		return null
+	if not _modelli.has(percorso):
+		_modelli[percorso] = load(percorso)
+	var scena: PackedScene = _modelli[percorso]
+	if scena == null:
+		return null
+	var n := Node3D.new()
+	var m: Node3D = scena.instantiate()
+	n.add_child(m)
+	var aabb := _aabb_di(m, Transform3D.IDENTITY)
+	if aabb.size.y <= 0.001:
+		return null
+	var k := alto / aabb.size.y
+	m.scale = Vector3.ONE * k
+	m.position = Vector3(-aabb.get_center().x * k, -aabb.position.y * k + 0.07, -aabb.get_center().z * k)
+	var largo := maxf(aabb.size.x, aabb.size.z) * k
+	var basetta := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = clampf(largo * 0.42, 0.3, 2.6)
+	cm.bottom_radius = cm.top_radius + 0.04
+	cm.height = 0.07
+	basetta.mesh = cm
+	basetta.material_override = _opaco(colore_base.lerp(Color("d0402c"), 0.5) if ferito else colore_base)
+	basetta.position.y = 0.035
+	n.add_child(basetta)
+	n.set_meta("largo", largo)
+	return n
+
+
+func _aabb_di(n: Node, x: Transform3D) -> AABB:
+	var out := AABB()
+	var vuoto := true
+	var xn := x * (n as Node3D).transform if n is Node3D else x
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+		out = xn * (n as MeshInstance3D).get_aabb()
+		vuoto = false
+	for c in n.get_children():
+		var b := _aabb_di(c, xn)
+		if b.size != Vector3.ZERO:
+			out = b if vuoto else out.merge(b)
+			vuoto = false
+	return out
+
+
 ## Uno stendee: la figura scontornata su cartoncino, in piedi su una basetta di plastica.
 ## Resta fermo con il suo orientamento (non si gira verso la camera).
 func _figura(tex: Texture2D, alto: float, colore_base: Color, tinta := Color.WHITE) -> Node3D:
@@ -380,7 +431,12 @@ func _pedina_equipaggio(i: int, uomini: int) -> Node3D:
 		n.add_child(dr)
 		uomini = 0
 	for k in mini(uomini, posti.size()):
-		var l := _figura(tex, ALTO_LEGIONARIO, Color("2a2a2e"))
+		var l := _figura_3d("res://modelli/figure/legionario.glb", ALTO_LEGIONARIO, Color("2a2a2e"))
+		if l != null:
+			l.get_child(1).visible = false  # niente basetta per ogni uomo: c'e' quella dell'Equipaggio
+			l.scale = Vector3.ONE * 0.62  # in T-pose: le braccia aperte occupano spazio
+		else:
+			l = _figura(tex, ALTO_LEGIONARIO, Color("2a2a2e"))
 		l.position = Vector3(posti[k].x, 0.07, posti[k].y)
 		l.rotation.y = deg_to_rad(18)  # di tre quarti verso il campo e gli alieni
 		l.name = "U%d" % k
@@ -404,6 +460,22 @@ func _pedina_equipaggio(i: int, uomini: int) -> Node3D:
 
 
 func _pedine_equipaggi(q: Dictionary, v: Dictionary, scelti: Array) -> void:
+	# il Princeps PSI o Robur imbarcato, in piedi accanto alla rampa della nave
+	var us: String = str(q.get("us", {}).get("tipo", ""))
+	var vecchio_us: Node3D = _pedine.get("us")
+	if str(_prima.get("us", "")) != us:
+		if vecchio_us:
+			vecchio_us.queue_free()
+			_pedine.erase("us")
+		if us in ["psi", "robur"]:
+			var f := _figura_3d("res://modelli/figure/princeps_%s.glb" % us, ALTO_LEGIONARIO * 1.4 * (0.95 if us == "robur" else 0.85), Color("c9a227"))
+			if f:
+				f.get_child(1).scale = Vector3(0.45, 1, 0.45)  # in T-pose la basetta verrebbe troppo larga
+				f.position = Vector3(-4.6, 0.09, 3.6)
+				f.rotation.y = deg_to_rad(20)
+				_mondo.add_child(f)
+				_pedine["us"] = f
+		_prima["us"] = us
 	var e: Array = q.nave.get("e", [])
 	var a_bordo := 0
 	var a_terra := 0
@@ -458,8 +530,10 @@ func _stendee(id: String, ostile: bool, ferito: bool) -> Node3D:
 		var d = JSON.parse_string(FileAccess.get_file_as_string("res://dati/scala.json"))
 		_scala = d if d is Dictionary else {"_": 1}
 	var alto := ALTO_LEGIONARIO * 1.4 * clampf(float(_scala.get(id, 1.5)), 0.2, 6.0)  # 1.4 = scala delle pedine degli Equipaggi
-	var n := _figura(tex, alto, Color("a83a2c") if ostile else Color("3d8a49"), Color(1, 0.72, 0.68) if ferito else Color.WHITE)
-	n.set_meta("largo", alto * (float(tex.get_width()) / tex.get_height() if tex else 0.7))
+	var n := _figura_3d("res://modelli/creature/%s.glb" % id, alto, Color("a83a2c") if ostile else Color("3d8a49"), ferito)
+	if n == null:
+		n = _figura(tex, alto, Color("a83a2c") if ostile else Color("3d8a49"), Color(1, 0.72, 0.68) if ferito else Color.WHITE)
+		n.set_meta("largo", alto * (float(tex.get_width()) / tex.get_height() if tex else 0.7))
 	n.set_meta("scelta", "a")
 	n.add_to_group("sceglibili_%d" % get_instance_id())
 	return n
