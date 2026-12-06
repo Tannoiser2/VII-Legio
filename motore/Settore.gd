@@ -196,6 +196,8 @@ func da_dizionario(diz: Dictionary) -> void:
 				p.info.dadi = p.info.dadi.map(func(x): return int(x))
 			if p.info.has("dado_radio"):
 				p.info.dado_radio = int(p.info.dado_radio)
+			if p.info.has("guida"):
+				p.info.guida = int(p.info.guida)
 		for k in ["id", "x", "y", "l"]:
 			p[k] = int(p[k])
 		p.id = i

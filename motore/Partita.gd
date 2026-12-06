@@ -11,6 +11,10 @@ const NOMI_VITA := {"M": "minerali", "V": "vegetali", "A": "animali", "SV": "nes
 const NOMI_CLASSE := {"sub": "Sub Civiles", "civ": "Civiles", "super": "Super Civiles",
 	"monstra": "Monstra", "velenosi": "Velenosi", "invisibili": "Non Visibiles"}
 const SCIENZIATI := {"geologo": "M", "botanico": "V", "biologo": "A"}
+const NOMI_VITA_2 := {"EL": "elettroniche", "BIO": "biologiche", "SV": "nessuna (sine vita)"}
+const NOMI_SAP_2 := {"bellici": "Elettronici bellici", "scientifici": "Elettronici scientifici", "alia": "Alia", "socii": "Socii"}
+const NOMI_CLASSE_2 := {"attivati": "attivati", "disattivati": "disattivati", "krets": "Krets", "dalmon": "Dalmon",
+	"punii": "Punii", "fenic": "Fenic", "foederati": "Foederati", "subtablin": "Sub Tablin"}
 
 var R: Dictionary = {}
 var rng := RandomNumberGenerator.new()
@@ -36,7 +40,8 @@ static func carica_regole() -> Dictionary:
 func inizia(nomi: Array, opzioni: Dictionary, seme: int, settore_pronto = null) -> void:
 	R = carica_regole()
 	rng.seed = seme
-	opz = {"esterno": opzioni.get("esterno", false), "mosse_max": int(opzioni.get("mosse_max", 0))}
+	opz = {"esterno": opzioni.get("esterno", false), "mosse_max": int(opzioni.get("mosse_max", 0)),
+		"tablin": bool(opzioni.get("tablin", false))}
 	if settore_pronto != null:
 		settore.da_dizionario(settore_pronto)
 		settore.esterno = opz.esterno  # i rischi del settore valgono solo nel gioco avanzato
@@ -87,7 +92,17 @@ func gioc(g: int) -> Dictionary:
 
 
 func scafo(g: int) -> Dictionary:
-	return R.navi[gioc(g).grado]
+	var s: Dictionary = R.navi[gioc(g).grado]
+	if opz.get("tablin", false):
+		# Tablin, parte speciale G: le navi superiori hanno solo 2 spazi container in piu'
+		s = s.duplicate()
+		s.spazi = [10, 12, 14, 16][mini(int(gioc(g).grado), 3)]
+	return s
+
+
+## Tablin, parte speciale D ed E: il livello della nave moltiplica i danni e divide i punti (0 = 1).
+func livello_tablin(g: int) -> int:
+	return maxi(1, int(scafo(g).livello))
 
 
 func _nome(g: int) -> String:
@@ -220,6 +235,8 @@ func riassunto_info(pi: Dictionary) -> String:
 	var i: Dictionary = pi.info
 	if i.liv == 0:
 		return "nessuna informazione"
+	if int(i.get("guida", 1)) == 2:
+		return _riassunto_2(pi)
 	var pezzi: Array = ["tipo %s (%s)" % [i.tipo, R.info.pianeti[i.tipo].nome]]
 	if opz.esterno and i.radio != "":
 		pezzi.append("radioattività %s" % ("assente" if i.radio == "0" else i.radio))
@@ -244,10 +261,110 @@ func riassunto_info(pi: Dictionary) -> String:
 	return ", ".join(pezzi)
 
 
+## Riassunto delle informazioni lette sulla seconda scheda (II Guida Incontri, Tablin).
+func _riassunto_2(pi: Dictionary) -> String:
+	var i: Dictionary = pi.info
+	var pezzi: Array = ["II Guida Incontri, tipo %s (%s)" % [i.tipo, R.info2.pianeti[i.tipo].nome]]
+	if opz.esterno and i.radio != "":
+		pezzi.append("radioattività %s" % ("assente" if i.radio == "0" else i.radio))
+	if i.vita != "":
+		pezzi.append("forme di vita %s" % NOMI_VITA_2.get(i.vita, i.vita))
+	if i.sap != "":
+		pezzi.append(NOMI_SAP_2.get(i.sap, i.sap))
+	if i.extra in ["DEP1", "DEP3"]:
+		pezzi.append("deposito (%s)" % ("1 punto" if i.extra == "DEP1" else "3 punti"))
+	elif i.classe != "":
+		pezzi.append(NOMI_CLASSE_2.get(i.classe, i.classe))
+	if i.natura != "":
+		pezzi.append("natura %s" % i.natura)
+	if i.creatura != "":
+		pezzi.append("razza %s" % R.creature[i.creatura].nome)
+	if pi.noto:
+		pezzi.append("pianeta noto")
+	return ", ".join(pezzi)
+
+
+## Prossimo livello sulla seconda scheda informazioni (Tablin). Come _prossimo_livello.
+func _prossimo_livello_2(pi: Dictionary) -> bool:
+	var i: Dictionary = pi.info
+	var I: Dictionary = R.info2
+	var liv := int(i.liv)
+	var dado := 0
+	var ok := true
+	var salta := 0
+	match liv:
+		0:
+			dado = d10()
+			var t: String = I.liv1[dado - 1]
+			if t == "DNS":
+				ok = false
+			else:
+				i.tipo = t
+				var dr := d6()
+				i.radio = I.pianeti[t].radio[dr - 1]
+				i["dado_radio"] = dr
+		1:
+			dado = d10()
+			var v: String = I.pianeti[i.tipo].vita[dado - 1]
+			if v == "DNS":
+				ok = false
+			else:
+				i.vita = v
+				if v == "SV":
+					i.fine = true
+		2:
+			dado = d6()
+			var s: String = I.liv3[i.vita][dado - 1]
+			if s == "DNS":
+				ok = false
+			else:
+				i.sap = s
+		3:
+			dado = d10()
+			var c: String = I.liv4[i.sap][dado - 1]
+			if c == "DNS":
+				ok = false
+			elif c in ["DEP1", "DEP3"]:
+				i.extra = c
+				i.fine = true
+			else:
+				i.classe = c
+				if i.vita == "EL":
+					# [CASA] gli elettronici non hanno il 5. livello: attivati = aggressivi, disattivati = pacifici
+					i.natura = "aggressiva" if c == "attivati" else "pacifica"
+					salta = 1
+		4:
+			dado = d6()
+			var n: String = I.liv5[i.sap][dado - 1]
+			if n == "DNS":
+				ok = false
+			else:
+				i.natura = n
+		5:
+			dado = d10()
+			var chiave: String = i.sap if i.vita == "EL" else i.classe
+			i.creatura = I.liv6[chiave][dado - 1]
+			_adatta_natura(pi)
+	info_ev += 1
+	info_ultima = {"pid": int(pi.id), "liv": liv + 1, "dado": dado, "ok": ok}
+	if not ok:
+		return false
+	if not i.has("dadi"):
+		i["dadi"] = [0, 0, 0, 0, 0, 0]
+	i.dadi[liv] = dado
+	i.liv = liv + 1 + salta
+	return true
+
+
 ## Tira il prossimo livello di informazione. Restituisce false con D.N.S. (dati non sufficienti).
 ## I dadi usati restano in info.dadi (uno per livello) per mostrare il percorso sulla scheda.
 func _prossimo_livello(pi: Dictionary) -> bool:
 	var i: Dictionary = pi.info
+	if int(i.liv) == 0 and opz.get("tablin", false) and not i.has("guida"):
+		# Tablin, parte speciale C: al primo avvistamento un dado dice quale scheda usare (dispari = II)
+		i["guida"] = 2 if d6() % 2 == 1 else 1
+	if int(i.get("guida", 1)) == 2:
+		return _prossimo_livello_2(pi)
 	var I: Dictionary = R.info
 	var liv := int(i.liv)
 	var dado := 0
@@ -541,8 +658,10 @@ func _avvistamenti(g: int, celle: Array, psc: Array, voce: Dictionary) -> void:
 		elif not pi.scoperto:
 			pi.scoperto = true
 			var punti := maxi(0, 2 - int(scafo(g).livello))  # [CASA] mai sotto zero
+			if opz.get("tablin", false):
+				punti = int(ceil(2.0 / livello_tablin(g)))
 			p.punti += punti
-			testo += " Mai visto prima: 2 punti meno %d per il livello della nave = %d." % [scafo(g).livello, punti]
+			testo += " Mai visto prima: %d punti." % punti
 		elif pi.info.liv > 0 or pi.noto:
 			testo += " Già noto: %s." % riassunto_info(pi)
 		_dici(g, testo)
@@ -618,7 +737,12 @@ func incontro_di(g: int) -> Dictionary:
 func creatura_di(pi: Dictionary) -> Dictionary:
 	if pi.info.creatura == "":
 		return {}
-	return R.creature[pi.info.creatura]
+	var c: Dictionary = R.creature[pi.info.creatura]
+	var inc: Dictionary = incontri.get(pi.id, {})
+	if inc.has("var"):
+		c = c.duplicate()
+		c.merge(inc["var"], true)
+	return c
 
 
 func _atterra(g: int, pi: Dictionary, atteggiamento: Dictionary) -> void:
@@ -635,7 +759,9 @@ func _atterra(g: int, pi: Dictionary, atteggiamento: Dictionary) -> void:
 		pi.scoperto = true
 	visite["%d:%d" % [pi.id, g]] = {"a_terra": [], "turni": 0, "scesi": false, "sparato": false,
 		"subito": false, "missione": "", "punti": 0, "bonus_extra": false, "all_falliti": 0,
-		"comm_turni": 0, "fatte": [], "riatterrato": false, "scudi": true, "tornati": false}
+		"comm_turni": 0, "fatte": [], "riatterrato": false, "scudi": true, "tornati": false,
+		"copia_nave": {"e": p.nave.e.duplicate(), "scudi": p.nave.scudi, "laser": p.nave.laser, "radar": p.nave.radar,
+			"computer": p.nave.computer, "serbatoi": p.nave.serbatoi}}
 	_dici(g, "%s atterra sul pianeta %d." % [_nome(g), pi.id + 1])
 	if pi.noto:
 		_dici(g, "Pianeta noto: qui non ci sono più punti da ottenere.")
@@ -670,8 +796,9 @@ func _rischio_atterraggio(g: int, pi: Dictionary) -> void:
 	var dado_o := d6()
 	_tiro(di_turno, "O", 0, "ABCDEFGH".find(pi.info.tipo), dado_o, "pianeta tipo %s" % pi.info.tipo)
 	if massa > 0 and dado_o == massa:
-		_dici(g, "Atterraggio difficile per la massa del pianeta: %d danni." % massa)
-		_danni_nave(g, massa)
+		var danni := massa * (livello_tablin(g) if opz.get("tablin", false) else 1)
+		_dici(g, "Atterraggio difficile per la massa del pianeta: %d danni." % danni)
+		_danni_nave(g, danni)
 
 
 func _completa_tipo(pi: Dictionary) -> void:
@@ -693,9 +820,16 @@ func _crea_incontro(pi: Dictionary, zona_scelta: String) -> void:
 	var n := int(c.presenze[d6() - 1])
 	if c.id == "nubis" and inc.zona == "deserto":
 		n = 3
+	if c.get("casuali", false):
+		# Fenic Nores: ogni caratteristica e' un esito casuale (10)
+		inc["var"] = {"tec": d10(), "val_all": d10(), "f_all": clampi(int(ceil(d10() / 2.5)), 1, 4),
+			"val_elim": d10(), "fc": float(d10())}
 	for _i in n:
-		inc.alieni.append({"fc": float(c.fc), "ferito": false})
-	inc.ostili = pi.info.natura == "aggressiva"
+		var fc := float(inc["var"].fc) if inc.has("var") else float(c.fc)
+		if c.get("speciale", "") == "storrii":
+			fc = 15.0 if d6() % 2 == 0 else 25.0  # con dado dispari hanno i cuccioli
+		inc.alieni.append({"fc": fc, "ferito": false})
+	inc.ostili = pi.info.natura == "aggressiva" or c.get("sempre_ostili", false)
 
 
 func _tira_zona(scelta: String) -> String:
@@ -717,10 +851,12 @@ func _leggi_guida(g: int, pi: Dictionary) -> void:
 			_dici(g, "GUIDA INCONTRI - Minerali di OZ. %s" % R.speciali.oz.testo)
 		elif pi.info.extra == "SECOR":
 			_dici(g, "GUIDA INCONTRI - Piante Secor. %s" % R.speciali.secor.testo)
+		elif pi.info.extra in ["DEP1", "DEP3"]:
+			_dici(g, "II GUIDA INCONTRI - %s" % R.speciali[str(pi.info.extra).to_lower()].testo)
 		else:
 			_dici(g, "Nessuna forma di vita: qui non c'è nulla da fare.")
 		return
-	var c: Dictionary = R.creature[pi.info.creatura]
+	var c: Dictionary = creatura_di(pi)
 	_dici(g, "GUIDA INCONTRI %s - %s. %s" % [c.rif, c.nome.to_upper(), c.testo])
 	var scheda: Array = ["Missioni possibili: %s" % ", ".join(c.missioni), "F.C. %s" % _fc_testo(c)]
 	if c.val_elim > 0:
@@ -802,8 +938,19 @@ func fc_att_equipaggi(g: int, pi: Dictionary, con_armi := true) -> Dictionary:
 	return {"fc": tot, "laser": laser, "sil": sil}
 
 
+## Mag ostili: qualunque difesa legionaria vale 1 punto.
+func _mag_ostili(g: int) -> bool:
+	var q: Dictionary = gioc(g)
+	if q.stato != "pianeta" or q.pid < 0:
+		return false
+	var c := creatura_di(settore.pianeti[q.pid])
+	return c.get("dif_legio_1", false) and incontri.get(int(q.pid), {}).get("ostili", false)
+
+
 func fc_dif_equipaggi(g: int, pi: Dictionary) -> int:
 	var p: Dictionary = gioc(g)
+	if _mag_ostili(g):
+		return 1
 	var v: Dictionary = _visita(pi.id, g)
 	var pen := _pen_radio(pi)
 	var tot := 0
@@ -832,6 +979,8 @@ func fc_att_nave(g: int, pi: Dictionary) -> int:
 
 func fc_dif_nave(g: int, scudi_attivi: bool) -> int:
 	var n: Dictionary = gioc(g).nave
+	if _mag_ostili(g):
+		return 1
 	if scudi_attivi and n.scudi > 0:
 		return 5 * int(n.scudi)
 	return 2
@@ -995,12 +1144,17 @@ func _controlla_missione(g: int, pi: Dictionary, az: Dictionary) -> String:
 		"ricerca":
 			if not opz.esterno:
 				return "La ricerca scientifica esiste solo nello spazio esterno."
-			if SCIENZIATI.get(p.us.get("tipo", ""), "") != pi.info.vita:
+			if SCIENZIATI.get(p.us.get("tipo", ""), "") != (c.regno if int(pi.info.get("guida", 1)) == 2 else pi.info.vita):
 				return "Serve a bordo lo scienziato adatto a queste forme di vita."
 			if int(c.tec) <= 0:
 				return "Questa razza non ha un livello tecnologico da studiare."
 			if v.fatte.has("ricerca"):
 				return "La ricerca è già stata fatta."
+			if not a_terra:
+				return "Serve un Equipaggio a terra."
+		"ricerca_el":
+			if v.fatte.has("ricerca_el"):
+				return "La ricerca tecnologica elettronica non si ripete."
 			if not a_terra:
 				return "Serve un Equipaggio a terra."
 		"rotsa":
@@ -1131,7 +1285,10 @@ func _attacco_legio(g: int, pi: Dictionary, forza: Dictionary, k: int, con_nave:
 		k = alieni.size()
 	var difesa := 0.0
 	for i in k:
-		difesa += alieni[i].fc + _bonus_ambiente(pi)
+		var f: float = alieni[i].fc
+		if c.has("fc_dif"):
+			f = float(c.fc_dif) / (2.0 if alieni[i].ferito else 1.0)
+		difesa += f + _bonus_ambiente(pi)
 	if c.get("speciale", "") == "sphaerae":
 		difesa = float(k)  # [CASA] ogni sfera vale 1 in difesa
 	var diff := int(forza.fc) - int(ceil(difesa))
@@ -1210,7 +1367,9 @@ func _turno_alieni(g: int, pi: Dictionary, e_hanno_sparato := false) -> void:
 	var v: Dictionary = _visita(pi.id, g)
 	var inc: Dictionary = incontri[pi.id]
 	var c: Dictionary = creatura_di(pi)
-	if c.is_empty() or inc.alieni.is_empty() or not inc.ostili:
+	if c.is_empty() or inc.alieni.is_empty() or c.get("inerme", false):
+		return
+	if not inc.ostili and not c.get("attacca_sempre", false):
 		return
 	var n: int = inc.alieni.size()
 	var a_terra := _uomini_a_terra(g, pi) > 0
@@ -1234,6 +1393,8 @@ func _turno_alieni(g: int, pi: Dictionary, e_hanno_sparato := false) -> void:
 		var base_fc: float = a.fc
 		if c.has("fc_att_e"):
 			base_fc = float(c.fc_att_e) / (2.0 if a.ferito else 1.0)
+		if c.get("speciale", "") == "nonons":
+			base_fc = 5.0 if d6() <= 3 else 3.0  # armi a bordo o armi a frusta
 		if c.get("speciale", "") == "sphaerae":
 			base_fc = 0.5
 		att += base_fc + _bonus_ambiente(pi)
@@ -1282,6 +1443,13 @@ func _alieni_contro_nave(g: int, pi: Dictionary, n: int) -> void:
 	if c.get("scudi_immuni", false) and scudi_su:
 		_dici(g, "Le armi dei %s non possono nulla contro gli scudi attivati." % c.nome)
 		return
+	if c.get("speciale", "") == "nonons" and scudi_su:
+		if d6() >= 5:
+			p.nave.scudi = maxi(0, int(p.nave.scudi) - 1)
+			_dici(g, "I Nonons colpiscono gli scudi attivati: uno scudo distrutto.")
+		else:
+			_dici(g, "I Nonons non riescono a superare gli scudi attivati.")
+		return
 	var att := 0.0
 	for a in inc.alieni:
 		var base_fc: float = a.fc
@@ -1299,6 +1467,8 @@ func _alieni_contro_nave(g: int, pi: Dictionary, n: int) -> void:
 	_tiro(di_turno, "B", dado - 1, col7(diff), dado, "differenza %+d" % diff)
 	if danni > 0 and c.get("fc_speciale", "") == "cronos":
 		danni *= d6()
+	if danni > 0 and c.has("danni_x"):
+		danni *= int(c.danni_x)
 	_dici(g, "I %s attaccano la nave (difesa %d): differenza %+d, dado %d: %s." % [c.nome, dif, diff, dado, ("%d danni" % danni) if danni > 0 else "nessun danno"])
 	if danni > 0:
 		_danni_nave(g, danni)
@@ -1386,9 +1556,10 @@ func _missione(g: int, pi: Dictionary, az: Dictionary) -> void:
 	var c: Dictionary = creatura_di(pi)
 	if m == "raccolta":
 		v.fatte.append("raccolta")
-		var punti := int(R.speciali.oz.punti if pi.info.extra == "OZ" else R.speciali.secor.punti)
+		var punti := int(R.speciali[str(pi.info.extra).to_lower()].punti)
 		v.punti += punti
-		_dici(g, "Gli Equipaggi raccolgono %s: %d punti al reimbarco." % ["i minerali di OZ" if pi.info.extra == "OZ" else "le gemme delle piante Secor", punti])
+		var cosa := {"OZ": "i minerali di OZ", "SECOR": "le gemme delle piante Secor", "DEP1": "i reperti del deposito", "DEP3": "i reperti del deposito"}
+		_dici(g, "Gli Equipaggi raccolgono %s: %d punti al reimbarco." % [cosa.get(pi.info.extra, "il bottino"), punti])
 		return
 	var inc: Dictionary = incontri[pi.id]
 	v.missione = m
@@ -1425,18 +1596,24 @@ func _missione(g: int, pi: Dictionary, az: Dictionary) -> void:
 				if not era_ostile:
 					_turno_alieni(g, pi)
 		"alleanza":
-			var fattore := int(c.f_all)
+			var fattore := clampi(int(c.f_all), 1, 4)
 			if p.us.get("tipo", "") == "sociologo":
 				fattore = mini(4, fattore + int(p.us.val))
 			var dado2 := d6()
 			var letto := clampi(dado2 - (int(p.pers) if opz.esterno else 0), 1, 6)
 			var esito2: String = R.tab.E[letto - 1][4 - fattore]
 			_tiro(g, "E", letto - 1, 4 - fattore, dado2, "fattore alleanza %d" % fattore)
+			if esito2 == "si" and opz.esterno and c.has("alleanza_pers_max") and int(p.pers) > int(c.alleanza_pers_max):
+				_dici(g, "Gli %s accettano, ma con un comandante di personalità %d non danno punti." % [c.nome, p.pers])
+				esito2 = "nulla"
+				v.all_falliti = 9
 			if esito2 == "si":
 				v.punti += int(c.val_all)
 				v.bonus_extra = true
 				v.all_falliti = 9
 				_dici(g, "Proposta di alleanza (fattore %d, dado %d): accettata! %d punti al reimbarco." % [fattore, letto, c.val_all])
+			elif esito2 == "nulla":
+				pass
 			else:
 				v.all_falliti += 1
 				if p.us.get("tipo", "") == "sociologo":
@@ -1491,6 +1668,8 @@ func _missione(g: int, pi: Dictionary, az: Dictionary) -> void:
 			if punti4 == null or int(punti4) == 0:
 				_dici(g, "Scambi commerciali (dado %d): nessun affare." % dado4)
 			elif int(punti4) > 0:
+				if c.get("commercio_doppio", false):
+					punti4 = int(punti4) * 2  # Fenic Edites: utili mercantili raddoppiati
 				v.punti += int(punti4)
 				v.bonus_extra = true
 				_dici(g, "Scambi commerciali (dado %d): buon affare, %d punti al reimbarco." % [dado4, punti4])
@@ -1505,6 +1684,21 @@ func _missione(g: int, pi: Dictionary, az: Dictionary) -> void:
 				v.punti += punti5
 				v.bonus_extra = true
 			_dici(g, "Ricerca scientifica: dado %d + scienziato %d - tecnologia aliena %d = %d punti." % [dado5, p.us.val, c.tec, maxi(0, punti5)])
+		"ricerca_el":
+			# centri studi elettronici Tablin: (10) contro la capacita' del centro; senza programmi
+			# elettronici (che ha solo il Droide della C.A.A.) si tira il solo dado
+			v.fatte.append("ricerca_el")
+			var dado7 := d10()
+			var punti7 := int(R.tab_tablin.ric_el[dado7 - 1][int(c.capacita) - 1])
+			if pi.info.classe == "disattivati" and punti7 > 0:
+				punti7 = 1  # centri disattivati: un solo punto
+			if punti7 >= 0:
+				v.punti += punti7
+				v.bonus_extra = true
+				_dici(g, "Ricerca tecnologica elettronica (dado %d, centro %s): %d punti al reimbarco." % [dado7, c.nome, punti7])
+			else:
+				p.punti += punti7
+				_dici(g, "Ricerca tecnologica elettronica (dado %d): sono loro a carpire i nostri segreti. %d punti." % [dado7, punti7])
 		"rotsa":
 			v.fatte.append("rotsa")
 			var n_e := clampi(v.a_terra.size(), 1, 5)
@@ -1538,6 +1732,14 @@ func _decolla(g: int, pi: Dictionary, az: Dictionary) -> void:
 	var p: Dictionary = gioc(g)
 	var v: Dictionary = _visita(pi.id, g)
 	_reimbarca(g, pi)
+	if creatura_di(pi).get("danni_annullati_pari", false) and v.has("copia_nave"):
+		if d6() % 2 == 0:
+			for k in ["scudi", "laser", "radar", "computer", "serbatoi"]:
+				p.nave[k] = maxi(int(p.nave[k]), int(v.copia_nave[k]))
+			var e0: Array = v.copia_nave.e
+			for k in mini(e0.size(), p.nave.e.size()):
+				p.nave.e[k] = maxi(int(p.nave.e[k]), int(e0[k]))
+			_dici(g, "Al decollo il terrore psichico dei Krets Koron svanisce: perdite e danni erano solo visioni.")
 	if not pi.noto:
 		var punti: int = v.punti
 		if punti > 0 and pi.info.extra != "" and pi.info.sap != "" and v.bonus_extra:
@@ -1549,7 +1751,11 @@ func _decolla(g: int, pi: Dictionary, az: Dictionary) -> void:
 			punti += int(p.us.val)
 			_dici(g, "Lo scienziato di bordo aggiunge %d punti." % p.us.val)
 		if punti > 0:
-			if v.scesi and v.tornati:
+			if v.scesi and v.tornati and opz.get("tablin", false):
+				var divisi := int(ceil(float(punti) / livello_tablin(g)))  # [CASA] arrotondato per eccesso
+				p.punti += divisi
+				_dici(g, "Missione compiuta sul pianeta %d: %d punti divisi per %d (livello della nave) = %d. Totale: %d." % [pi.id + 1, punti, livello_tablin(g), divisi, p.punti])
+			elif v.scesi and v.tornati:
 				var netti := maxi(0, punti - int(scafo(g).livello))  # [CASA] mai sotto zero
 				p.punti += netti
 				_dici(g, "Missione compiuta sul pianeta %d: %d punti meno %d per il livello della nave = %d. Totale: %d." % [pi.id + 1, punti, scafo(g).livello, netti, p.punti])
@@ -1850,7 +2056,8 @@ func in_json() -> String:
 ## Riprende una partita salvata (da in_dizionario, passata per JSON).
 func da_dizionario(d: Dictionary) -> void:
 	R = carica_regole()
-	opz = {"esterno": bool(d.opz.get("esterno", false)), "mosse_max": int(d.opz.get("mosse_max", 0))}
+	opz = {"esterno": bool(d.opz.get("esterno", false)), "mosse_max": int(d.opz.get("mosse_max", 0)),
+		"tablin": bool(d.opz.get("tablin", false))}
 	mossa = int(d.mossa)
 	di_turno = int(d.di_turno)
 	giocatori = _interi(d.giocatori.duplicate(true))

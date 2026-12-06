@@ -8,7 +8,7 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var n := int(args[0]) if args.size() > 0 else 40
 	var mosse := int(args[1]) if args.size() > 1 else 250
-	var stat := {"vittorie": 0, "promozioni": 0, "salvataggi": 0, "missioni": 0, "agganci": 0, "mosse": 0}
+	var stat := {"vittorie": 0, "promozioni": 0, "salvataggi": 0, "missioni": 0, "agganci": 0, "mosse": 0, "tablin_info": 0, "tablin_incontri": 0}
 	for k in n:
 		var esterno := k % 2 == 1
 		var p := Partita.new()
@@ -16,7 +16,7 @@ func _initialize() -> void:
 		if k % 4 == 3:  # ogni tanto un settore gia' pronto
 			var file: String = ["alderan", "balderjones", "magnapericula"][k % 3]
 			pronto = JSON.parse_string(FileAccess.get_file_as_string("res://dati/settori/%s.json" % file))
-		p.inizia(["Notius", "Varro", "Livia"].slice(0, 1 + k % 3), {"esterno": esterno, "mosse_max": mosse}, 1000 + k, pronto)
+		p.inizia(["Notius", "Varro", "Livia"].slice(0, 1 + k % 3), {"esterno": esterno, "mosse_max": mosse, "tablin": k % 4 >= 2}, 1000 + k, pronto)
 		var giri := 0
 		while not p.finita and giri < mosse * 4:
 			giri += 1
@@ -45,6 +45,8 @@ func _initialize() -> void:
 			if t.contains("Missione compiuta"): stat.missioni += 1
 			if t.contains("aggancia la nave"): stat.agganci += 1
 			if t.contains("FABIUS"): stat.vittorie += 1
+			if t.contains("II Guida Incontri"): stat.tablin_info += 1
+			if t.contains("GUIDA INCONTRI A/") or t.contains("GUIDA INCONTRI ST/") or t.contains("GUIDA INCONTRI E/") or t.contains("II GUIDA"): stat.tablin_incontri += 1
 		for g in p.giocatori:
 			if g.punti < -60 or g.grado < 0 or g.grado > 4:
 				errori += 1
@@ -118,8 +120,14 @@ func _gioca_turno(p: Partita) -> void:
 		if p.opz.esterno and p.rng.randf() < 0.7:
 			cfg.us = {"tipo": ["psi", "robur", "geologo", "botanico", "biologo", "sociologo", "medico"][p.rng.randi_range(0, 6)], "val": p.rng.randi_range(1, 4)}
 		var usati: int = cfg.e + 1 + 2 + 1 + cfg.serbatoi + 2
+		if usati + (1 if s.tot else 0) > int(s.spazi):  # navi piu' piccole (Tablin): si rinuncia a qualcosa
+			cfg.laser = 1
+			cfg.radar = 1
+			cfg.moduli = []
+			cfg.serbatoi = 2
+			usati = cfg.e + 1 + 1 + 1 + cfg.serbatoi
 		cfg.scudi = maxi(0, int(s.spazi) - usati - (1 if s.tot else 0))
-		if s.tot: cfg.tot = 1
+		if s.tot and usati < int(s.spazi): cfg.tot = 1
 		var e := p.allestisci(g, cfg)
 		if e != "":
 			errori += 1
@@ -173,7 +181,7 @@ func _sul_pianeta(p: Partita, g: int) -> void:
 	for i in q.nave.e.size():
 		if q.nave.e[i] >= 3 and not v.a_terra.has(i): completi.append(i)
 	var prove: Array = []
-	for m in ["raccolta", "cattura", "alleanza", "intimidazione", "commercio", "ricerca", "rotsa"]:
+	for m in ["raccolta", "cattura", "alleanza", "intimidazione", "commercio", "ricerca", "rotsa", "ricerca_el"]:
 		prove.append({"tipo": "missione", "missione": m, "equipaggi": completi, "con": "equipaggi"})
 	prove.append({"tipo": "missione", "missione": "intimidazione", "con": "nave"})
 	prove.append({"tipo": "fuoco", "con": "nave", "k": 0})

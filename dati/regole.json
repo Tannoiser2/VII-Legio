@@ -2646,7 +2646,1842 @@
    "fc_speciale": "normo",
    "mercante_come": "pacifica",
    "testo": "Originari del pianeta Aleantz da cui si trasferirono grazie ad un gigantesco SPOROESODO, i Normo raggiunsero fin dalla notte dei tempi un livello di civiltà tale da permettere loro l'eliminazione degli aspetti meccanici della vita. Lo sviluppo del pensiero, anche oggi, permette loro di affrontare ogni tipo di rischio o problema \"creando\" mentalmente la soluzione adeguata. Da ciò deriva il vantaggio di operare presso di loro ricerche scientifiche di bio-botanica, nella speranza di capire il segreto della creazione mentale. Proprio in funzione di queste caratteristiche, invece, non è possibile alcuno scambio commerciale, dato che tutto ciò che un Normo vuole può essere direttamente prodotto. Afflitti da popoli di ogni pianeta che si rivolgono loro per le produzioni più varie di beni, preferiscono vivere, solitari eremiti, nell'ambito delle cupe foreste del loro pianeta."
+  },
+  "duel": {
+   "id": "duel",
+   "nome": "Tablin Duel",
+   "regno": "A",
+   "classe": "tablin",
+   "rif": "T/01",
+   "fc": 8,
+   "missioni": [
+    "diplomazia",
+    "duello",
+    "informazioni"
+   ],
+   "amb_pref": [],
+   "bonus": 0,
+   "amb_no": [],
+   "presenze": [
+    1,
+    1,
+    1,
+    3,
+    3,
+    6
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "dipl": 4,
+   "duello": 10,
+   "solo_caa": true,
+   "incorruttibili": true,
+   "guida": 2,
+   "testo": "Noti anche come i \"DUELLANTI DELLO SPAZ il nome della razza fu attribuito in rapporto alla mania di battersi in duello per le più futili ragioni. Le armi da duello sono il più alto punto di espressi tecnologico di questo popolo, che è riuscito, con fantasia invidiabile, a canonizzarne ben 697 tipi div successi di questo \"sport\" nazionale sono identif dalle gemme incastonate nella cintura che ogni D si porta addosso in ogni occasione. loro c‘ naturalmente scelti tra i migliori atleti della ra restano paralizzati nei palazzi dal peso della cin Famosi per una incorruttibilità assoluta, poss concedere molti punti all'U.C. che osasse sfic vincendoli, a duello. Ciò però può avvenire solo nei palazzi, dato che ness del popolo accetterebbe mai un normale scontro esseri ritenuti inferiori. Lo scontro, concesso ma richiesto dai signori locali, avverrebbe allora cc miglior guerriero della guardia. i \"is a i malta i"
+  },
+  "nummos": {
+   "id": "nummos",
+   "nome": "Tablin Nummos",
+   "regno": "A",
+   "classe": "tablin",
+   "rif": "T/02",
+   "fc": 0,
+   "missioni": [
+    "corruzione",
+    "diplomazia",
+    "informazioni"
+   ],
+   "amb_pref": [],
+   "bonus": 0,
+   "amb_no": [],
+   "presenze": [
+    1,
+    1,
+    1,
+    3,
+    3,
+    6
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "dipl": 3,
+   "solo_caa": true,
+   "no_autoproclamazione": true,
+   "guida": 2,
+   "testo": "a tipica Monomania, caratteristica TABLIN, si sviluppa rresso i NUMMOS in un amore esagerato per le jerarchie sociali. utta la vita di questi Alieni, rigidamente controllata strutturata per caste, è una continua ricerca della romozione. Ogni livello sociale è caratterizzato a simboli, la cui definizione particolareggiata è ontenuta nei 97 libri del NUMMOCODEX, specie di nciclopedia del grado e delle sue prerogative. jrazie a queste caratteristiche, molto adatte risultano » missioni di corruzione, urtroppo però questa corsa alla promozione fa sì che essuna autoproclamazione possa essere tentata. Essa orrisponderebbe infatti alla creazione di una figura ociale non prevista, e in quanto tale non accettata dalla opolazione. Fisicamente i NUMMOS si differenziano agli altri TABLIN per una cresta che, partendo dal entro del cranio, corre lungo tutto il corpo per finire termine della coda."
+  },
+  "fagan": {
+   "id": "fagan",
+   "nome": "Tablin Fagan",
+   "regno": "A",
+   "classe": "tablin",
+   "rif": "T/03",
+   "fc": 12,
+   "missioni": [
+    "corruzione",
+    "diplomazia",
+    "informazioni"
+   ],
+   "amb_pref": [],
+   "bonus": 0,
+   "amb_no": [],
+   "presenze": [
+    2,
+    2,
+    2,
+    2,
+    4,
+    4
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "dipl": -1,
+   "solo_caa": true,
+   "toroks": true,
+   "guida": 2,
+   "testo": "La Hof LULU 91 vitae pel! TUTT TUTItO Su pioli freddi. Per uno strano caso lo sviluppo tecnologi dei FAGAN è risultato più veloce di quello degli a TABLIN, probabilmente a causa della loro monomar per l'elettronica. Ciò ha loro permesso la produzione ottime tute termiche, in tema civile, e di armi soniche, campo bellico. Particolarmente pericolosi se ostili, i FAGAN sono c diplomatici imprevedibili, per cui, arrivando ai loro palaz si possono ottenere differenti risultati sia corrompendoi i capi che proponendo alleanze ufficiali. Molto amanti del gioco, nelle loro taverne si può propoi una partita di TOROKS, gioco di carte elettronic particolarmente famoso presso di loro, In questo caso perdono facilmente il controllo sé, rilasciando interessanti informazioni ma anc strappandone a forza, a seconda dei risultati della part in corso. Sarà quindi buona politica in questi casi far fir di perdere, onde evitare la loro terribile ira di sconfitti,"
+  },
+  "folii": {
+   "id": "folii",
+   "nome": "Folii",
+   "regno": "A",
+   "classe": "subtablin",
+   "rif": "ST/01",
+   "fc": 8,
+   "missioni": [
+    "eliminazione",
+    "duello",
+    "intimidazione"
+   ],
+   "amb_pref": [
+    "palude"
+   ],
+   "bonus": 2,
+   "amb_no": [
+    "acqua"
+   ],
+   "presenze": [
+    2,
+    2,
+    2,
+    6,
+    6,
+    6
+   ],
+   "arrivi": [
+    2,
+    2,
+    2,
+    3,
+    3,
+    3
+   ],
+   "val_elim": 6,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "duello": 4,
+   "no_nave": true,
+   "guida": 2,
+   "testo": "Geneticamente preparati per il controllo di pia densi di foreste e paludi, sono strutturati in modc utilizzare i vegetali come fonte primaria di mat prime. Dato il loro basso livello tecnologico, non è diffi ottenerne la venerazione, purché il loro numero divenga troppo alto. In questo caso, grazie alla notevole forza fisica, possono costituire un s rischio per i Legionari sbarcati, Non attaccano me navi che rappresentano il simbolo della suprem, tecnologica, e per le quali d'altronde non dispong. di armi adeguate. Usano come corazze foglie di alberi metallici, m ricercate dai centri siderurgici repubblicani, uma è cgeepaa 0°"
+  },
+  "alas": {
+   "id": "alas",
+   "nome": "Alas",
+   "regno": "A",
+   "classe": "subtablin",
+   "rif": "ST/02",
+   "fc": 5,
+   "missioni": [
+    "eliminazione",
+    "alleanza",
+    "ricerca"
+   ],
+   "amb_pref": [
+    "deserto"
+   ],
+   "bonus": 2,
+   "amb_no": [
+    "ghiaccio"
+   ],
+   "presenze": [
+    2,
+    2,
+    2,
+    2,
+    4,
+    5
+   ],
+   "arrivi": [
+    2,
+    3,
+    3,
+    6,
+    6,
+    10
+   ],
+   "val_elim": 3,
+   "val_catt": 0,
+   "tec": 6,
+   "f_all": 4,
+   "val_all": 3,
+   "attacca_sempre": true,
+   "guida": 2,
+   "testo": "Per poter sfruttare l'alta densità atmosferica presente sui pianeti in cui vivono, gli ALAS furono dotati di ali membranose, in modo da potersi muovere per via aerea. Non particolarmente pericolosi per forza fisica o per recnologia bellica, la loro unica arma sta nell'attacco di sorpresa, che riesce sempre dal momento che possono aggredire direttamente dal cielo, Agiscono anche contro le navi, che danneggiano grazie alla loro minor corazzatura nella parte superiore dello scafo (nessun progettista repubblicano ha previsto scontri di superficie con popoli volanti). Alla fine delle ali sono dotati di corti organi prensili con cui si attaccano alle rocce tra cui vivono, Da essi si nossono ricavare molti elementi per capire le tecniche oiogenetiche dei TABLIN."
+  },
+  "mag": {
+   "id": "mag",
+   "nome": "Mag",
+   "regno": "A",
+   "classe": "subtablin",
+   "rif": "ST/03",
+   "fc": 5,
+   "missioni": [
+    "eliminazione",
+    "cattura",
+    "ricerca",
+    "alleanza"
+   ],
+   "amb_pref": [
+    "piramide"
+   ],
+   "bonus": 1,
+   "amb_no": [
+    "foresta"
+   ],
+   "presenze": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    3
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    4
+   ],
+   "val_elim": 4,
+   "val_catt": 6,
+   "tec": 4,
+   "f_all": 4,
+   "val_all": 3,
+   "dif_legio_1": true,
+   "guida": 2,
+   "testo": "Frutto di una strutturazione particolarmente accu sono la razza che per cultura più si avvicina a qu dei propri dominatori. Esperti nell'arte di scate l'energia contenuta in un tipo di pietra non rara sui pianeti, i MAG possono rivelarsi terribili se distui durante le loro fasi di ostilità psicologica. In questo caso rendono inutili le armi difer legionarie, indipendentemente dal loro tipo e quar che divengono F.C. 1. Molto fruttuose risultano pri questi popoli sia ricerche tecnologiche sia proposi alleanza, dato che i MAG non hanno mai perdona TABLIN il fatto di essere stati trasportati sui piane cui vivono senza nessuna garanzia di ritorno alle originali."
+  },
+  "lucrii": {
+   "id": "lucrii",
+   "nome": "Lucrii",
+   "regno": "M",
+   "classe": "foederati",
+   "rif": "A/01",
+   "fc": 5,
+   "missioni": [
+    "eliminazione",
+    "cattura",
+    "intimidazione"
+   ],
+   "amb_pref": [
+    "ghiaccio"
+   ],
+   "bonus": 1,
+   "amb_no": [
+    "acqua"
+   ],
+   "presenze": [
+    2,
+    2,
+    2,
+    3,
+    3,
+    4
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    1,
+    1,
+    2
+   ],
+   "val_elim": 4,
+   "val_catt": 6,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "fc_dif": 3,
+   "guida": 2,
+   "testo": "Utilizzati per la lavorazione del TARGON e la estrazione dalle miniere. Questo materiale, altamente radioattivo, vie utilizzato dai TABLIN per l'illuminazione delle c sotterranee, in cui vivono, LUCRII non subiscono effetti di queste radiazioni grazie alle scaglie di piom che ne ricoprono la maggior parte della pelle silic Diffidenti e violenti, dopo l'esperienza negativa av con i tabliniani, se risultano ostili si possono rivell estremamente pericolosi sia per unità legionarie a te che contro le navi, cui danneggiano le compone usando le mazze radioattive che i TABLIN han insegnato loro ad usare, Proprio queste mazze sono comunque obiettivo missione, essendo ricercate da tutti i collezion d'armi saturniani. 11290 IEGCIAI"
+  },
+  "ecques": {
+   "id": "ecques",
+   "nome": "Ecques",
+   "regno": "A",
+   "classe": "foederati",
+   "rif": "A/02",
+   "fc": 2,
+   "missioni": [
+    "alleanza",
+    "cattura"
+   ],
+   "amb_pref": [
+    "palude"
+   ],
+   "bonus": 1,
+   "amb_no": [
+    "acqua"
+   ],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    3,
+    5
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    2
+   ],
+   "val_elim": 0,
+   "val_catt": 2,
+   "tec": 6,
+   "f_all": 3,
+   "val_all": 6,
+   "no_nave": true,
+   "alleanza_pers_max": 3,
+   "guida": 2,
+   "testo": "Jtilizzabili come mezzi gi trasporto hanno un ottima esistenza alla fatica e non necessitano di alimentazione e non in dosi quasi trascurabili. comandi vengono oro impartiti per via telepatica, ma accettati solo in aso di rapporti amichevoli. Jon sono quindi possibili missioni violente con questi nimali, che non rendono assolutamente nulla ai egionari che intervengono in modo ostile sui loro ianeti. 1 caso di incontro con ECQUES ostili, in compenso, i anni che questi possono procurare a obiettivi a terra ono di solito limitati, ed addirittura nessun rischio orrono le navi, che non vengono mai attaccate, lolto originali sono le selle che essi adottano per asportare i loro amici, dotate di molle vegetali per ttutire i sussulti della corsa."
+  },
+  "morions": {
+   "id": "morions",
+   "nome": "Morions",
+   "regno": "A",
+   "classe": "foederati",
+   "rif": "A/03",
+   "fc": 1,
+   "missioni": [
+    "eliminazione",
+    "alleanza",
+    "ricerca"
+   ],
+   "amb_pref": [
+    "foresta"
+   ],
+   "bonus": 1,
+   "amb_no": [],
+   "presenze": [
+    2,
+    2,
+    2,
+    4,
+    4,
+    4
+   ],
+   "arrivi": [
+    0,
+    3,
+    3,
+    3,
+    3,
+    6
+   ],
+   "val_elim": 2,
+   "val_catt": 0,
+   "tec": 2,
+   "f_all": 4,
+   "val_all": 2,
+   "guida": 2,
+   "testo": "forma di granito, molto sensibile all'azione della lu Il loro strumento tipico è un'arcaica forma di rag laser, prodotto da una serie di lenti che convoglia la forte luce del sole di questi pianeti su un uni microscopico punto, Alleandosi con i MORIONS può chiedere una partecipazione agli utili prodotti « loro lavoro, che cedono facilmente se si sentono sic dell'alleanza accettata. Svolgendo attività violente si possono inve recuperare gli strumenti di lavoro, abbastanza effic: anche sotto soli diversi, purché ad alto tenore di lu rossa. 1122 LEGIO!"
+  },
+  "storrii": {
+   "id": "storrii",
+   "nome": "Storrii",
+   "regno": "M",
+   "classe": "foederati",
+   "rif": "A/04",
+   "fc": 15,
+   "missioni": [
+    "eliminazione",
+    "cattura"
+   ],
+   "amb_pref": [
+    "foresta"
+   ],
+   "bonus": 5,
+   "amb_no": [
+    "ghiaccio"
+   ],
+   "presenze": [
+    1,
+    1,
+    1,
+    2,
+    2,
+    3
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    1,
+    1,
+    2
+   ],
+   "val_elim": 9,
+   "val_catt": 15,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "speciale": "storrii",
+   "guida": 2,
+   "testo": "e e 7 A  Questi mostruosi giganti minerali furono per molto tempo l'obiettivo preferito delle battute di caccia tabliniane. Rischiandosi così di estinguerne la specie, una speciale legge reale ne proibì lo svolgimento in periodi di figliazione. Il che comunque non impedì sortite illegali da parte dei signori tabliniani locali. In risposta a questi attacchi, gli STORRI! svilupparono una speciale tecnica di difesa, che costò, nel tempo, numerose perdite ai cacciatori meno esperti. Data la loro aggressività e la loro mole, gli STORRII risultano un incontro molto pericoloso anche per U.C, Legionari, che di solito preferiscono evitarli. Una loro cattura, tuttavia, può essere molto fruttuosa soprattutto se l'esemplare viene portato su pianeti ANTASIANI, i cui abitanti ne ammirano particolarmente la maestosa potenza,"
+  },
+  "celtes": {
+   "id": "celtes",
+   "nome": "Celtes",
+   "regno": "A",
+   "classe": "foederati",
+   "rif": "A/05",
+   "fc": 4,
+   "missioni": [
+    "duello",
+    "intimidazione",
+    "ricerca"
+   ],
+   "amb_pref": [
+    "deserto"
+   ],
+   "bonus": 1,
+   "amb_no": [
+    "ghiaccio"
+   ],
+   "presenze": [
+    1,
+    1,
+    3,
+    3,
+    10,
+    10
+   ],
+   "arrivi": [
+    0,
+    0,
+    1,
+    1,
+    5,
+    5
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 6,
+   "f_all": 0,
+   "val_all": 0,
+   "duello": 5,
+   "guida": 2,
+   "testo": "Guerriere dalla civiltà simile a quella delle antic amazzoni solari. La loro principale attività consi nel partecipare ai tornei, che vengono organizzati grande numero dai vari gruppi feudali in cui è suddiv la loro società. maschi CELTES vivono in appositi recinti, passand tempo in coltivazioni di \"moss\", piante ad alto val nutritivo. Le femmine, dall'aspetto particolarmei piacevole, non è difficile che riescano ad irret U.C. maschi che atterrano sui loro pianeti. Abilissii nell'uso di tutte le armi bianche, soprattutto le spa ad energia, si possono organizzare con le CELT spettacolari duelli, molto fruttuosi in caso di vittoria Anche l'intimidazione può essere svolta con que: popolo, ma mai tentativi di alleanza, Esse sono inf terrorizzate dall'idea della vendetta TABLIN, c ritengono inevitabile in questi casi. 1194 IFEG-IiAI"
+  },
+  "amon": {
+   "id": "amon",
+   "nome": "Krets Amon",
+   "regno": "V",
+   "classe": "krets",
+   "rif": "A/06",
+   "fc": 7,
+   "missioni": [
+    "alleanza",
+    "duello",
+    "intimidazione"
+   ],
+   "amb_pref": [
+    "acqua"
+   ],
+   "bonus": 2,
+   "amb_no": [
+    "deserto"
+   ],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    2,
+    4
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    2,
+    2,
+    4
+   ],
+   "val_elim": 1,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 3,
+   "val_all": 2,
+   "duello": -1,
+   "guida": 2,
+   "testo": "artiti nella notte dei tempi da lontani basi alattiche, questi ex mercanti dello spazio si sono oi assuefatti ai mondi in cui avevano posto le loro asi commerciali, divenendovi residenti permanenti. manti soprattutto delle zone più umide, arrivarono dominare le popolazioni autoctone catturandone le nte navi. Ancora oggi mantengono la loro fierezza d aggressività, pur non avendo sviluppato particolari ognizioni tecnologiche (salvo le famose spade a segmenti magnetici con cui si battono spesso in yrnei e duelli). Quanto alle missioni che si possono volgere presso questi AMON, oltre ai già citati duelli, prattutto le alleanze possono risultare fruttuose, ato l'odio ancestrale contro i TABLIN, che cova nelle pro comunità."
+  },
+  "bork": {
+   "id": "bork",
+   "nome": "Krets Bork",
+   "regno": "V",
+   "classe": "krets",
+   "rif": "A/07",
+   "fc": 8,
+   "missioni": [
+    "alleanza",
+    "duello",
+    "intimidazione"
+   ],
+   "amb_pref": [
+    "palude",
+    "acqua"
+   ],
+   "bonus": 2,
+   "amb_no": [
+    "deserto"
+   ],
+   "presenze": [
+    2,
+    2,
+    2,
+    3,
+    3,
+    5
+   ],
+   "arrivi": [
+    0,
+    1,
+    1,
+    2,
+    3,
+    4
+   ],
+   "val_elim": 1,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "attacca_sempre": true,
+   "sempre_ostili": true,
+   "guida": 2,
+   "testo": "Avendo mantenuto, dell'antica civiltà tecnologica, aspetti bellici più inquietanti, risultano tra gli Ali più pericolosi da affrontare. Le loro armi, soprattu quelle a neutroni, non producono grossi danni . navi, ma possono sterminare Equipaggi o bio-dre con una facilità impressionante. Le loro imboscate sono temute in tutta la galas soprattutto se effettuate in zone umide (acqua, palu In dette zone, oltre alla pericolosità intrinseca di loro armi, i loro attacchi colgono sempre di sorpr i Legionari sbarcati, che possono solo reagire in secondo tempo, Definiti ostili in assoluto, anche sembrano pacifici, costituiscono in pratica solo rischio per chi li incontra, La loro eliminazione rer solo 1 punto, non avendo nulla di interessante offrire alla scienza legionaria, 119454 ICPeIiAni"
+  },
+  "koron": {
+   "id": "koron",
+   "nome": "Krets Koron",
+   "regno": "V",
+   "classe": "krets",
+   "rif": "A/08",
+   "fc": 9,
+   "missioni": [
+    "alleanza",
+    "eliminazione",
+    "cattura",
+    "intimidazione"
+   ],
+   "amb_pref": [],
+   "bonus": 0,
+   "amb_no": [],
+   "presenze": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    3
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    2
+   ],
+   "val_elim": 3,
+   "val_catt": 5,
+   "tec": 0,
+   "f_all": 2,
+   "val_all": 3,
+   "danni_annullati_pari": true,
+   "guida": 2,
+   "testo": "redi degli antichi capi KRETS, mantengono di juesti le lunghe antenne con cui instillavano il terrore rsichico nei loro sottoposti. Quest'arma mentale può igire in senso concreto oppure solo come visione, Le verdite e i danni subiti presso di essi, in questo caso, ‘erranno quindi cancellate al momento del decollo e l'U.C. otterrà un esito pari, Altrimenti i KORON ivranno colpito regolarmente. Le missioni possibili su Lei enel) sono le più varie, salvo solo la ricerca en petra e viene resa impossibile proprio dalle mentali dei loro scienziati,"
+  },
+  "reus": {
+   "id": "reus",
+   "nome": "Dalmon Reus",
+   "regno": "A",
+   "classe": "dalmon",
+   "rif": "A/09",
+   "fc": 2,
+   "missioni": [
+    "alleanza",
+    "duello",
+    "intimidazione"
+   ],
+   "amb_pref": [
+    "deserto"
+   ],
+   "bonus": 3,
+   "amb_no": [
+    "palude"
+   ],
+   "presenze": [
+    1,
+    1,
+    3,
+    3,
+    5,
+    5
+   ],
+   "arrivi": [
+    0,
+    0,
+    1,
+    1,
+    3,
+    3
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 4,
+   "val_all": 3,
+   "duello": 2,
+   "guida": 2,
+   "testo": "Potentemente strutturati nel fisico, i REUS sot discendenti di antichi criminali relegati in pia prigione. Con la decadenza della civiltà TAB dell'antica origine si è persa traccia, mentr svilupparono organizzazioni sociali di tipo trik Vivono soprattutto nei deserti dove cacciano retti che servono loro come cibo e come elemento È per la costruzione di stupendi e resistenti mar protettivi. È abbastanza facile ottenerne l'alleanza « l'ancestrale odio verso i TABLIN, loro antichi (ma dimenticati) persecutori. Data la loro avvenenza U.C. di sesso femminile possono esserne attri tanto da non riuscire più a decollare per molti 1 (esiti dispari), ll siaa Lee tieo i"
+  },
+  "kontrol": {
+   "id": "kontrol",
+   "nome": "Dalmon Kontrol",
+   "regno": "M",
+   "classe": "dalmon",
+   "rif": "A/10",
+   "fc": 20,
+   "missioni": [
+    "cattura",
+    "eliminazione"
+   ],
+   "amb_pref": [],
+   "bonus": 0,
+   "amb_no": [],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    2,
+    2
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    1
+   ],
+   "val_elim": 10,
+   "val_catt": 4,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "fc_dif": 5,
+   "fc_att_e": 5,
+   "solo_nave": true,
+   "guida": 2,
+   "testo": "‘ustodi automatici bio-elettronici di DALMON REUS, he, dove i KONTROL sopravvivono, non si sono viluppati a livello sociale. Programmati esclusivamente er impedire il traffico di navi sui pianeti da essi ustoditi, non sono interessati, in caso di sbarchi, da sseri che atterrano. Contro le navi invece possono rare missili di tremenda potenza, grazie ad un inciarazzi agganciabile al loro braccio destro. 1 difesa non sono invece particolarmente potenti e endono discreti punteggi se eliminati."
+  },
+  "afor": {
+   "id": "afor",
+   "nome": "Punii Afor",
+   "regno": "V",
+   "classe": "punii",
+   "rif": "A/11",
+   "fc": 3,
+   "missioni": [
+    "eliminazione"
+   ],
+   "amb_pref": [
+    "foresta"
+   ],
+   "bonus": 2,
+   "amb_no": [
+    "deserto"
+   ],
+   "presenze": [
+    2,
+    2,
+    2,
+    3,
+    3,
+    4
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    1
+   ],
+   "val_elim": 3,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "mercante_come": "pacifica",
+   "guida": 2,
+   "testo": "La struttura di questi mostri Alieni, residenti in pia a bassa temperatura, è a forma di tubero. Ai lati corpo centrale due membrane trasparenti impediso l'evaporazione dei liquidi interni, protegge contemporaneamente gli organi vitali da polver temperatura. Sulla sommità del fusto, a forma di uovo, si trov quattro piccole antenne che, vibrando, trasmetti nell'atmosfera le comunicazioni necessarie alla sociale. Proprio questo sistema di comunicazic molto simile a quello usato dai TABLIN, ne impedì c insediamento dato che ogni colloquio era interr dagli inserimenti AFOR. Naturalmente con qu Alieni ogni informazione \"mercantile\" significa pac lsan iceiai"
+  },
+  "mesos": {
+   "id": "mesos",
+   "nome": "Punii Mesos",
+   "regno": "V",
+   "classe": "punii",
+   "rif": "A/12",
+   "fc": 2,
+   "missioni": [
+    "cattura",
+    "alleanza",
+    "intimidazione"
+   ],
+   "amb_pref": [
+    "foresta"
+   ],
+   "bonus": 3,
+   "amb_no": [
+    "deserto"
+   ],
+   "presenze": [
+    3,
+    3,
+    3,
+    5,
+    5,
+    8
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    2,
+    10,
+    10
+   ],
+   "val_elim": 0,
+   "val_catt": 2,
+   "tec": 0,
+   "f_all": 3,
+   "val_all": 3,
+   "no_nave": true,
+   "guida": 2,
+   "testo": "»ffini agli AFOR sia sotto il profilo biologico che sotto quello della locomozione (entrambi si spostano grazie : radici mobili) questi piccoli esseri vivono nelle foreste lei loro pianeti, cacciando e pescando con i loro obusti archi. Dueste armi, pur rudimentali, sono molto efficaci ‘ontro elementi sbarcati, mentre nulle risultano e usate contro le navi. Le loro città mimetizzate ono difficilissime da identificare dall'alto. Il loro stteggiamento quindi, quale che risultasse primo, va icontrollato al momento dell'incontro,"
+  },
+  "edites": {
+   "id": "edites",
+   "nome": "Fenic Edites",
+   "regno": "A",
+   "classe": "fenic",
+   "rif": "A/13",
+   "fc": 6,
+   "missioni": [
+    "alleanza",
+    "commercio"
+   ],
+   "amb_pref": [
+    "palude"
+   ],
+   "bonus": 2,
+   "amb_no": [
+    "deserto"
+   ],
+   "presenze": [
+    1,
+    1,
+    3,
+    3,
+    5,
+    5
+   ],
+   "arrivi": [
+    0,
+    0,
+    1,
+    1,
+    1,
+    2
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 2,
+   "val_all": 6,
+   "commercio_doppio": true,
+   "guida": 2,
+   "testo": "prensili e l'altro gli organi mobili. Gli EDITES vivor una vita di solito pacifica. Coperti dai caratteristi mantelli forati che permettono l'uso di tutti gli a contemporaneamente, gli EDITES si distinguono t loro grazie alla MONRIA specie di piccola lancia ct diventa sempre più elaborata in rapporto al grac sociale ricoperto. Dediti più per piacere che per lucro agli scam commerciali, in caso di esiti mercantili positivi que: vengono raddoppiati. 121249 IEGIOI!"
+  },
+  "nores": {
+   "id": "nores",
+   "nome": "Fenic Nores",
+   "regno": "A",
+   "classe": "fenic",
+   "rif": "A/14",
+   "fc": 5,
+   "missioni": [
+    "ricerca",
+    "alleanza",
+    "eliminazione"
+   ],
+   "amb_pref": [
+    "piramide"
+   ],
+   "bonus": 8,
+   "amb_no": [
+    "deserto"
+   ],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    2,
+    2
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    2
+   ],
+   "val_elim": 5,
+   "val_catt": 0,
+   "tec": 5,
+   "f_all": 2,
+   "val_all": 5,
+   "casuali": true,
+   "guida": 2,
+   "testo": "LE MPEVEZARE. 2 SP  eu_ ettiloidi di livello culturale non ancora classificato. L lella loro civiltà, molto antica, si conosce pochissimo, into che il loro incontro costituisce sempre una P orpresa. nprevedibili al massimo grado, ogni loro caratteristica ì definita da esiti casuali (10). 1 nico elemento certo è la loro fama di alchimisti. A rossono infatti ottenere filtri medici di ogni tipo, oltre © è conoscere misteriosi processi di trasformazione di 4 netalli, il che permette a volte di ottenere punteggi varticolarmente alti. ; \\ \\ \\ \\ F È"
+  },
+  "sures": {
+   "id": "sures",
+   "nome": "Fenic Sures",
+   "regno": "A",
+   "classe": "fenic",
+   "rif": "A/15",
+   "fc": 8,
+   "missioni": [
+    "alleanza",
+    "intimidazione",
+    "cattura",
+    "eliminazione"
+   ],
+   "amb_pref": [
+    "ghiaccio"
+   ],
+   "bonus": 2,
+   "amb_no": [
+    "palude"
+   ],
+   "presenze": [
+    1,
+    1,
+    2,
+    2,
+    4,
+    4
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    2,
+    2,
+    4
+   ],
+   "val_elim": 3,
+   "val_catt": 8,
+   "tec": 0,
+   "f_all": 1,
+   "val_all": 6,
+   "guida": 2,
+   "testo": "—————.rr-.or-ece-rcrz<z_--ochSO '’_ Vagamente simili a piccoli orsi dalla lunga cc i SURES solo da poco sono entrati nel novero d civiltà galattiche. La loro derivazione dalla stirpe FE li identifica come incontri non particolarmente diff In caso tuttavia il loro atteggiamento risultasse os non pochi danni potrebbero derivare ai Legionari, per quanto riguarda elementi sbarcati che per que concerne le navi atterrate. Abbastanza ricercati dai cacciatori di oggetti insol piastroni pettorali di cui sono dotati i SURES poss giustificare anche missioni di eliminazione."
+  },
+  "nonons": {
+   "id": "nonons",
+   "nome": "Nonons",
+   "regno": "EL",
+   "classe": "bellici",
+   "rif": "E/01",
+   "fc": 5,
+   "missioni": [
+    "eliminazione",
+    "cattura"
+   ],
+   "amb_pref": [],
+   "bonus": 0,
+   "amb_no": [],
+   "presenze": [
+    1,
+    1,
+    3,
+    3,
+    5,
+    5
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    2,
+    4
+   ],
+   "val_elim": 2,
+   "val_catt": 6,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "speciale": "nonons",
+   "guida": 2,
+   "testo": "lablinoigi militari dotati di 4 arti Superiori , GI CUI € armati di armi a raggio (natura non ancora identifica Gli altri due sono specie di fruste usate sia come. prensili che come armi per le distanze ravvicinate. In quest'ultimo caso esse sono percorse da corre elettrica, particolarmente dannosa nei confronti. D.M.V. sbarcati. Ex truppe di assalto TABLIN, sono ora sostituiti questo compito da unità di livello superiore. 1124 IFCIAI"
+  },
+  "balts": {
+   "id": "balts",
+   "nome": "Balts",
+   "regno": "EL",
+   "classe": "bellici",
+   "rif": "E/02",
+   "fc": 5,
+   "missioni": [
+    "eliminazione",
+    "cattura"
+   ],
+   "amb_pref": [],
+   "bonus": 0,
+   "amb_no": [],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    2
+   ],
+   "val_elim": 2,
+   "val_catt": 5,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "no_nave": true,
+   "guida": 2,
+   "testo": "imili a piramidi semoventi, questi MINI 1ACROCOMPUTER da difesa sono dotati di sfere di remoria, molto ricercate per la comprensione della :cnologia tabliniana. loro arti prensili, due piccole uste estraibili, sono meno pericolose di quelle ONONS, anche perché mai abbinate ad armi a iggio. er questo i BALTS non costituiscono alcun pericolo er le navi atterrate. In compenso, se attivati, la loro istruzione può causare tre danni al D.M.V. che vi passa icino a causa dell'elevata possibilità che le memorie, olpite, saltino in aria (esito casuale 1 (6))."
+  },
+  "insulae": {
+   "id": "insulae",
+   "nome": "Insulae",
+   "regno": "EL",
+   "classe": "bellici",
+   "rif": "E/03",
+   "fc": 20,
+   "missioni": [
+    "eliminazione"
+   ],
+   "amb_pref": [],
+   "bonus": 0,
+   "amb_no": [],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    1
+   ],
+   "val_elim": 15,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "fc_dif": 20,
+   "fc_att_e": 10,
+   "danni_x": 6,
+   "guida": 2,
+   "testo": "Strutture elettroniche militari complete. SI muovo! grazie ad un sistema combinato di rullo e zam meccaniche, che garantiscono la stabilità su N i terreni. Adatte a tutti i compiti, sono le basi s ; saltuariamente vivevano e si spostavano i TABLUN fase di conquista. Sono il massimo del potenziale elettronico da dife tabliniano e pertanto sarebbe consigliabile evite accuratamente, anche se il loro valore, dal punto vista strategico, è molto alto."
+  },
+  "a1": {
+   "id": "a1",
+   "nome": "Centro studi A1",
+   "regno": "EL",
+   "classe": "scientifici",
+   "rif": "E/04",
+   "fc": 0,
+   "missioni": [
+    "ricerca_el"
+   ],
+   "amb_pref": [],
+   "bonus": 0,
+   "amb_no": [],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "capacita": 1,
+   "inerme": true,
+   "guida": 2,
+   "testo": "Stazioni di ricerca scientifica del Centro Studi Elettronici Tablin. Il loro ritrovamento permette di scoprire molti segreti tabliniani, ma, data la loro natura di ricerca, puo' succedere che siano loro a carpire i nostri. Capacita' del centro: 1."
+  },
+  "b2": {
+   "id": "b2",
+   "nome": "Centro studi B2",
+   "regno": "EL",
+   "classe": "scientifici",
+   "rif": "E/05",
+   "fc": 0,
+   "missioni": [
+    "ricerca_el"
+   ],
+   "amb_pref": [],
+   "bonus": 0,
+   "amb_no": [],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "capacita": 2,
+   "inerme": true,
+   "guida": 2,
+   "testo": "Stazioni di ricerca scientifica del Centro Studi Elettronici Tablin. Il loro ritrovamento permette di scoprire molti segreti tabliniani, ma, data la loro natura di ricerca, puo' succedere che siano loro a carpire i nostri. Capacita' del centro: 2."
+  },
+  "c3": {
+   "id": "c3",
+   "nome": "Centro studi C3",
+   "regno": "EL",
+   "classe": "scientifici",
+   "rif": "E/06",
+   "fc": 0,
+   "missioni": [
+    "ricerca_el"
+   ],
+   "amb_pref": [],
+   "bonus": 0,
+   "amb_no": [],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "capacita": 3,
+   "inerme": true,
+   "guida": 2,
+   "testo": "Stazioni di ricerca scientifica del Centro Studi Elettronici Tablin. Il loro ritrovamento permette di scoprire molti segreti tabliniani, ma, data la loro natura di ricerca, puo' succedere che siano loro a carpire i nostri. Capacita' del centro: 3."
   }
+ },
+ "info2": {
+  "pianeti": {
+   "A": {
+    "nome": "Enif",
+    "radio": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "alfa",
+     "beta"
+    ],
+    "vita": [
+     "SV",
+     "SV",
+     "EL",
+     "BIO",
+     "BIO",
+     "BIO",
+     "BIO",
+     "BIO",
+     "DNS",
+     "DNS"
+    ]
+   },
+   "B": {
+    "nome": "Marcab",
+    "radio": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "0",
+     "alfa"
+    ],
+    "vita": [
+     "BIO",
+     "BIO",
+     "BIO",
+     "BIO",
+     "BIO",
+     "SV",
+     "SV",
+     "EL",
+     "DNS",
+     "DNS"
+    ]
+   },
+   "C": {
+    "nome": "Sceat",
+    "radio": [
+     "0",
+     "0",
+     "alfa",
+     "alfa",
+     "beta",
+     "beta"
+    ],
+    "vita": [
+     "EL",
+     "EL",
+     "EL",
+     "EL",
+     "EL",
+     "SV",
+     "SV",
+     "SV",
+     "DNS",
+     "DNS"
+    ]
+   },
+   "D": {
+    "nome": "Mizar",
+    "radio": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "alfa",
+     "beta"
+    ],
+    "vita": [
+     "EL",
+     "EL",
+     "EL",
+     "BIO",
+     "BIO",
+     "BIO",
+     "BIO",
+     "BIO",
+     "DNS",
+     "DNS"
+    ]
+   },
+   "E": {
+    "nome": "Algol",
+    "radio": [
+     "alfa",
+     "alfa",
+     "alfa",
+     "beta",
+     "beta",
+     "beta"
+    ],
+    "vita": [
+     "SV",
+     "SV",
+     "BIO",
+     "BIO",
+     "BIO",
+     "BIO",
+     "BIO",
+     "DNS",
+     "DNS",
+     "DNS"
+    ]
+   },
+   "H": {
+    "nome": "Sirrah",
+    "radio": [
+     "0",
+     "0",
+     "alfa",
+     "alfa",
+     "alfa",
+     "alfa"
+    ],
+    "vita": [
+     "BIO",
+     "BIO",
+     "BIO",
+     "BIO",
+     "BIO",
+     "EL",
+     "SV",
+     "SV",
+     "DNS",
+     "DNS"
+    ]
+   }
+  },
+  "liv1": [
+   "A",
+   "A",
+   "B",
+   "B",
+   "C",
+   "D",
+   "E",
+   "H",
+   "H",
+   "DNS"
+  ],
+  "liv3": {
+   "EL": [
+    "bellici",
+    "bellici",
+    "bellici",
+    "scientifici",
+    "scientifici",
+    "DNS"
+   ],
+   "BIO": [
+    "DNS",
+    "alia",
+    "alia",
+    "alia",
+    "socii",
+    "socii"
+   ]
+  },
+  "liv4": {
+   "bellici": [
+    "DNS",
+    "DNS",
+    "DNS",
+    "attivati",
+    "attivati",
+    "attivati",
+    "attivati",
+    "disattivati",
+    "disattivati",
+    "DNS"
+   ],
+   "scientifici": [
+    "DNS",
+    "disattivati",
+    "disattivati",
+    "disattivati",
+    "attivati",
+    "attivati",
+    "attivati",
+    "attivati",
+    "attivati",
+    "DNS"
+   ],
+   "alia": [
+    "krets",
+    "dalmon",
+    "punii",
+    "punii",
+    "fenic",
+    "fenic",
+    "fenic",
+    "DEP1",
+    "DEP3",
+    "DNS"
+   ],
+   "socii": [
+    "DNS",
+    "DNS",
+    "foederati",
+    "foederati",
+    "foederati",
+    "foederati",
+    "subtablin",
+    "subtablin",
+    "subtablin",
+    "DNS"
+   ]
+  },
+  "liv5": {
+   "alia": [
+    "pacifica",
+    "pacifica",
+    "pacifica",
+    "mercantile",
+    "aggressiva",
+    "DNS"
+   ],
+   "socii": [
+    "aggressiva",
+    "aggressiva",
+    "aggressiva",
+    "pacifica",
+    "mercantile",
+    "DNS"
+   ]
+  },
+  "liv6": {
+   "bellici": [
+    "nonons",
+    "nonons",
+    "nonons",
+    "balts",
+    "balts",
+    "balts",
+    "insulae",
+    "insulae",
+    "insulae",
+    "insulae"
+   ],
+   "scientifici": [
+    "a1",
+    "a1",
+    "a1",
+    "b2",
+    "b2",
+    "b2",
+    "c3",
+    "c3",
+    "c3",
+    "c3"
+   ],
+   "krets": [
+    "koron",
+    "koron",
+    "koron",
+    "koron",
+    "bork",
+    "bork",
+    "bork",
+    "amon",
+    "amon",
+    "amon"
+   ],
+   "dalmon": [
+    "kontrol",
+    "kontrol",
+    "kontrol",
+    "kontrol",
+    "kontrol",
+    "kontrol",
+    "reus",
+    "reus",
+    "reus",
+    "reus"
+   ],
+   "punii": [
+    "afor",
+    "afor",
+    "afor",
+    "afor",
+    "mesos",
+    "mesos",
+    "mesos",
+    "mesos",
+    "mesos",
+    "mesos"
+   ],
+   "fenic": [
+    "edites",
+    "edites",
+    "edites",
+    "nores",
+    "nores",
+    "nores",
+    "nores",
+    "sures",
+    "sures",
+    "sures"
+   ],
+   "foederati": [
+    "ecques",
+    "ecques",
+    "celtes",
+    "celtes",
+    "lucrii",
+    "lucrii",
+    "storrii",
+    "storrii",
+    "morions",
+    "morions"
+   ],
+   "subtablin": [
+    "folii",
+    "folii",
+    "folii",
+    "alas",
+    "alas",
+    "alas",
+    "mag",
+    "mag",
+    "mag",
+    "mag"
+   ]
+  }
+ },
+ "tab_tablin": {
+  "taverne": [
+   [
+    -1,
+    -2,
+    -1,
+    -3,
+    -4
+   ],
+   [
+    -1,
+    -1,
+    -1,
+    -2,
+    -3
+   ],
+   [
+    -1,
+    0,
+    0,
+    -1,
+    -2
+   ],
+   [
+    1,
+    0,
+    0,
+    0,
+    -1
+   ],
+   [
+    1,
+    2,
+    2,
+    2,
+    3
+   ],
+   [
+    2,
+    3,
+    2,
+    4,
+    5
+   ]
+  ],
+  "autoproclamazione": [
+   [
+    -1,
+    -2,
+    -2,
+    -3,
+    -4
+   ],
+   [
+    -1,
+    -1,
+    -1,
+    -2,
+    -3
+   ],
+   [
+    0,
+    0,
+    -1,
+    -1,
+    -2
+   ],
+   [
+    0,
+    0,
+    1,
+    1,
+    2
+   ],
+   [
+    1,
+    1,
+    1,
+    2,
+    3
+   ],
+   [
+    1,
+    2,
+    2,
+    3,
+    4
+   ]
+  ],
+  "corruzione": [
+   [
+    [
+     -3,
+     -2
+    ],
+    [
+     -4,
+     2
+    ],
+    [
+     -4,
+     2
+    ],
+    [
+     -4,
+     3
+    ],
+    [
+     -4,
+     4
+    ],
+    [
+     -4,
+     -4
+    ]
+   ],
+   [
+    [
+     -3,
+     -1
+    ],
+    [
+     -3,
+     2
+    ],
+    [
+     -3,
+     2
+    ],
+    [
+     -3,
+     -2
+    ],
+    [
+     -4,
+     -2
+    ],
+    [
+     -4,
+     -3
+    ]
+   ],
+   [
+    [
+     -2,
+     -1
+    ],
+    [
+     -2,
+     -1
+    ],
+    [
+     -3,
+     -1
+    ],
+    [
+     -3,
+     -1
+    ],
+    [
+     -3,
+     -1
+    ],
+    [
+     -3,
+     -2
+    ]
+   ],
+   [
+    [
+     -1,
+     1
+    ],
+    [
+     -1,
+     1
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     -2,
+     -1
+    ],
+    [
+     -2,
+     -1
+    ],
+    [
+     -3,
+     -1
+    ]
+   ],
+   [
+    [
+     2,
+     1
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     4,
+     2
+    ]
+   ],
+   [
+    [
+     3,
+     1
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     5,
+     3
+    ],
+    [
+     6,
+     3
+    ]
+   ],
+   [
+    [
+     4,
+     2
+    ],
+    [
+     5,
+     3
+    ],
+    [
+     5,
+     3
+    ],
+    [
+     5,
+     3
+    ],
+    [
+     6,
+     3
+    ],
+    [
+     6,
+     4
+    ]
+   ],
+   [
+    [
+     5,
+     3
+    ],
+    [
+     5,
+     3
+    ],
+    [
+     5,
+     3
+    ],
+    [
+     6,
+     4
+    ],
+    [
+     6,
+     4
+    ],
+    [
+     6,
+     4
+    ]
+   ]
+  ],
+  "ric_el": [
+   [
+    -3,
+    -3,
+    -3
+   ],
+   [
+    -2,
+    -2,
+    -2
+   ],
+   [
+    -1,
+    -1,
+    -2
+   ],
+   [
+    1,
+    -1,
+    -1
+   ],
+   [
+    2,
+    1,
+    -1
+   ],
+   [
+    3,
+    1,
+    -1
+   ],
+   [
+    3,
+    3,
+    2
+   ],
+   [
+    4,
+    3,
+    3
+   ],
+   [
+    4,
+    5,
+    4
+   ],
+   [
+    5,
+    5,
+    5
+   ]
+  ]
  },
  "speciali": {
   "amoeba_kg": [
@@ -2782,6 +4617,14 @@
   "secor": {
    "punti": 4,
    "testo": "Di aspetto simile alle terrestri orchidee, questi meravigliosi fiori, oltre all'estetica, vantano anche un contenuto d'eccezione: le gemme SKOR, ritenute l'unico esempio di pietra vegetale presente nell'universo. Vivendo su pianeti in cui non può svilupparsi altra forma di vita, il ritrovamento di questi fiori da, senza rischio alcuno, un notevole punteggio al comandante che ne effettua la raccolta (4 punti). Caratteristica interessante delle piante Secor: vivono su mondi assolutamente desertici. È perciò inutile controllare la zona di atterraggio, in quanto l'esito sarebbe sempre lo stesso. Nei mondi invece su cui sono presenti Secor e Non Sapiens si considerano tutte le regole normali, e in caso di missione riuscita si aggiungono 4 punti a quelli ottenuti."
+  },
+  "dep1": {
+   "punti": 1,
+   "testo": "Deposito abbandonato: reperti di poco valore. 1 punto e fine della missione."
+  },
+  "dep3": {
+   "punti": 3,
+   "testo": "Deposito abbandonato: reperti preziosi. 3 punti e fine della missione."
   }
  }
 }

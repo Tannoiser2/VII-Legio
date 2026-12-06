@@ -71,3 +71,35 @@ fogli (fratture temporali, meteoriti, mine) non sono nel regolamento e sono stat
   multiuso, punti esperienza e politici, città sotterranee e una nuova Guida Incontri).
 - Varianti della ristampa: modalità esplorativa automatizzata su mappa esagonale, tratti del gioco
   di ruolo, i giochi Quinto Contatto e Piccole Guerre.
+
+## Tablin, parte speciale: "Ai confini dei Tablin" (opzione del menu)
+
+Dal regolamento C.A.A. Tablin, parte speciale, con la II Scheda Informazioni della ristampa
+(Studio Supernova, Rev. 1.3) e la II Guida Incontri (24 razze, pagine 112-139).
+
+- Al primo avvistamento di ogni pianeta lo Spazio Computer tira un dado: dispari = II Guida
+  Incontri, pari = I; poi su quel pianeta si usa sempre la stessa scheda.
+- Dalla II scheda si usano solo le notizie omogenee con la I: niente Tablin (Duel, Nummos, Fagan),
+  solo missioni convenzionali. Duello, diplomazia, corruzione e informazioni restano al gioco C.A.A.
+- Danni da atterraggio moltiplicati e punti divisi per il livello della nave (livello 0 = 1).
+  [CASA] i punti divisi si arrotondano per eccesso; anche i 2 punti di scoperta si dividono.
+- Spazi delle navi: Frombola 10, Gladium 12, Spatha 14, Hasta 16.
+- [CASA] Gli elettronici non hanno il 5. livello (natura): attivati = aggressivi, disattivati = pacifici.
+- Depositi (1) e (3): come Minerali di OZ e Piante Secor, 1 o 3 punti con la raccolta.
+- Centri studi elettronici A1, B2, C3: ricerca tecnologica elettronica con (10) sulla tabella della
+  II Guida; senza Droide non ci sono programmi elettronici da aggiungere. Disattivati: 1 solo punto.
+  I punti negativi si perdono subito.
+- Caratteristiche delle razze applicate: Alas e Krets Bork attaccano sempre per primi (Bork sempre
+  ostili); Mag ostili riducono a 1 ogni difesa legionaria; Lucrii, Dalmon Kontrol e Insulae hanno un
+  F.C. di difesa diverso da quello di attacco; Kontrol attacca solo le navi (F.C. 5 contro Equipaggi);
+  Insulae: danni x6; Storrii F.C. 15 o 25 (pari/dispari); Fenic Nores con tutte le caratteristiche
+  casuali (10); Fenic Edites raddoppiano gli utili mercantili; Ecques: nessun punto di alleanza con
+  personalità 4 o 5; Krets Koron: perdite e danni annullati al decollo con esito pari; Nonons contro
+  scudi attivati 5-6 distruggono uno scudo, altrimenti F.C. 5 o 3; Folii, Ecques, Punii Mesos e Balts
+  non attaccano le navi; Punii Afor mercantili = pacifici.
+- [CASA] Non applicate: la tabella "rottura" delle pietre dei Morions, il blocco degli U.C. maschi
+  (Celtes) o femmine (Dalmon Reus): il gioco non conosce il sesso dei comandanti.
+- [CASA] Le tavole della II Guida non hanno il legionario di riferimento: le proporzioni nel
+  diorama sono stimate dai testi (Storrii giganti, Punii Mesos e Fenic Sures piccoli).
+- Ancora da fare: i rischi spaziali Tablin (fratture temporali, fasce di meteoriti, mine
+  elettroniche e nucleari) e tutto il gioco C.A.A. (Gladiator, Droide, iperspazio, citta' sotterranee).

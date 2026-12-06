@@ -296,6 +296,134 @@ CREATURE = [
     mercante_come="pacifica"),
 ]
 
+# --- II Guida Incontri (C.A.A. Tablin): regno A/M/V, "EL" per gli elettronici
+CREATURE_II = [
+  c("duel", "Tablin Duel", "A", "tablin", "T/01", 8, "diplomazia duello informazioni", "", 0, "",
+    "1-3:1 4-5:3 6:6", "1-6:0", dipl=4, duello=10, solo_caa=True, incorruttibili=True),
+  c("nummos", "Tablin Nummos", "A", "tablin", "T/02", 0, "corruzione diplomazia informazioni", "", 0, "",
+    "1-3:1 4-5:3 6:6", "1-6:0", dipl=3, solo_caa=True, no_autoproclamazione=True),
+  c("fagan", "Tablin Fagan", "A", "tablin", "T/03", 12, "corruzione diplomazia informazioni", "", 0, "",
+    "1-4:2 5-6:4", "1-6:0", dipl=-1, solo_caa=True, toroks=True),
+  c("folii", "Folii", "A", "subtablin", "ST/01", 8, "eliminazione duello intimidazione", "palude", 2, "acqua",
+    "1-3:2 4-6:6", "1-3:2 4-6:3", elim=6, duello=4, no_nave=True),
+  c("alas", "Alas", "A", "subtablin", "ST/02", 5, "eliminazione alleanza ricerca", "deserto", 2, "ghiaccio",
+    "1-4:2 5:4 6:5", "1:2 2-3:3 4-5:6 6:10", tec=6, vall=3, fall=4, elim=3, attacca_sempre=True),
+  c("mag", "Mag", "A", "subtablin", "ST/03", 5, "eliminazione cattura ricerca alleanza", "piramide", 1, "foresta",
+    "1-5:2 6:3", "1-4:0 5:2 6:4", tec=4, vall=3, fall=4, catt=6, elim=4, dif_legio_1=True),
+  c("lucrii", "Lucrii", "M", "foederati", "A/01", 5, "eliminazione cattura intimidazione", "ghiaccio", 1, "acqua",
+    "1-3:2 4-5:3 6:4", "1-3:0 4-5:1 6:2", catt=6, elim=4, fc_dif=3),
+  c("ecques", "Ecques", "A", "foederati", "A/02", 2, "alleanza cattura", "palude", 1, "acqua",
+    "1-4:1 5:3 6:5", "1-4:0 5:1 6:2", tec=6, vall=6, fall=3, catt=2, no_nave=True, alleanza_pers_max=3),
+  c("morions", "Morions", "A", "foederati", "A/03", 1, "eliminazione alleanza ricerca", "foresta", 1, "",
+    "1-3:2 4-6:4", "1:0 2-5:3 6:6", tec=2, vall=2, fall=4, elim=2),
+  c("storrii", "Storrii", "M", "foederati", "A/04", 15, "eliminazione cattura", "foresta", 5, "ghiaccio",
+    "1-3:1 4-5:2 6:3", "1-3:0 4-5:1 6:2", catt=15, elim=9, speciale="storrii"),
+  c("celtes", "Celtes", "A", "foederati", "A/05", 4, "duello intimidazione ricerca", "deserto", 1, "ghiaccio",
+    "1-2:1 3-4:3 5-6:10", "1-2:0 3-4:1 5-6:5", tec=6, duello=5),
+  c("amon", "Krets Amon", "V", "krets", "A/06", 7, "alleanza duello intimidazione", "acqua", 2, "deserto",
+    "1-4:1 5:2 6:4", "1-3:0 4-5:2 6:4", vall=2, fall=3, elim=1, duello=-1),
+  c("bork", "Krets Bork", "V", "krets", "A/07", 8, "alleanza duello intimidazione", "palude acqua", 2, "deserto",
+    "1-3:2 4-5:3 6:5", "1:0 2-3:1 4:2 5:3 6:4", elim=1, attacca_sempre=True, sempre_ostili=True),
+  c("koron", "Krets Koron", "V", "krets", "A/08", 9, "alleanza eliminazione cattura intimidazione", "", 0, "",
+    "1-4:2 5:2 6:3", "1-4:0 5:1 6:2", vall=3, fall=2, catt=5, elim=3, danni_annullati_pari=True),
+  c("reus", "Dalmon Reus", "A", "dalmon", "A/09", 2, "alleanza duello intimidazione", "deserto", 3, "palude",
+    "1-2:1 3-4:3 5-6:5", "1-2:0 3-4:1 5-6:3", vall=3, fall=4, duello=2),
+  c("kontrol", "Dalmon Kontrol", "M", "dalmon", "A/10", 20, "cattura eliminazione", "", 0, "",
+    "1-4:1 5-6:2", "1-4:0 5-6:1", catt=4, elim=10, fc_dif=5, fc_att_e=5, solo_nave=True),
+  c("afor", "Punii Afor", "V", "punii", "A/11", 3, "eliminazione", "foresta", 2, "deserto",
+    "1-3:2 4-5:3 6:4", "1-4:0 5-6:1", elim=3, mercante_come="pacifica"),
+  c("mesos", "Punii Mesos", "V", "punii", "A/12", 2, "cattura alleanza intimidazione", "foresta", 3, "deserto",
+    "1-3:3 4-5:5 6:8", "1-3:0 4:2 5-6:10", vall=3, fall=3, catt=2, no_nave=True),
+  c("edites", "Fenic Edites", "A", "fenic", "A/13", 6, "alleanza commercio", "palude", 2, "deserto",
+    "1-2:1 3-4:3 5-6:5", "1-2:0 3-5:1 6:2", vall=6, fall=2, commercio_doppio=True),
+  c("nores", "Fenic Nores", "A", "fenic", "A/14", 5, "ricerca alleanza eliminazione", "piramide", 8, "deserto",
+    "1-4:1 5-6:2", "1-5:0 6:2", tec=5, vall=5, fall=2, elim=5, casuali=True),
+  c("sures", "Fenic Sures", "A", "fenic", "A/15", 8, "alleanza intimidazione cattura eliminazione", "ghiaccio", 2, "palude",
+    "1-2:1 3-4:2 5-6:4", "1-3:0 4-5:2 6:4", vall=6, fall=1, catt=8, elim=3),
+  c("nonons", "Nonons", "EL", "bellici", "E/01", 5, "eliminazione cattura", "", 0, "",
+    "1-2:1 3-4:3 5-6:5", "1-4:0 5:2 6:4", catt=6, elim=2, speciale="nonons"),
+  c("balts", "Balts", "EL", "bellici", "E/02", 5, "eliminazione cattura", "", 0, "",
+    "1-6:1", "1-5:0 6:2", catt=5, elim=2, no_nave=True),
+  c("insulae", "Insulae", "EL", "bellici", "E/03", 20, "eliminazione", "", 0, "",
+    "1-6:1", "1-4:0 5-6:1", elim=15, fc_dif=20, fc_att_e=10, danni_x=6),
+  c("a1", "Centro studi A1", "EL", "scientifici", "E/04", 0, "ricerca_el", "", 0, "",
+    "1-6:1", "1-6:0", capacita=1, inerme=True),
+  c("b2", "Centro studi B2", "EL", "scientifici", "E/05", 0, "ricerca_el", "", 0, "",
+    "1-6:1", "1-6:0", capacita=2, inerme=True),
+  c("c3", "Centro studi C3", "EL", "scientifici", "E/06", 0, "ricerca_el", "", 0, "",
+    "1-6:1", "1-6:0", capacita=3, inerme=True),
+]
+for _cr in CREATURE_II:
+    _cr["guida"] = 2
+
+
+def d10(spec):
+    """'1-2:A 3-4:B 0:DNS' -> lista di 10 valori (indice 0 = faccia 1, indice 9 = faccia 0)."""
+    out = [None] * 10
+    for parte in spec.split():
+        dadi, val = parte.split(":")
+        a, b = (dadi.split("-") + [dadi])[:2] if "-" in dadi else (dadi, dadi)
+        a, b = int(a), int(b)
+        if b == 0:
+            b = 10
+        if a == 0:
+            a = 10
+        for d in range(a, b + 1):
+            out[d - 1] = val
+    assert None not in out, spec
+    return out
+
+
+def d6(spec):
+    out = [None] * 6
+    for parte in spec.split():
+        dadi, val = parte.split(":")
+        a, b = (dadi.split("-") if "-" in dadi else (dadi, dadi))
+        for d in range(int(a), int(b) + 1):
+            out[d - 1] = val
+    assert None not in out, spec
+    return out
+
+
+# Seconda Scheda Informazioni (Tablin), dalla ristampa Studio Supernova (Rev. 1.3)
+INFO2 = {
+    "pianeti": {
+        "A": {"nome": "Enif", "radio": d6("1-4:0 5:alfa 6:beta"), "vita": d10("1-2:SV 3:EL 4-8:BIO 9-0:DNS")},
+        "B": {"nome": "Marcab", "radio": d6("1-5:0 6:alfa"), "vita": d10("1-5:BIO 6-7:SV 8:EL 9-0:DNS")},
+        "C": {"nome": "Sceat", "radio": d6("1-2:0 3-4:alfa 5-6:beta"), "vita": d10("1-5:EL 6-8:SV 9-0:DNS")},
+        "D": {"nome": "Mizar", "radio": d6("1-4:0 5:alfa 6:beta"), "vita": d10("1-3:EL 4-8:BIO 9-0:DNS")},
+        "E": {"nome": "Algol", "radio": d6("1-3:alfa 4-6:beta"), "vita": d10("1-2:SV 3-7:BIO 8-0:DNS")},
+        "H": {"nome": "Sirrah", "radio": d6("1-2:0 3-6:alfa"), "vita": d10("1-5:BIO 6:EL 7-8:SV 9-0:DNS")},
+    },
+    "liv1": d10("1-2:A 3-4:B 5:C 6:D 7:E 8-9:H 0:DNS"),
+    "liv3": {"EL": d6("1-3:bellici 4-5:scientifici 6:DNS"), "BIO": d6("1:DNS 2-4:alia 5-6:socii")},
+    "liv4": {"bellici": d10("1-3:DNS 0:DNS 4-7:attivati 8-9:disattivati"),
+             "scientifici": d10("1:DNS 0:DNS 2-4:disattivati 5-9:attivati"),
+             "alia": d10("0:DNS 1:krets 2:dalmon 3-4:punii 5-7:fenic 8:DEP1 9:DEP3"),
+             "socii": d10("1-2:DNS 0:DNS 3-6:foederati 7-9:subtablin")},
+    "liv5": {"alia": d6("1-3:pacifica 4:mercantile 5:aggressiva 6:DNS"),
+             "socii": d6("1-3:aggressiva 4:pacifica 5:mercantile 6:DNS")},
+    "liv6": {"bellici": d10("1-3:nonons 4-6:balts 7-9:insulae 0:insulae"),
+             "scientifici": d10("1-3:a1 4-6:b2 7-9:c3 0:c3"),
+             "krets": d10("1-4:koron 5-7:bork 8-9:amon 0:amon"),
+             "dalmon": d10("1-6:kontrol 7-9:reus 0:reus"),
+             "punii": d10("1-4:afor 5-9:mesos 0:mesos"),
+             "fenic": d10("1-3:edites 4-7:nores 8-9:sures 0:sures"),
+             "foederati": d10("1-2:ecques 3-4:celtes 5-6:lucrii 7-8:storrii 9:morions 0:morions"),
+             "subtablin": d10("1-3:folii 4-6:alas 7-9:mag 0:mag")},
+}
+
+# Tabelle della II Guida Incontri (pagina 139)
+TAB_TABLIN = {
+    "taverne": [[-1, -2, -1, -3, -4], [-1, -1, -1, -2, -3], [-1, 0, 0, -1, -2], [1, 0, 0, 0, -1], [1, 2, 2, 2, 3], [2, 3, 2, 4, 5]],
+    "autoproclamazione": [[-1, -2, -2, -3, -4], [-1, -1, -1, -2, -3], [0, 0, -1, -1, -2], [0, 0, 1, 1, 2], [1, 1, 1, 2, 3], [1, 2, 2, 3, 4]],
+    "corruzione": [[[-3, -2], [-4, 2], [-4, 2], [-4, 3], [-4, 4], [-4, -4]], [[-3, -1], [-3, 2], [-3, 2], [-3, -2], [-4, -2], [-4, -3]],
+                   [[-2, -1], [-2, -1], [-3, -1], [-3, -1], [-3, -1], [-3, -2]], [[-1, 1], [-1, 1], [2, 1], [-2, -1], [-2, -1], [-3, -1]],
+                   [[2, 1], [2, 1], [2, 1], [3, 2], [3, 2], [4, 2]], [[3, 1], [3, 2], [4, 2], [4, 2], [5, 3], [6, 3]],
+                   [[4, 2], [5, 3], [5, 3], [5, 3], [6, 3], [6, 4]], [[5, 3], [5, 3], [5, 3], [6, 4], [6, 4], [6, 4]]],
+    "ric_el": [[-3, -3, -3], [-2, -2, -2], [-1, -1, -2], [1, -1, -1], [2, 1, -1], [3, 1, -1], [3, 3, 2], [4, 3, 3], [4, 5, 4], [5, 5, 5]],
+}
+
 # Tabelle particolari della Guida Incontri
 AMOEBA_KG = [  # righe dado 1..6 ; colonne rapporto Legio:Amoeba 1-3, 1-2, 1-1, 2-1, 3-1, 4-1
     [3, 1, 0, 0, 0, 0], [4, 2, 1, 1, 0, 0], [5, 3, 2, 1, 1, 0],
@@ -355,11 +483,29 @@ def leggi_descrizioni(cartella):
                 out[corrente] = " ".join(buf)
     return out
 
+def pulisci_ocr(t):
+    """Toglie i resti delle righe tagliate a sinistra della colonna (lettere spaiate, simboli)."""
+    t = re.sub(r"\s+", " ", t)
+    t = re.sub(r"(^| )[|=_—]+( |$)", " ", t)
+    t = re.sub(r"\b([A-Za-z])\1{2,}\b", "", t)
+    return t.strip()
+
+
 def main():
     cartella = sys.argv[1] if len(sys.argv) > 1 else ""
     desc = leggi_descrizioni(cartella)
     for cr in CREATURE:
         cr["testo"] = desc.get(cr["id"], "")
+    # testi della II Guida Incontri, letti con l'OCR dalle scansioni (tools/testi_tablin.json)
+    tt = os.path.join(os.path.dirname(os.path.abspath(__file__)), "testi_tablin.json")
+    testi2 = json.load(open(tt, encoding="utf-8")) if os.path.exists(tt) else {}
+    for cr in CREATURE_II:
+        cr["testo"] = pulisci_ocr(testi2.get(cr["id"], ""))
+    for k in ("a1", "b2", "c3"):
+        cr = next(x for x in CREATURE_II if x["id"] == k)
+        cr["testo"] = ("Stazioni di ricerca scientifica del Centro Studi Elettronici Tablin. Il loro ritrovamento "
+                       "permette di scoprire molti segreti tabliniani, ma, data la loro natura di ricerca, puo' succedere "
+                       "che siano loro a carpire i nostri. Capacita' del centro: %d." % cr["capacita"])
     dati = {
         "tab": {"A": TAB_A, "B": TAB_B, "C": TAB_C, "D": TAB_D, "E": TAB_E, "F": TAB_F,
                 "G": TAB_G, "H": TAB_H, "I": TAB_I, "L": TAB_L, "M": TAB_M, "N": TAB_N,
@@ -367,10 +513,14 @@ def main():
         "navi": NAVI, "armi": ARMI,
         "info": {"pianeti": PIANETI, "liv1": LIV1, "liv3": LIV3, "liv4": LIV4,
                  "liv5": LIV5, "liv6": LIV6},
-        "creature": {cr["id"]: cr for cr in CREATURE},
+        "creature": {cr["id"]: cr for cr in CREATURE + CREATURE_II},
+        "info2": INFO2,
+        "tab_tablin": TAB_TABLIN,
         "speciali": {"amoeba_kg": AMOEBA_KG, "nubis_radar": NUBIS_RADAR, "rotsa": ROTSA,
                      "oz": {"punti": 2, "testo": desc.get("oz", "")},
-                     "secor": {"punti": 4, "testo": desc.get("secor", "")}},
+                     "secor": {"punti": 4, "testo": desc.get("secor", "")},
+                     "dep1": {"punti": 1, "testo": "Deposito abbandonato: reperti di poco valore. 1 punto e fine della missione."},
+                     "dep3": {"punti": 3, "testo": "Deposito abbandonato: reperti preziosi. 3 punti e fine della missione."}},
     }
     dest = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "dati", "regole.json")
     os.makedirs(os.path.dirname(dest), exist_ok=True)

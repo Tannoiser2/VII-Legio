@@ -23,7 +23,8 @@ const ATTEGGIAMENTI := ["A - scudi attivati, senza fuoco", "B - scudi attivati, 
 const SPECIALISTI := ["nessuno", "psi", "robur", "geologo", "botanico", "biologo", "sociologo", "medico"]
 const NOMI_US := ["Nessuno", "Princeps PSI", "Princeps Robur", "Geologo", "Botanico", "Biologo", "Sociologo", "Medico"]
 const NOMI_MISSIONE := {"cattura": "Cattura", "alleanza": "Proposta di alleanza", "commercio": "Scambi commerciali",
-	"ricerca": "Ricerca scientifica", "rotsa": "Cattura pietra Rotsa", "raccolta": "Raccolta"}
+	"ricerca": "Ricerca scientifica", "rotsa": "Cattura pietra Rotsa", "raccolta": "Raccolta",
+	"ricerca_el": "Ricerca tecnologica elettronica"}
 
 var font_t: Font = preload("res://fonts/ArchivoBlack-Regular.ttf")
 var font_n: Font = preload("res://fonts/Poppins-Medium.ttf")
@@ -71,6 +72,7 @@ var k_bersagli := 0
 var cfg := {}
 var menu_n := 1
 var menu_esterno := false
+var menu_tablin := false      # gioco combinato "Ai confini dei Tablin" (II Guida Incontri)
 var menu_mosse := 0
 var menu_nomi: Array = ["Notius", "Varro", "Livia", "Cassius", "Drusa", "Marcellus"]
 var menu_settore := 0         # 0 = generato a caso, poi i settori pronti, poi quelli dell'editor
@@ -264,6 +266,12 @@ func _mostra_menu() -> void:
 	est.custom_minimum_size.y = 40
 	est.toggled.connect(_poni.bind("menu_esterno", func(): pass))
 	vb.add_child(est)
+	var tab := CheckButton.new()
+	tab.text = "Ai confini dei Tablin (II Guida Incontri: nuove razze ed elettronici)"
+	tab.button_pressed = menu_tablin
+	tab.custom_minimum_size.y = 40
+	tab.toggled.connect(_poni.bind("menu_tablin", func(): pass))
+	vb.add_child(tab)
 	vb.add_child(_contatore("Partita a tempo: mosse (0 = fino a Fabius)", menu_mosse, _poni.bind("menu_mosse", _mostra_menu), 0, 200))
 	var os := OptionButton.new()
 	os.add_item("Settore: generato dallo Spazio Computer")
@@ -379,7 +387,7 @@ func _carica_guida() -> void:
 	var R := Partita.carica_regole()
 	for cid in R.creature:
 		var c: Dictionary = R.creature[cid]
-		guida.append({"id": cid, "nome": c.nome, "rif": str(c.rif), "testo": c.testo})
+		guida.append({"id": cid, "nome": c.nome + (" (II Guida, Tablin)" if int(c.get("guida", 1)) == 2 else ""), "rif": str(c.rif), "testo": c.testo})
 	guida.append({"id": "oz", "nome": "Minerali di Oz", "rif": "1/9", "testo": R.speciali.oz.testo})
 	guida.append({"id": "secor", "nome": "Piante Secor", "rif": "2/13", "testo": R.speciali.secor.testo})
 	# le tavole tecniche della Legio (parte 00 della Guida Incontri)
@@ -388,11 +396,18 @@ func _carica_guida() -> void:
 	if tec is Array:
 		for t in tec:
 			tecniche.append({"id": t.id, "nome": "%s - %s" % [t.nome, t.sotto], "rif": t.rif if t.rif != "" else "00", "testo": t.testo, "cat": "tecnica"})
-	guida.sort_custom(func(a, b):
-		var pa: PackedStringArray = a.rif.split("/")
-		var pb: PackedStringArray = b.rif.split("/")
-		return int(pa[0]) * 100 + int(pa[1]) < int(pb[0]) * 100 + int(pb[1]))
+	guida.sort_custom(func(a, b): return _ordine_rif(a.rif) < _ordine_rif(b.rif))
 	guida = tecniche + guida
+
+
+## Ordine delle pagine: prima la I Guida (1/1 ... 3/18), poi la II (T/, ST/, A/, E/).
+static func _ordine_rif(rif: String) -> int:
+	var pz := rif.split("/")
+	if pz.size() < 2:
+		return 0
+	var parti := {"T": 10, "ST": 11, "A": 12, "E": 13}
+	var capo: int = parti.get(pz[0], int(pz[0]))
+	return capo * 100 + int(pz[1])
 
 
 func _apri_guida(id: String, da: String) -> void:
@@ -497,7 +512,7 @@ func _nuova_partita() -> void:
 		nomi.append(n if n != "" else "Comandante %d" % (i + 1))
 	modo = "locale"
 	partita = Partita.new()
-	partita.inizia(nomi, {"esterno": menu_esterno, "mosse_max": menu_mosse}, int(Time.get_unix_time_from_system()), _settore_scelto())
+	partita.inizia(nomi, {"esterno": menu_esterno, "mosse_max": menu_mosse, "tablin": menu_tablin}, int(Time.get_unix_time_from_system()), _settore_scelto())
 	_reimposta_controlli()
 	_salva_partita()
 	_mostra_gioco()
@@ -870,6 +885,12 @@ func _mostra_sala(errore: String) -> void:
 	est.custom_minimum_size.y = 40
 	est.toggled.connect(_poni.bind("menu_esterno", func(): pass))
 	dx[1].add_child(est)
+	var tab := CheckButton.new()
+	tab.text = "Ai confini dei Tablin"
+	tab.button_pressed = menu_tablin
+	tab.custom_minimum_size.y = 40
+	tab.toggled.connect(_poni.bind("menu_tablin", func(): pass))
+	dx[1].add_child(tab)
 	dx[1].add_child(_contatore("Mosse (0 = fino a Fabius)", menu_mosse, _poni.bind("menu_mosse", _mostra_tavolo.bind("")), 0, 200))
 	var os := OptionButton.new()
 	os.add_item("Settore: generato dallo Spazio Computer")
@@ -900,7 +921,7 @@ func _avvia_tavolo() -> void:
 		nomi.append(str(sedie[k].nome))
 		posti_g.append(int(k))
 	partita = Partita.new()
-	partita.inizia(nomi, {"esterno": menu_esterno, "mosse_max": menu_mosse}, int(Time.get_unix_time_from_system()), _settore_scelto())
+	partita.inizia(nomi, {"esterno": menu_esterno, "mosse_max": menu_mosse, "tablin": menu_tablin}, int(Time.get_unix_time_from_system()), _settore_scelto())
 	rete.fase("gioco")
 	_pubblica()
 	_salva_partita()
@@ -992,7 +1013,8 @@ func _avvia_prova(spec: String) -> void:
 		return
 	var pezzi := spec.split(",")
 	partita = Partita.new()
-	partita.inizia(["Notius", "Varro"], {"esterno": pezzi.size() > 1 and pezzi[1] == "1", "mosse_max": 0}, int(pezzi[0]))
+	partita.inizia(["Notius", "Varro"], {"esterno": pezzi.size() > 1 and pezzi[1] == "1", "mosse_max": 0,
+		"tablin": OS.get_environment("VII_TABLIN") == "1"}, int(pezzi[0]))
 	_reimposta_controlli()
 	_mostra_gioco()
 	var passi := int(pezzi[2]) if pezzi.size() > 2 else 0
@@ -1681,8 +1703,8 @@ func _azioni_pianeta(g: int) -> void:
 	if pi.info.extra != "" and pi.info.sap == "":
 		missioni.append("raccolta")
 	for m in missioni:
-		if m == "eliminazione":
-			continue
+		if m == "eliminazione" or (m != "intimidazione" and not NOMI_MISSIONE.has(m)):
+			continue  # duello, diplomazia e simili esistono solo nel gioco C.A.A.
 		if m == "intimidazione":
 			_azione_bottone(g, pi, "Intimidazione con i Laser", {"tipo": "missione", "missione": m, "con": "nave"}, griglia)
 			_azione_bottone(g, pi, "Intimidazione con Equipaggi", {"tipo": "missione", "missione": m, "con": "equipaggi", "equipaggi": scelti}, griglia)

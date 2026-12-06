@@ -5,7 +5,8 @@ extends RefCounted
 ## mandano solo richieste, che qui vengono descritte e poi eseguite da Partita.
 
 const NOMI_MISSIONE := {"cattura": "Cattura", "alleanza": "Proposta di alleanza", "commercio": "Scambi commerciali",
-	"ricerca": "Ricerca scientifica", "rotsa": "Cattura pietra Rotsa", "raccolta": "Raccolta"}
+	"ricerca": "Ricerca scientifica", "rotsa": "Cattura pietra Rotsa", "raccolta": "Raccolta",
+	"ricerca_el": "Ricerca tecnologica elettronica"}
 
 
 static func _taglia(t: String, n := 700) -> String:
@@ -123,7 +124,7 @@ static func _pianeta(p: Partita, g: int) -> Dictionary:
 	if pi.info.extra != "" and pi.info.sap == "":
 		missioni.append("raccolta")
 	for m in missioni:
-		if m == "eliminazione":
+		if m == "eliminazione" or (m != "intimidazione" and not NOMI_MISSIONE.has(m)):
 			continue
 		if m == "intimidazione":
 			voci.append(["Intimidazione con i Laser", {"tipo": "missione", "missione": m, "con": "nave"}])
