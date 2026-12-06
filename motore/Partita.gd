@@ -39,6 +39,7 @@ func inizia(nomi: Array, opzioni: Dictionary, seme: int, settore_pronto = null) 
 	opz = {"esterno": opzioni.get("esterno", false), "mosse_max": int(opzioni.get("mosse_max", 0))}
 	if settore_pronto != null:
 		settore.da_dizionario(settore_pronto)
+		settore.esterno = opz.esterno  # i rischi del settore valgono solo nel gioco avanzato
 	else:
 		settore.genera(rng, opz.esterno)
 	var b: Dictionary = settore.base()
@@ -371,7 +372,7 @@ func _esegui_rotta(g: int, segmenti: Array, atterra: bool, atteggiamento: Dictio
 				l = nl
 			else:
 				var d: Vector2i = Settore.DIREZIONI[s.dir]
-				if not Settore.dentro(x + d.x, y + d.y):
+				if not settore.dentro(x + d.x, y + d.y):
 					al_limite = true
 					break
 				x += d.x
@@ -545,8 +546,8 @@ func _distorsione(g: int):
 		4: x -= quanto
 		5: l -= quanto / Settore.PASSO_LIVELLO  # [CASA] si cambia livello solo con 4 parsec o più
 		6: l += quanto / Settore.PASSO_LIVELLO
-	p.x = clampi(x, 0, Settore.LARGH - 1)
-	p.y = clampi(y, 0, Settore.ALT - 1)
+	p.x = clampi(x, 0, settore.larg - 1)
+	p.y = clampi(y, 0, settore.alt - 1)
 	p.l = clampi(l, 0, Settore.LIVELLI - 1)
 	_dici(g, "[segreto] La distorsione porta la nave di %s in %s." % [p.nome, Settore.nome_casella(p.x, p.y, p.l)], false)
 	if p.us.get("tipo", "") == "psi":
@@ -1628,8 +1629,8 @@ func _fase_aliena() -> void:
 		var y: int = vicino.y
 		match lato:  # [CASA] entra dal parsec di quel lato più vicino a una nave della Legio
 			"nord": y = 0
-			"sud": y = Settore.ALT - 1
-			"est": x = Settore.LARGH - 1
+			"sud": y = settore.alt - 1
+			"est": x = settore.larg - 1
 			"ovest": x = 0
 		alieno = {"nome": tipo.nome, "att": float(tipo.att), "dif": float(tipo.dif), "mov": int(tipo.mov),
 			"x": x, "y": y, "l": liv, "ridotta": false, "preda": -1}
@@ -1713,6 +1714,60 @@ func azione_agganciato(g: int, sgancia: bool) -> String:
 	return ""
 
 
+# ------------------------------------------------- comandi dai telefoni
+## Esegue una richiesta di un comandante (dal telefono o dallo schermo). Restituisce "" o il motivo del rifiuto.
+func comando(g: int, k: String, v) -> String:
+	if g < 0 or g >= giocatori.size():
+		return "Comandante sconosciuto."
+	if finita:
+		return "La partita è finita."
+	if g != di_turno:
+		return "Non è il tuo turno."
+	match k:
+		"allestisci":
+			return allestisci(g, v if v is Dictionary else {})
+		"rotta":
+			if not v is Dictionary:
+				return "Rotta non valida."
+			return rotta(g, _segmenti(v.get("seg", [])), bool(v.get("atterra", false)), v.get("att", {}) if v.get("att", {}) is Dictionary else {})
+		"info":
+			return chiedi_info(g, int(v))
+		"tot":
+			return lancia_tot(g, int(v))
+		"pianeta":
+			if not v is Dictionary:
+				return "Azione non valida."
+			var az: Dictionary = v.duplicate(true)
+			if az.has("segmenti"):
+				az.segmenti = _segmenti(az.segmenti)
+			if az.has("equipaggi"):
+				var e: Array = []
+				for i in az.equipaggi:
+					e.append(int(i))
+				az.equipaggi = e
+			if az.has("k"):
+				az.k = int(az.k)
+			return azione_pianeta(g, az)
+		"aggancio":
+			return azione_agganciato(g, bool(v))
+		"salvataggio":
+			return salvataggio(g)
+		"fine":
+			fine_turno()
+			return ""
+	return "Richiesta sconosciuta."
+
+
+func _segmenti(a) -> Array:
+	var out: Array = []
+	if not a is Array:
+		return out
+	for s in a:
+		if s is Dictionary and Settore.NOMI_DIR.has(str(s.get("dir", ""))):
+			out.append({"n": clampi(int(s.get("n", 0)), 0, 99), "dir": str(s.dir)})
+	return out
+
+
 # ------------------------------------------------------------ salvataggio
 func in_dizionario() -> Dictionary:
 	return {"v": 1, "opz": opz, "mossa": mossa, "di_turno": di_turno, "giocatori": giocatori,
@@ -1723,3 +1778,41 @@ func in_dizionario() -> Dictionary:
 
 func in_json() -> String:
 	return JSON.stringify(in_dizionario())
+
+
+## Riprende una partita salvata (da in_dizionario, passata per JSON).
+func da_dizionario(d: Dictionary) -> void:
+	R = carica_regole()
+	opz = {"esterno": bool(d.opz.get("esterno", false)), "mosse_max": int(d.opz.get("mosse_max", 0))}
+	mossa = int(d.mossa)
+	di_turno = int(d.di_turno)
+	giocatori = _interi(d.giocatori.duplicate(true))
+	settore.da_dizionario(d.settore)
+	diario = _interi(d.diario.duplicate(true))
+	alieno = _interi(d.alieno.duplicate(true)) if not d.alieno.is_empty() else null
+	if alieno != null:
+		alieno.att = float(alieno.att)
+		alieno.dif = float(alieno.dif)
+	visite = _interi(d.visite.duplicate(true))
+	incontri = {}
+	for k in d.incontri:
+		incontri[int(k)] = _interi(d.incontri[k].duplicate(true))
+	vincitore = int(d.vincitore)
+	finita = bool(d.finita)
+	rng.seed = int(d.get("seme", "1"))
+	rng.state = int(d.get("rng", "1"))
+
+
+## Il JSON trasforma ogni numero in virgola mobile: riporto a interi quelli che lo sono.
+func _interi(v):
+	if v is Dictionary:
+		for k in v.keys():
+			v[k] = _interi(v[k])
+		if v.has("fc"):
+			v.fc = float(v.fc)  # i fattori degli alieni possono essere dimezzati
+	elif v is Array:
+		for i in v.size():
+			v[i] = _interi(v[i])
+	elif v is float and v == floorf(v) and absf(v) < 1e15:
+		return int(v)
+	return v

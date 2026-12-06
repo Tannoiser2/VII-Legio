@@ -4,7 +4,7 @@ extends RefCounted
 ## 4 livelli da 38 x 25 parsec quadrati, 9 pianeti per livello (uno è la base).
 ## Nello spazio esterno ci sono anche Buco Nero, Reti e Distorsioni Nullius.
 
-const LARGH := 38
+const LARGH := 38  # dimensioni della Tabula Spatii originale
 const ALT := 25
 const LIVELLI := 4
 const PASSO_LIVELLO := 4  # parsec per passare da un livello all'altro
@@ -24,14 +24,17 @@ var buco_nero = null            # Vector2i oppure null
 var reti: Array = []            # per livello: Array di Vector2i (3 caselle adiacenti)
 var distorsioni: Array = []     # per livello: Array di Vector2i (3 caselle)
 var esterno := false
+var larg := LARGH               # i settori pronti possono essere piu' grandi (40 x 26)
+var alt := ALT
+var nome := ""
 
 
 static func dist(ax: int, ay: int, bx: int, by: int) -> int:
 	return maxi(absi(ax - bx), absi(ay - by))
 
 
-static func dentro(x: int, y: int) -> bool:
-	return x >= 0 and x < LARGH and y >= 0 and y < ALT
+func dentro(x: int, y: int) -> bool:
+	return x >= 0 and x < larg and y >= 0 and y < alt
 
 
 static func nome_casella(x: int, y: int, l: int) -> String:
@@ -49,8 +52,8 @@ func genera(rng: RandomNumberGenerator, spazio_esterno: bool) -> void:
 		var occupate := {}
 		var n := 0
 		while n < 9:
-			var x := rng.randi_range(0, LARGH - 1)
-			var y := rng.randi_range(0, ALT - 1)
+			var x := rng.randi_range(0, larg - 1)
+			var y := rng.randi_range(0, alt - 1)
 			if occupate.has(Vector2i(x, y)):
 				continue
 			occupate[Vector2i(x, y)] = true
@@ -62,6 +65,10 @@ func genera(rng: RandomNumberGenerator, spazio_esterno: bool) -> void:
 	base.scoperto = true
 	if esterno:
 		_genera_rischi(rng)
+	while reti.size() < LIVELLI:
+		reti.append([])
+	while distorsioni.size() < LIVELLI:
+		distorsioni.append([])
 
 
 func _nuovo_pianeta(id: int, x: int, y: int, l: int) -> Dictionary:
@@ -83,8 +90,8 @@ func _lontano_dai_pianeti(x: int, y: int, l: int, minimo: int) -> bool:
 func _genera_rischi(rng: RandomNumberGenerator) -> void:
 	# Buco Nero: stesso parsec quadrato su tutti i livelli, a non meno di 5 parsec dai pianeti.
 	for _i in 5000:
-		var x := rng.randi_range(0, LARGH - 1)
-		var y := rng.randi_range(0, ALT - 1)
+		var x := rng.randi_range(0, larg - 1)
+		var y := rng.randi_range(0, alt - 1)
 		if _lontano_dai_pianeti(x, y, -1, 5):
 			buco_nero = Vector2i(x, y)
 			break
@@ -93,7 +100,7 @@ func _genera_rischi(rng: RandomNumberGenerator) -> void:
 		var rete: Array = []
 		for _i in 5000:
 			rete.clear()
-			var c := Vector2i(rng.randi_range(0, LARGH - 1), rng.randi_range(0, ALT - 1))
+			var c := Vector2i(rng.randi_range(0, larg - 1), rng.randi_range(0, alt - 1))
 			var ok := true
 			for _k in 3:
 				if not dentro(c.x, c.y) or not _lontano_dai_pianeti(c.x, c.y, l, 4) or rete.has(c) or c == buco_nero:
@@ -110,7 +117,7 @@ func _genera_rischi(rng: RandomNumberGenerator) -> void:
 		for _i in 5000:
 			if dn.size() >= 3:
 				break
-			var c2 := Vector2i(rng.randi_range(0, LARGH - 1), rng.randi_range(0, ALT - 1))
+			var c2 := Vector2i(rng.randi_range(0, larg - 1), rng.randi_range(0, alt - 1))
 			if _lontano_dai_pianeti(c2.x, c2.y, l, 4) and not dn.has(c2) and not rete.has(c2) and c2 != buco_nero:
 				dn.append(c2)
 		distorsioni.append(dn)
@@ -170,27 +177,47 @@ func in_dizionario() -> Dictionary:
 		for c in dn:
 			a2.append([c.x, c.y])
 		d.append(a2)
-	return {"pianeti": pianeti.duplicate(true), "esterno": esterno,
+	return {"pianeti": pianeti.duplicate(true), "esterno": esterno, "larg": larg, "alt": alt, "nome": nome,
 		"bn": [buco_nero.x, buco_nero.y] if buco_nero != null else [], "reti": r, "dist": d}
 
 
 func da_dizionario(diz: Dictionary) -> void:
-	pianeti = diz.pianeti.duplicate(true)
-	for p in pianeti:  # il JSON restituisce numeri in virgola: li riporto a interi
+	pianeti.clear()
+	var i := 0
+	for q in diz.pianeti:  # il JSON restituisce numeri in virgola: li riporto a interi
+		var p := _nuovo_pianeta(i, int(q.x), int(q.y), int(q.l))
+		for k in q:
+			if k != "info":
+				p[k] = q[k]
+		if q.has("info"):
+			p.info = q.info.duplicate(true)
+			p.info.liv = int(p.info.liv)
 		for k in ["id", "x", "y", "l"]:
 			p[k] = int(p[k])
-		p.info.liv = int(p.info.liv)
-	esterno = diz.esterno
-	buco_nero = Vector2i(int(diz.bn[0]), int(diz.bn[1])) if diz.bn.size() == 2 else null
+		p.id = i
+		if p.base:
+			p.scoperto = true
+		pianeti.append(p)
+		i += 1
+	esterno = diz.get("esterno", false)
+	larg = int(diz.get("larg", LARGH))
+	alt = int(diz.get("alt", ALT))
+	nome = str(diz.get("nome", ""))
+	var bn: Array = diz.get("bn", [])
+	buco_nero = Vector2i(int(bn[0]), int(bn[1])) if bn.size() == 2 else null
 	reti.clear()
-	for rete in diz.reti:
+	for rete in diz.get("reti", []):
 		var a: Array = []
 		for c in rete:
 			a.append(Vector2i(int(c[0]), int(c[1])))
 		reti.append(a)
 	distorsioni.clear()
-	for dn in diz.dist:
+	while reti.size() < LIVELLI:
+		reti.append([])
+	for dn in diz.get("dist", []):
 		var a2: Array = []
 		for c in dn:
 			a2.append(Vector2i(int(c[0]), int(c[1])))
 		distorsioni.append(a2)
+	while distorsioni.size() < LIVELLI:
+		distorsioni.append([])

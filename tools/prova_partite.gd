@@ -12,12 +12,31 @@ func _initialize() -> void:
 	for k in n:
 		var esterno := k % 2 == 1
 		var p := Partita.new()
-		p.inizia(["Notius", "Varro", "Livia"].slice(0, 1 + k % 3), {"esterno": esterno, "mosse_max": mosse}, 1000 + k)
+		var pronto = null
+		if k % 4 == 3:  # ogni tanto un settore gia' pronto
+			var file: String = ["alderan", "balderjones", "magnapericula"][k % 3]
+			pronto = JSON.parse_string(FileAccess.get_file_as_string("res://dati/settori/%s.json" % file))
+		p.inizia(["Notius", "Varro", "Livia"].slice(0, 1 + k % 3), {"esterno": esterno, "mosse_max": mosse}, 1000 + k, pronto)
 		var giri := 0
 		while not p.finita and giri < mosse * 4:
 			giri += 1
 			_gioca_turno(p)
 			p.fine_turno()
+			if giri % 37 == 0:
+				# salvataggio e ripresa: lo stato ripreso deve essere identico e la partita deve proseguire
+				var js1: String = p.in_json()
+				var q := Partita.new()
+				q.da_dizionario(JSON.parse_string(js1))
+				var js2: String = q.in_json()
+				if js1 != js2:
+					errori += 1
+					print("RIPRESA DIVERSA alla partita %d, giro %d" % [k, giri])
+					var i := 0
+					while i < mini(js1.length(), js2.length()) and js1[i] == js2[i]:
+						i += 1
+					print("  originale: ", js1.substr(maxi(0, i - 120), 220))
+					print("  ripresa:   ", js2.substr(maxi(0, i - 120), 220))
+				p = q
 		stat.mosse += p.mossa
 		for v in p.diario:
 			var t: String = v.t

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b1b1d">
+<title>VII Legio - lo Spazio Computer</title>
+<link rel="icon" href="img/icona.png">
+<style>
+@font-face { font-family: 'Titolo'; src: url('font/ArchivoBlack-Regular.ttf'); }
+@font-face { font-family: 'Testo'; src: url('font/Poppins-Medium.ttf'); }
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { color: #e9e6df; background: #1b1b1d; overflow: hidden; touch-action: none; font-family: 'Testo', sans-serif; }
+#canvas { display: block; width: 100vw; height: 100vh; }
+#canvas:focus { outline: none; }
+#avvio { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; gap: 40px; background: #1b1b1d; z-index: 10; padding: 20px; flex-wrap: wrap; }
+#avvio img { height: min(70vh, 620px); box-shadow: 0 0 0 1px #4a4a4f; }
+#avvio .box { max-width: 520px; display: flex; flex-direction: column; gap: 14px; }
+#avvio h1 { font-family: 'Titolo'; font-size: min(14vw, 96px); line-height: 1; margin: 0; color: #f2c21a; font-weight: normal; }
+#avvio p { font-size: 18px; margin: 0; line-height: 1.4; }
+#avvio button { font-family: 'Titolo', sans-serif; font-size: 26px; color: #e9e6df; background: #3b3b3f; border: 1px solid #5a5a5f; padding: 14px 30px; cursor: pointer; }
+#avvio button:hover { border-color: #f2c21a; }
+#avvio button:active { background: #f2c21a; color: #000; }
+#avvio .piccolo { font-size: 14px; color: #9a978f; }
+#avvio a { color: #f2c21a; }
+#stato { font-size: 16px; min-height: 24px; }
+#stato progress { width: 300px; height: 14px; }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas">Il tuo browser non supporta i canvas.</canvas>
+<div id="avvio">
+  <img src="img/copertina.webp" alt="">
+  <div class="box">
+    <h1>VII LEGIO</h1>
+    <p>Lo <b>Spazio Computer</b> è questo programma: prepara la galassia in segreto, segue le rotte e tira i dadi.</p>
+    <button id="apri">ACCENDI IL TERMINALE</button>
+    <p class="piccolo">Per giocare con i telefoni apri qui il tavolo (meglio su una TV): i comandanti entrano inquadrando il QR code.<br>
+    Sei un comandante? <a href="telefono.html">Entra dal telefono</a></p>
+    <div id="stato"></div>
+  </div>
+</div>
+<script src="js/vendor/qrcode.js"></script>
+<div id="versione" style="position:fixed;right:8px;bottom:2px;color:#6f6f74;font-size:12px;z-index:11">versione __VERSIONE__</div>
+<script src="$GODOT_URL?v=__VERSIONE__"></script>
+<script type="module">
+import './js/ponte.js?v=__VERSIONE__';
+
+const GODOT_CONFIG = $GODOT_CONFIG;
+GODOT_CONFIG.mainPack = (GODOT_CONFIG.mainPack || 'index.pck') + '?v=__VERSIONE__';
+const engine = new Engine(GODOT_CONFIG);
+const stato = document.getElementById('stato');
+const q = new URLSearchParams(location.search);
+
+async function schermoAcceso() {
+  try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) { /* ok */ }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') schermoAcceso(); });
+
+let partito = false;
+async function parti() {
+  if (partito) return;
+  partito = true;
+  schermoAcceso();
+  const missing = Engine.getMissingFeatures({ threads: false });
+  if (missing.length) { stato.textContent = 'Questo browser non riesce ad aprire il gioco: ' + missing.join(', '); return; }
+  stato.innerHTML = 'Collegamento ai pianeti logici... <progress id="pr"></progress>';
+  const pr = document.getElementById('pr');
+  try {
+    await engine.startGame({ onProgress(cur, tot) { if (cur > 0 && tot > 0) { pr.value = cur; pr.max = tot; } } });
+    document.getElementById('avvio').remove();
+    document.getElementById('versione').remove();
+  } catch (e) {
+    console.error(e);
+    stato.textContent = 'Errore: ' + (e?.message || e);
+  }
+}
+document.getElementById('apri').addEventListener('click', parti);
+if (q.has('auto')) parti();
+</script>
+</body>
+</html>

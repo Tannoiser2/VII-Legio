@@ -21,21 +21,33 @@ Fatto e verificato con partite automatiche:
   comandante, Ufficiali Specialisti, zone di atterraggio, radioattività, diserzioni;
 - le 38 razze della Guida Incontri con le loro schede tecniche e le regole particolari;
 - partita in solitario e a più comandanti sullo stesso dispositivo (ci si passa lo schermo);
+- tavolo con i telefoni: la TV (o il computer di chi ospita) mostra solo le comunicazioni
+  pubbliche e un QR code; ogni comandante entra dal telefono, anche da lontano, e lì ha plancia,
+  foglio di rotta e diario personali. I dati segreti viaggiano velati con una chiave per telefono;
+- salvataggio automatico su Firebase (e nel browser) dopo ogni azione, con ripresa della partita:
+  i telefoni rientrano da soli nella stessa stanza;
+- tre settori già pronti e un editor di settori (pianeti, base, reti, distorsioni, buco nero),
+  con salvataggio, file scaricabile e partita sul settore disegnato;
 - foglio di rotta personale: la mappa "stimata" che il comandante ricostruisce dalle rotte
-  dichiarate, con trascinamento e pizzico a due dita anche su iPad.
+  dichiarate, con trascinamento e pizzico a due dita anche su iPad e telefono.
 
 Da fare:
 
-- telefoni via QR code con la TV come schermo comune;
-- partite online e salvataggi su Firebase;
-- i tre settori già pronti e l'editor di settori;
-- illustrazioni originali della Guida Incontri (da scansionare) e l'espansione Tablin.
+- illustrazioni originali della Guida Incontri (dalle scansioni della ristampa);
+- espansione Tablin e varianti della ristampa.
 
 ## Come è fatto
 
 - `motore/Settore.gd` — la Tabula Spatii: generazione del settore e geometria.
 - `motore/Partita.gd` — tutte le regole e lo Spazio Computer automatico.
-- `ui/` — interfaccia (Godot 4.7, costruita da codice); `ui/Carta.gd` è il foglio di rotta.
+- `motore/Viste.gd` — quello che lo Spazio Computer comunica alla TV e a ogni telefono.
+- `ui/` — interfaccia (Godot 4.7, costruita da codice); `ui/Carta.gd` è il foglio di rotta,
+  `ui/Editor.gd` l'editor di settori, `ui/Rete.gd` il ponte verso la pagina web.
+- `web/` — pagina di avvio, ponte con Firebase (`js/ponte.js`, `js/rete.js`) e terminale del
+  telefono (`telefono.html`, `js/telefono.js`). Radice Firebase: `viilegio` (stanze in
+  `viilegio/rooms`, salvataggi in `viilegio/salvataggi/<uid>`). Per provare senza Firebase,
+  in un solo browser: `?rete=locale` sia sulla TV sia sui telefoni.
+- `dati/settori/` — i settori pronti; si rigenerano con `python3 tools/importa_settori.py <cartella xls>`.
 - `dati/regole.json` — tabelle, navi, scheda informazioni e Guida Incontri; si rigenera con
   `python3 tools/genera_dati.py [cartella dei testi della Guida]`.
 - `docs/REGOLE_DELLA_CASA.md` — i punti in cui il regolamento lasciava decidere lo Spazio
@@ -60,4 +72,5 @@ messaggio.
 Regolamenti, Tabelle Operazioni, Scheda Informazioni e testi della Guida Incontri dell'edizione
 italiana 1982 (trascrizioni da La Tana dei Goblin); Scheda Informazioni Spazio Computer rev. 1.3
 dei materiali stampabili gratuiti dell'edizione Studio Supernova 2026. Font: Archivo Black e
-Poppins (licenza OFL).
+Poppins (licenza OFL). Schede tecniche delle creature verificate sulle scansioni della ristampa
+Studio Supernova 2026; settori pronti dai fogli spaziali della Tana dei Goblin.

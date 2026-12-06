@@ -27,6 +27,12 @@ def raccogli(x):
             raccogli(v)
 
 raccogli(json.load(open(R + '/dati/regole.json', encoding='utf-8')))
+for f in [R + '/web/js/telefono.js', R + '/web/shell.html', R + '/web/telefono.html']:
+    src = open(f, encoding='utf-8').read()
+    src = re.sub(r'//[^\n]*', '', src)
+    testi += re.findall(r"'((?:[^'\\]|\\.)*)'", src)
+    testi += re.findall(r'`([^`]*)`', src, re.S)
+    testi += re.findall(r'>([^<>{}]+)<', src)
 caratteri = set(''.join(testi)) - set('\n\t\r')
 errori = 0
 for font in ['ArchivoBlack-Regular.ttf', 'Poppins-Medium.ttf', 'Poppins-Bold.ttf']:

@@ -215,13 +215,13 @@ CREATURE = [
   c("nilbog", "Nilbog", "A", "S_sub", "3/2", 1, "ricerca commercio rotsa", "piramide", 3, "",
     "1-4:3 5-6:6", "1-3:0 4-6:3", tec=9),
   c("tarils", "Tarils", "A", "S_sub", "3/3", 2, "intimidazione ricerca", "deserto", 1, "",
-    "1:1 2:2 3:3 4:4 5:5 6:6", "1-4:0 5:3 6:6", tec=3),
+    "1:1 2:2 3:3 4:4 5:5 6:6", "1-4:0 5:3 6:6", tec=8),
   c("skin", "Skin", "A", "S_civ", "3/4", 2, "alleanza commercio ricerca", "villaggio", 3, "acqua",
     "1-4:2 5:4 6:6", "1-3:0 4:2 5-6:4", tec=9, fall=4, vall=4, diserzione=True),
   c("pelasgi", "Pelasgi", "A", "S_civ", "3/5", 3, "commercio alleanza ricerca", "deserto", 2, "",
     "1-3:2 4-5:4 6:10", "1:0 2-5:2 6:10", tec=7, fall=3, vall=4, diserzione=True),
   c("tulii", "Tulii", "A", "S_civ", "3/6", 4, "alleanza commercio ricerca", "acqua", 2, "deserto",
-    "1-4:2 5:4 6:3", "1-2:0 3-4:2 5-6:4", tec=4, fall=2, vall=6, diserzione=True),
+    "1-4:2 5:4 6:8", "1-2:0 3-4:2 5-6:4", tec=4, fall=2, vall=6, diserzione=True),
   c("napos", "Napos", "A", "S_civ", "3/7", 5, "commercio alleanza ricerca", "foresta", 3, "acqua",
     "1-3:2 4-5:5 6:8", "1-3:0 4:1 5-6:10", tec=9, fall=1, vall=8, diserzione=True,
     scudi_immuni=True),
@@ -240,7 +240,7 @@ CREATURE = [
   c("tyrannosaurus", "Tyrannosaurus", "A", "NS_monstra", "3/14", 10, "eliminazione cattura", "palude", 3, "ghiaccio",
     "1:1 2-5:2 6:3", "1-3:0 4-6:1", elim=8, catt=14),
   c("hydra", "Hydra", "A", "NS_monstra", "3/15", 3, "eliminazione cattura", "deserto", 1, "acqua",
-    "1-2:1 3-5:2 6:4", "1-2:0 3-5:1 6:4", elim=4, catt=10),
+    "1-2:1 3-5:2 6:4", "1-2:0 3-5:1 6:4", elim=4, catt=10, velenoso=True),
   c("minos", "Minos", "A", "NS_monstra", "3/16", 2, "eliminazione cattura", "piramide", 4, "palude",
     "1:1 2-3:3 4-5:5 6:7", "1-2:0 3-4:3 5-6:7", elim=5, catt=11),
   c("fera", "Fera", "A", "NS_monstra", "3/17", 4, "eliminazione", "ghiaccio", 4, "deserto",
@@ -253,7 +253,7 @@ CREATURE = [
   c("cerberus", "Cerberus", "M", "NS_monstra", "1/2", 6, "eliminazione cattura", "ghiaccio", 4, "palude",
     "1:1 2-3:2 4-5:3 6:4", "1-2:0 3-5:2 6:5", elim=3, catt=12),
   c("litofagus", "Litofagus", "M", "NS_monstra", "1/3", 5, "eliminazione", "piramide", 1, "foresta acqua palude",
-    "1-4:2 5:4 6:6", "1-3:0 4-6:2", elim=3),
+    "1-4:2 5:4 6:6", "1-3:0 4-6:12", elim=3),
   c("sphaerae", "Sphaerae", "M", "NS_monstra", "1/4", 1, "eliminazione", "deserto ghiaccio", 0, "acqua piramide",
     "1-2:6 3-5:10 6:20", "1-3:0 4-5:4 6:10", elim=5, speciale="sphaerae", prima_nave=True,
     immune=["ho12"]),
@@ -273,7 +273,7 @@ CREATURE = [
     "1-4:1 5-6:2", "1-4:0 5:1 6:2", elim=6, catt=20, velenoso=True, prima_nave=True,
     laser_zero="pari"),
   c("radicales", "Radicales", "V", "NS_velenosi", "2/3", 10, "eliminazione cattura", "foresta palude", 8, "deserto ghiaccio",
-    "1-4:1 5-6:2", "1-6:0", elim=5, catt=15, velenoso=True, laser_zero="pari"),
+    "1-4:1 5-6:2", "1-3:0 4:1 5:2 6:3", elim=5, catt=15, velenoso=True, laser_zero="pari"),
   c("sevolventes", "Sevolventes", "V", "NS_monstra", "2/4", 2, "eliminazione", "ghiaccio", 1, "foresta acqua",
     "1-2:2 3-4:4 5-6:6", "1-2:1 3-5:3 6:5", elim=5, no_nave=True),
   c("gigans", "Gigans", "V", "NS_monstra", "2/5", 20, "eliminazione", "foresta", 5, "deserto acqua",
@@ -304,8 +304,8 @@ AMOEBA_KG = [  # righe dado 1..6 ; colonne rapporto Legio:Amoeba 1-3, 1-2, 1-1, 
 NUBIS_RADAR = [  # righe dado 1..6 ; colonne numero di Nubis 1, 2, 3 o piu'
     [1, 1, 1], [1, 1, 1], [1, 1, 1], [1, 1, 2], [2, 2, 3], [2, 3, 4],
 ]
-ROTSA = [  # righe dado 1..6 ; colonne equipaggi 1..5 ; -1 = i Nilbog attaccano
-    [-1] * 5, [-1] * 5, [-1] * 5, [5, 3, 3, 0, 0], [10, 5, 5, 5, 0], [15, 10, 10, 10, 10],
+ROTSA = [  # righe dado 1..6 ; colonne equipaggi 1..5 ; -1 = "nn": nessun punto, i Nilbog attaccano
+    [-1] * 5, [-1] * 5, [-1] * 5, [5, 3, 3, -1, -1], [10, 5, 5, 5, -1], [15, 10, 10, 10, 10],
 ]
 
 NOMI_FILE = {  # nome nel testo della Guida -> id

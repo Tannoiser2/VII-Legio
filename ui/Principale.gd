@@ -9,6 +9,7 @@ const PANNELLO := Color("3b3b3f")
 const SCURO := Color("29292c")
 const ROSSO := Color("d8553f")
 const CartaScript := preload("res://ui/Carta.gd")
+const EditorSettoriScript := preload("res://ui/Editor.gd")
 
 const DIR_GRIGLIA := ["NO", "N", "NE", "O", "", "E", "SO", "S", "SE"]
 const ATTEGGIAMENTI := ["A - scudi attivati, senza fuoco", "B - scudi attivati, fuoco dei Laser di bordo",
@@ -47,6 +48,20 @@ var menu_n := 1
 var menu_esterno := false
 var menu_mosse := 0
 var menu_nomi: Array = ["Notius", "Varro", "Livia", "Cassius", "Drusa", "Marcellus"]
+var menu_settore := 0         # 0 = generato a caso, poi i settori pronti, poi quelli dell'editor
+# rete, salvataggi e settori
+var rete: Rete
+var modo := "locale"          # "locale" = su questo schermo, "tavolo" = TV e telefoni
+var salvata := ""             # partita interrotta (JSON) da riprendere
+var settori_pronti: Array = []
+var settori_utente: Array = []
+# tavolo con i telefoni
+var posti_g: Array = []       # per ogni comandante, il suo posto nella stanza
+var sedie := {}               # posto -> {uid, nome}
+var errori := {}              # comandante -> ultimo rifiuto dello Spazio Computer
+var eid := 0
+var ultimo_atto := ""
+var qr_tex: Texture2D
 
 
 func _ready() -> void:
@@ -62,6 +77,16 @@ func _ready() -> void:
 	add_child(corpo)
 	_orientamento()
 	get_window().size_changed.connect(_cambio_finestra)
+	rete = Rete.new()
+	add_child(rete)
+	rete.evento.connect(_evento)
+	var elenco = JSON.parse_string(FileAccess.get_file_as_string("res://dati/settori/elenco.json"))
+	for voce in elenco:
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://dati/settori/" + voce.file))
+		if d is Dictionary:
+			settori_pronti.append(d)
+	rete.carica("settori")
+	rete.carica("partita")
 	if OS.get_environment("VII_SCATTO") != "":
 		_scatta.call_deferred(OS.get_environment("VII_SCATTO"))
 	var seme_prova := OS.get_environment("VII_PROVA")
@@ -180,43 +205,95 @@ func _pannello(titolo: String) -> Array:
 # ------------------------------------------------------------------- menu
 func _mostra_menu() -> void:
 	partita = null
+	modo = "locale"
 	_svuota(corpo)
 	var centro := CenterContainer.new()
 	corpo.add_child(centro)
 	var pan := _pannello("")
-	pan[0].custom_minimum_size = Vector2(760, 0)
+	pan[0].custom_minimum_size = Vector2(minf(760, get_viewport_rect().size.x - 40), 0)
 	centro.add_child(pan[0])
 	var vb: VBoxContainer = pan[1]
-	vb.add_theme_constant_override("separation", 12)
-	var t := _etichetta("VII LEGIO", 64, GIALLO, true)
+	vb.add_theme_constant_override("separation", 10)
+	var t := _etichetta("VII LEGIO", 60, GIALLO, true)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(t)
-	var st := _etichetta("ARMA DELLO SPAZIO DELLA REPUBBLICA SOLARE", 18, CHIARO, true)
+	var st := _etichetta("ARMA DELLO SPAZIO DELLA REPUBBLICA SOLARE", 17, CHIARO, true)
 	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(st)
-	vb.add_child(_a_capo(_etichetta("Lo Spazio Computer è l'applicazione: prepara la galassia in segreto, segue le rotte, legge la Guida Incontri e tira i dadi. Voi siete gli Ufficiali Comandanti.", 16, Color("b9b6af")), 600))
-	vb.add_child(_contatore("Ufficiali Comandanti", menu_n, _poni.bind("menu_n", _mostra_menu), 1, 6))
+	vb.add_child(_a_capo(_etichetta("Lo Spazio Computer è l'applicazione: prepara la galassia in segreto, segue le rotte, legge la Guida Incontri e tira i dadi. Voi siete gli Ufficiali Comandanti.", 15, Color("b9b6af")), 560))
+	if salvata != "":
+		var rip := _bottone("RIPRENDI LA PARTITA INTERROTTA", _riprendi)
+		rip.add_theme_font_override("font", font_t)
+		rip.custom_minimum_size.y = 48
+		vb.add_child(rip)
+	var est := CheckButton.new()
+	est.text = "Spazio esterno (gioco avanzato: rischi spaziali, navi aliene, specialisti)"
+	est.button_pressed = menu_esterno
+	est.custom_minimum_size.y = 40
+	est.toggled.connect(_poni.bind("menu_esterno", func(): pass))
+	vb.add_child(est)
+	vb.add_child(_contatore("Partita a tempo: mosse (0 = fino a Fabius)", menu_mosse, _poni.bind("menu_mosse", _mostra_menu), 0, 200))
+	var os := OptionButton.new()
+	os.add_item("Settore: generato dallo Spazio Computer")
+	for d in settori_pronti:
+		os.add_item("Settore pronto: %s" % d.nome)
+	for d in settori_utente:
+		os.add_item("Il mio settore: %s" % d.nome)
+	menu_settore = clampi(menu_settore, 0, os.item_count - 1)
+	os.selected = menu_settore
+	os.custom_minimum_size.y = 40
+	os.item_selected.connect(_poni.bind("menu_settore", func(): pass))
+	vb.add_child(os)
+	# su questo schermo
+	var loc := _pannello("SU QUESTO SCHERMO")
+	vb.add_child(loc[0])
+	loc[1].add_child(_contatore("Ufficiali Comandanti (ci si passa lo schermo)", menu_n, _poni.bind("menu_n", _mostra_menu), 1, 6))
 	var nomi := GridContainer.new()
 	nomi.columns = 3
 	for i in menu_n:
 		var le := LineEdit.new()
 		le.text = menu_nomi[i]
 		le.max_length = 14
-		le.custom_minimum_size = Vector2(230, 40)
-		le.text_changed.connect(func(nuovo): menu_nomi[i] = nuovo)
+		le.custom_minimum_size = Vector2(170, 40)
+		le.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		le.text_changed.connect(_nome_menu.bind(i))
 		nomi.add_child(le)
-	vb.add_child(nomi)
-	var est := CheckButton.new()
-	est.text = "Spazio esterno (gioco avanzato: rischi spaziali, navi aliene, specialisti)"
-	est.button_pressed = menu_esterno
-	est.toggled.connect(func(v): menu_esterno = v)
-	vb.add_child(est)
-	vb.add_child(_contatore("Partita a tempo: mosse (0 = fino a Fabius)", menu_mosse, _poni.bind("menu_mosse", _mostra_menu), 0, 200))
+	loc[1].add_child(nomi)
 	var via := _bottone("INIZIA L'ESPLORAZIONE", _nuova_partita)
 	via.add_theme_font_override("font", font_t)
-	via.custom_minimum_size.y = 56
-	vb.add_child(via)
-	vb.add_child(_a_capo(_etichetta("VII Legio è un gioco di Marco Donadoni illustrato da Silvio Cadelo, International Team 1982. Versione digitale non ufficiale.", 13, Color("8d8a84")), 600))
+	via.custom_minimum_size.y = 50
+	loc[1].add_child(via)
+	# con i telefoni
+	var riga := HBoxContainer.new()
+	riga.add_theme_constant_override("separation", 8)
+	if rete.telefoni_possibili():
+		var tel := _bottone("TAVOLO CON I TELEFONI", _apri_tavolo)
+		tel.add_theme_font_override("font", font_t)
+		tel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tel.custom_minimum_size.y = 50
+		riga.add_child(tel)
+	var ed := _bottone("EDITOR DI SETTORI", _mostra_editor)
+	ed.add_theme_font_override("font", font_t)
+	ed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ed.custom_minimum_size.y = 50
+	riga.add_child(ed)
+	vb.add_child(riga)
+	if rete.telefoni_possibili():
+		vb.add_child(_a_capo(_etichetta("Tavolo con i telefoni: questo schermo (meglio una TV) mostra solo ciò che è pubblico; ogni comandante entra inquadrando il QR code e gioca dal telefono, anche da lontano.", 13, Color("9a978f")), 560))
+	vb.add_child(_a_capo(_etichetta("VII Legio è un gioco di Marco Donadoni illustrato da Silvio Cadelo, International Team 1982. Versione digitale non ufficiale.", 12, Color("8d8a84")), 560))
+
+
+func _nome_menu(nuovo: String, i: int) -> void:
+	menu_nomi[i] = nuovo
+
+
+func _settore_scelto():
+	if menu_settore <= 0:
+		return null
+	if menu_settore - 1 < settori_pronti.size():
+		return settori_pronti[menu_settore - 1]
+	var i := menu_settore - 1 - settori_pronti.size()
+	return settori_utente[i] if i < settori_utente.size() else null
 
 
 func _nuova_partita() -> void:
@@ -224,14 +301,430 @@ func _nuova_partita() -> void:
 	for i in menu_n:
 		var n: String = menu_nomi[i].strip_edges()
 		nomi.append(n if n != "" else "Comandante %d" % (i + 1))
+	modo = "locale"
 	partita = Partita.new()
-	partita.inizia(nomi, {"esterno": menu_esterno, "mosse_max": menu_mosse}, int(Time.get_unix_time_from_system()))
+	partita.inizia(nomi, {"esterno": menu_esterno, "mosse_max": menu_mosse}, int(Time.get_unix_time_from_system()), _settore_scelto())
 	_reimposta_controlli()
+	_salva_partita()
 	_mostra_gioco()
 
 
+# ------------------------------------------------------------ salvataggi
+func _salva_partita() -> void:
+	if partita == null:
+		return
+	if partita.finita:
+		salvata = ""
+		rete.salva("partita", "")
+		return
+	salvata = JSON.stringify({"modo": modo, "partita": partita.in_dizionario(), "posti": posti_g,
+		"sedie": sedie, "codice": rete.codice, "ultimo": ultimo_atto})
+	rete.salva("partita", salvata)
+
+
+func _riprendi() -> void:
+	var d = JSON.parse_string(salvata)
+	if not d is Dictionary:
+		salvata = ""
+		_mostra_menu()
+		return
+	partita = Partita.new()
+	partita.da_dizionario(d.partita)
+	modo = d.get("modo", "locale")
+	_reimposta_controlli()
+	if modo == "tavolo":
+		posti_g = []
+		for x in d.get("posti", []):
+			posti_g.append(int(x))
+		sedie = {}
+		for k in d.get("sedie", {}):
+			sedie[int(k)] = d.sedie[k]
+		ultimo_atto = str(d.get("ultimo", ""))
+		rete.avvia(str(d.get("codice", "")))
+		_mostra_tavolo()
+	else:
+		_mostra_gioco()
+
+
+func _evento(e: Dictionary) -> void:
+	match e.get("e", ""):
+		"caricato":
+			if e.chiave == "partita":
+				salvata = str(e.j)
+			elif e.chiave == "settori":
+				var l = JSON.parse_string(str(e.j)) if str(e.j) != "" else []
+				settori_utente = l if l is Array else []
+			if _in_menu():
+				_mostra_menu()
+		"stanza":
+			var bits := rete.qr(rete.url)
+			qr_tex = _texture_qr(bits)
+			_pubblica()
+			_mostra_tavolo()
+		"posto":
+			sedie[int(e.i)] = {"uid": e.uid, "nome": e.nome}
+			_pubblica()
+			if partita == null or modo == "tavolo":
+				_mostra_tavolo()
+		"via":
+			sedie.erase(int(e.i))
+			if modo == "tavolo":
+				_mostra_tavolo()
+		"azione":
+			_azione_telefono(e)
+		"errore":
+			if modo == "tavolo":
+				_mostra_tavolo(str(e.msg))
+
+
+func _in_menu() -> bool:
+	return modo == "locale" and partita == null and corpo.get_child_count() > 0 and corpo.get_child(0) is CenterContainer
+
+
+# ------------------------------------------------------------ settori dell'editor
+func _mostra_editor() -> void:
+	partita = null
+	_svuota(corpo)
+	var ed := EditorSettoriScript.new()
+	ed.ui = self
+	ed.set_anchors_preset(Control.PRESET_FULL_RECT)
+	corpo.add_child(ed)
+
+
+func salva_settore(d: Dictionary) -> void:
+	for i in settori_utente.size():
+		if str(settori_utente[i].nome) == str(d.nome):
+			settori_utente[i] = d
+			rete.salva("settori", JSON.stringify(settori_utente))
+			return
+	settori_utente.append(d)
+	rete.salva("settori", JSON.stringify(settori_utente))
+
+
+func elimina_settore(nome: String) -> void:
+	for i in settori_utente.size():
+		if str(settori_utente[i].nome) == nome:
+			settori_utente.remove_at(i)
+			rete.salva("settori", JSON.stringify(settori_utente))
+			return
+
+
+func gioca_settore(nome: String) -> void:
+	for i in settori_utente.size():
+		if str(settori_utente[i].nome) == nome:
+			menu_settore = 1 + settori_pronti.size() + i
+			if settori_utente[i].get("reti", []).any(func(a): return not a.is_empty()) or settori_utente[i].get("bn", []).size() == 2:
+				menu_esterno = true
+	_mostra_menu()
+
+
+# ------------------------------------------------------------ tavolo con i telefoni
+func _apri_tavolo() -> void:
+	modo = "tavolo"
+	partita = null
+	sedie = {}
+	posti_g = []
+	errori = {}
+	ultimo_atto = ""
+	rete.avvia("")
+	_mostra_tavolo()
+
+
+func _texture_qr(bits: String) -> Texture2D:
+	var n := int(round(sqrt(bits.length())))
+	if n < 10:
+		return null
+	var bordo := 3
+	var img := Image.create(n + bordo * 2, n + bordo * 2, false, Image.FORMAT_RGB8)
+	img.fill(Color.WHITE)
+	for y in n:
+		for x in n:
+			if bits[y * n + x] == "1":
+				img.set_pixel(x + bordo, y + bordo, Color.BLACK)
+	img.resize((n + bordo * 2) * 8, (n + bordo * 2) * 8, Image.INTERPOLATE_NEAREST)
+	return ImageTexture.create_from_image(img)
+
+
+func _qr_box(lato: int) -> Control:
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	if qr_tex != null:
+		var tr := TextureRect.new()
+		tr.texture = qr_tex
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.custom_minimum_size = Vector2(lato, lato)
+		vb.add_child(tr)
+	var c := _etichetta("CODICE %s" % rete.codice if rete.codice != "" else "Apro il tavolo...", 22 if lato > 150 else 16, GIALLO, true)
+	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(c)
+	return vb
+
+
+func _mostra_tavolo(errore := "") -> void:
+	_svuota(corpo)
+	if partita == null:
+		_mostra_sala(errore)
+		return
+	var pub: Dictionary = Viste.pubblica(partita, posti_g)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	corpo.add_child(vb)
+	var barra := HBoxContainer.new()
+	barra.add_theme_constant_override("separation", 18)
+	barra.add_child(_etichetta("VII LEGIO", 34, GIALLO, true))
+	var chi: Dictionary = pub.g[pub.turno]
+	var stato := _etichetta("PARTITA FINITA - vince %s" % pub.g[pub.vinc].n if pub.finita else "Mossa %d   -   tocca a %s %s" % [pub.mossa, chi.grado, chi.n], 22)
+	stato.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stato.clip_text = true
+	stato.custom_minimum_size.x = 300
+	barra.add_child(stato)
+	barra.add_child(_bottone("Schermo intero", rete.schermo_intero, 170))
+	barra.add_child(_bottone("Menu", _mostra_menu, 90))
+	vb.add_child(barra)
+	var hb := BoxContainer.new()
+	hb.vertical = verticale
+	hb.add_theme_constant_override("separation", 12)
+	hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(hb)
+	var sx := VBoxContainer.new()
+	sx.add_theme_constant_override("separation", 12)
+	sx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sx.size_flags_stretch_ratio = 0.8
+	hb.add_child(sx)
+	var com := _pannello("UFFICIALI COMANDANTI")
+	com[0].size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sx.add_child(com[0])
+	var stati := {"base": "al pianeta base", "spazio": "in volo", "pianeta": "atterrato", "agganciato": "agganciato da una nave aliena"}
+	for i in pub.g.size():
+		var q: Dictionary = pub.g[i]
+		var riga := HBoxContainer.new()
+		var segno := _etichetta(">" if i == pub.turno and not pub.finita else " ", 22, GIALLO, true)
+		segno.custom_minimum_size.x = 22
+		riga.add_child(segno)
+		var nome := _etichetta("%s %s" % [q.grado, q.n], 21, GIALLO if i == pub.turno else CHIARO)
+		nome.add_theme_font_override("font", font_b)
+		nome.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nome.clip_text = true
+		nome.custom_minimum_size.x = 160
+		riga.add_child(nome)
+		var info := _etichetta("%s, %s   punti %d/%d" % [q.nave, stati.get(q.stato, q.stato), q.punti, q.promo], 17)
+		info.custom_minimum_size.x = 250
+		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		riga.add_child(info)
+		com[1].add_child(riga)
+	var qr := _pannello("ENTRA O RIENTRA")
+	sx.add_child(qr[0])
+	qr[1].add_child(_qr_box(150))
+	var dx := _pannello("SPAZIO COMPUTER - COMUNICAZIONI PUBBLICHE")
+	dx[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dx[0].size_flags_vertical = Control.SIZE_EXPAND_FILL
+	dx[0].size_flags_stretch_ratio = 1.2
+	hb.add_child(dx[0])
+	var rl := RichTextLabel.new()
+	rl.bbcode_enabled = true
+	rl.scroll_active = false
+	rl.scroll_following = true
+	rl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rl.custom_minimum_size = Vector2(380, 200)
+	rl.add_theme_font_size_override("normal_font_size", 19)
+	rl.add_theme_font_size_override("bold_font_size", 19)
+	rl.add_theme_font_override("bold_font", font_b)
+	dx[1].add_child(rl)
+	rl.resized.connect(_riempi_diario_tv.bind(rl, pub.diario))
+	if errore != "":
+		dx[1].add_child(_a_capo(_etichetta(errore, 15, ROSSO), 300))
+
+
+func _riempi_diario_tv(rl: RichTextLabel, voci: Array) -> void:
+	var righe: Array = []
+	for v in voci:
+		righe.append([int(v.m), str(v.t)])
+	riempi_testo(rl, righe)
+
+
+## Riempie un riquadro di testo dal messaggio piu' recente all'indietro, finche' c'e' posto davvero
+## (misurando l'altezza del testo, senza barre di scorrimento). Restituisce quanti messaggi sono entrati.
+func riempi_testo(rl: RichTextLabel, righe: Array, salta := 0) -> int:
+	if not is_instance_valid(rl) or rl.size.y < 20:
+		return 1
+	var blocchi: Array = []
+	var fine := righe.size() - salta
+	for i in range(fine - 1, -1, -1):
+		var t: String = str(righe[i][1]).replace("[", "(").replace("]", ")")
+		var blocco := "[color=#f2c21a][b]M%d[/b][/color]  %s" % [righe[i][0], t]
+		blocchi.push_front(blocco)
+		rl.text = "\n".join(blocchi)
+		if rl.get_content_height() > rl.size.y:
+			# il messaggio piu' vecchio non entra intero: lo accorcio (per leggerlo tutto: Messaggi precedenti)
+			var corto := t
+			var entrato := false
+			while corto.length() > 60:
+				corto = corto.left(int(corto.length() * 0.85))
+				blocchi[0] = "[color=#f2c21a][b]M%d[/b][/color]  %s..." % [righe[i][0], corto]
+				rl.text = "\n".join(blocchi)
+				if rl.get_content_height() <= rl.size.y:
+					entrato = true
+					break
+			if not entrato and blocchi.size() > 1:
+				blocchi.pop_front()
+			break
+	rl.text = "\n".join(blocchi)
+	return maxi(1, blocchi.size())
+
+
+func _mostra_sala(errore: String) -> void:
+	var hb := BoxContainer.new()
+	hb.vertical = verticale
+	hb.add_theme_constant_override("separation", 16)
+	corpo.add_child(hb)
+	var sx := _pannello("")
+	sx[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sx[0].size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hb.add_child(sx[0])
+	sx[1].add_child(_etichetta("VII LEGIO", 56, GIALLO, true))
+	sx[1].add_child(_a_capo(_etichetta("Inquadra il codice con il telefono, oppure apri la pagina qui sotto e scrivi il codice.", 18), 320))
+	var centro := CenterContainer.new()
+	centro.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	centro.add_child(_qr_box(300))
+	sx[1].add_child(centro)
+	if rete.url != "":
+		sx[1].add_child(_a_capo(_etichetta(rete.url, 15, Color("9a978f")), 320))
+	if errore != "":
+		sx[1].add_child(_a_capo(_etichetta("Problema con il collegamento: " + errore, 15, ROSSO), 320))
+	var dx := _pannello("A BORDO")
+	dx[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dx[0].size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hb.add_child(dx[0])
+	var chiavi := sedie.keys()
+	chiavi.sort()
+	if chiavi.is_empty():
+		dx[1].add_child(_etichetta("Nessun comandante ancora.", 18, Color("9a978f")))
+	for k in chiavi:
+		dx[1].add_child(_etichetta("Ufficiale Comandante %s" % sedie[k].nome, 21))
+	var spazio := Control.new()
+	spazio.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	dx[1].add_child(spazio)
+	var est := CheckButton.new()
+	est.text = "Spazio esterno (gioco avanzato)"
+	est.button_pressed = menu_esterno
+	est.custom_minimum_size.y = 40
+	est.toggled.connect(_poni.bind("menu_esterno", func(): pass))
+	dx[1].add_child(est)
+	dx[1].add_child(_contatore("Mosse (0 = fino a Fabius)", menu_mosse, _poni.bind("menu_mosse", _mostra_tavolo.bind("")), 0, 200))
+	var os := OptionButton.new()
+	os.add_item("Settore: generato dallo Spazio Computer")
+	for d in settori_pronti:
+		os.add_item("Settore pronto: %s" % d.nome)
+	for d in settori_utente:
+		os.add_item("Il mio settore: %s" % d.nome)
+	os.selected = clampi(menu_settore, 0, os.item_count - 1)
+	os.custom_minimum_size.y = 40
+	os.item_selected.connect(_poni.bind("menu_settore", func(): pass))
+	dx[1].add_child(os)
+	var via := _bottone("INIZIA L'ESPLORAZIONE", _avvia_tavolo)
+	via.add_theme_font_override("font", font_t)
+	via.custom_minimum_size.y = 56
+	via.disabled = chiavi.is_empty()
+	dx[1].add_child(via)
+	dx[1].add_child(_bottone("Torna al menu", _mostra_menu))
+
+
+func _avvia_tavolo() -> void:
+	var chiavi := sedie.keys()
+	chiavi.sort()
+	if chiavi.is_empty() or partita != null:
+		return
+	var nomi: Array = []
+	posti_g = []
+	for k in chiavi:
+		nomi.append(str(sedie[k].nome))
+		posti_g.append(int(k))
+	partita = Partita.new()
+	partita.inizia(nomi, {"esterno": menu_esterno, "mosse_max": menu_mosse}, int(Time.get_unix_time_from_system()), _settore_scelto())
+	rete.fase("gioco")
+	_pubblica()
+	_salva_partita()
+	_mostra_tavolo()
+
+
+func _azione_telefono(e: Dictionary) -> void:
+	var id := str(e.get("id", ""))
+	if id != "" and ultimo_atto != "" and id <= ultimo_atto:
+		return  # gia' eseguita prima di un'interruzione
+	if id != "":
+		ultimo_atto = id
+	if modo != "tavolo":
+		return
+	if partita == null:
+		if e.k == "via":
+			_avvia_tavolo()
+		return
+	var g := posti_g.find(int(e.s))
+	if g < 0:
+		return
+	var v = JSON.parse_string(str(e.v)) if str(e.v) != "" else ""
+	var err := partita.comando(g, str(e.k), v)
+	if err != "":
+		errori[g] = err
+		eid += 1
+	else:
+		errori.erase(g)
+	_pubblica()
+	_salva_partita()
+	_mostra_tavolo()
+
+
+func _pubblica() -> void:
+	if modo != "tavolo":
+		return
+	if partita == null:
+		rete.stato({"fase": "attesa"})
+		return
+	var seg_vel := {}
+	for g in partita.giocatori.size():
+		var s: int = posti_g[g]
+		if not sedie.has(s):
+			continue
+		var v := Viste.privata(partita, g, errori.get(g, ""), eid if errori.has(g) else 0)
+		seg_vel[str(s)] = Rete.vela(JSON.stringify(v), str(sedie[s].uid) + ":" + rete.codice)
+	rete.stato({"fase": "fine" if partita.finita else "gioco", "pub": Viste.pubblica(partita, posti_g), "seg": seg_vel})
+	if partita.finita:
+		rete.fase("fine")
+
+
 func _avvia_prova(spec: String) -> void:
-	# usato dalle verifiche automatiche: VII_PROVA="seme,esterno,passi"
+	# usato dalle verifiche automatiche: VII_PROVA="seme,esterno,passi" oppure "editor" o "sala"
+	if spec == "editor":
+		_mostra_editor()
+		corpo.get_child(corpo.get_child_count() - 1)._casuale()
+		return
+	if spec == "sala" or spec == "tavolo":
+		modo = "tavolo"
+		sedie = {0: {"uid": "a", "nome": "Notius"}, 1: {"uid": "b", "nome": "Varro"}, 2: {"uid": "c", "nome": "Livia"}}
+		if spec == "tavolo":
+			menu_esterno = true
+			_avvia_tavolo()
+			for _i in 6:
+				for g in 3:
+					partita.comando(g, "allestisci", {"e": 2, "radar": 2, "computer": 1, "serbatoi": 2, "laser": 1, "scudi": 1})
+					partita.comando(g, "rotta", {"seg": [{"n": 4, "dir": ["N", "E", "SO"][g]}]})
+					partita.comando(g, "fine", "")
+			_mostra_tavolo()
+		else:
+			_mostra_tavolo()
+		return
+	if spec.begins_with("vista"):
+		# scrive le viste per provare il telefono senza rete: VII_PROVA="vista,seme,esterno,passi,file"
+		var pz := spec.split(",")
+		_avvia_prova("%s,%s,%s" % [pz[1], pz[2], pz[3]])
+		var pub := Viste.pubblica(partita, [0, 1])
+		pub.g[0].s = 0
+		var f := FileAccess.open(pz[4], FileAccess.WRITE)
+		f.store_string(JSON.stringify({"pub": pub, "v": Viste.privata(partita, 0)}))
+		f.close()
+		get_tree().quit()
+		return
 	var pezzi := spec.split(",")
 	partita = Partita.new()
 	partita.inizia(["Notius", "Varro"], {"esterno": pezzi.size() > 1 and pezzi[1] == "1", "mosse_max": 0}, int(pezzi[0]))
@@ -410,41 +903,19 @@ func _aggiorna_diario() -> void:
 	if diario_lbl == null or not is_instance_valid(diario_lbl):
 		return
 	var g := partita.di_turno
-	var visibili: Array = []
+	var righe: Array = []
 	for v in partita.diario:
 		if partita.finita or v.pub or (v.g == g and not v.t.begins_with("[segreto]")):
-			visibili.append(v)
-	# quante righe entrano nel riquadro: si riempie dal messaggio piu' recente all'indietro
-	var per_riga := maxi(24, int(maxf(diario_lbl.size.x, 380.0) / 8.2))
-	var righe_max := maxi(4, int(maxf(diario_lbl.size.y, 120.0) / 23.5))
-	pagina = clampi(pagina, 0, maxi(0, visibili.size() - 1))
-	var fine := visibili.size() - pagina
-	var righe := 0
-	var blocchi: Array = []
-	var i := fine - 1
-	while i >= 0:
-		var v: Dictionary = visibili[i]
-		var riga: String = v.t.replace("[", "(").replace("]", ")")
-		var servono := int(ceil(float(riga.length() + 5) / per_riga))
-		if righe + servono > righe_max:
-			var libere := righe_max - righe
-			if libere >= 2 or blocchi.is_empty():
-				# un testo lungo (la Guida Incontri) entra accorciato; per leggerlo tutto: Messaggi precedenti
-				riga = riga.left(maxi(40, maxi(1, libere) * per_riga - 14)) + "..."
-				blocchi.append("[color=#f2c21a][b]M%d[/b][/color]  %s" % [v.m, riga])
-			break
-		righe += servono
-		blocchi.append("[color=#f2c21a][b]M%d[/b][/color]  %s" % [v.m, riga])
-		i -= 1
-	mostrati = maxi(1, blocchi.size())
-	blocchi.reverse()
-	diario_lbl.text = "\n".join(blocchi)
+			righe.append([int(v.m), str(v.t).replace("[segreto] ", "")])
+	pagina = clampi(pagina, 0, maxi(0, righe.size() - 1))
+	mostrati = riempi_testo(diario_lbl, righe, pagina)
 
 
 func _errore(msg: String) -> void:
 	if msg != "" and avviso_lbl != null and is_instance_valid(avviso_lbl):
 		avviso_lbl.text = msg
 	elif msg == "":
+		_salva_partita()
 		_aggiorna()
 
 
@@ -480,6 +951,7 @@ func _riga_fine_turno(g: int) -> HBoxContainer:
 
 func _fine_turno() -> void:
 	partita.fine_turno()
+	_salva_partita()
 	_reimposta_controlli()
 	passaggio = partita.giocatori.size() > 1
 	_mostra_gioco()

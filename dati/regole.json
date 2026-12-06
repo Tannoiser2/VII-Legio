@@ -1161,7 +1161,7 @@
    ],
    "val_elim": 0,
    "val_catt": 0,
-   "tec": 3,
+   "tec": 8,
    "f_all": 0,
    "val_all": 0,
    "testo": "Di pari livello civile degli ELPH, ma dotati di maggiore aggressività, data dall'esigenza di difendere i territori \"oasi\" nei deserti dei loro mondi, i Tarils, possono essere tanto ottimi alleati di caccia ai DROGUNS (antilopi tricipiti), quanto nemici irriducibili a seconda della tribù incontrata. A causa della povertà del pianeta su cui vivono conoscono l'esigenza degli scambi commerciali, che costituiscono una sorta di \"tregua sacra\" anche tra tribù in lotta. È perciò possibile fare con essi buoni affari, a patto di non lasciarsi ingannare dalla loro primitiva astuzia. In ogni caso, durante i contatti con i Tarils, una cosa è sempre da evitare: ridere. Nei loro costumi, un atteggiamento simile è considerato semplicemente provocatorio. In caso di riuscita intimidazione, ogni U.C. sarà onorato con grandi statue di terracotta, distrutte in suo ricordo al sorgere della prima luna."
@@ -1275,7 +1275,7 @@
     2,
     2,
     4,
-    3
+    8
    ],
    "arrivi": [
     0,
@@ -1659,6 +1659,7 @@
    "tec": 0,
    "f_all": 0,
    "val_all": 0,
+   "velenoso": true,
    "testo": "Colpiti dalla molteplici teste di questo mostruoso essere, i primi legionari che lo incontrarono lo collegarono al mostro della mitologia greca. Di dimensioni non certo impressionanti, l'HYDRA può essere definito uno degli obiettivi tipo per il comandante di una nave di basso livello. Particolarmente resistente anche nelle atmosfere più diverse, una sua cattura può rendere parecchio, potendolo piazzare presso qualsiasi potente della galassia, che lo usa di solito come animale da guardia nei propri giardini. La sua pericolosità può dipendere più dal numero di HYDRAE presenti nelle zone di atterraggio (soprattutto nei deserti dove scava tane molto profonde nel terreno) che dal suo potenziale di combattimento intrinseco."
   },
   "minos": {
@@ -1896,9 +1897,9 @@
     0,
     0,
     0,
-    2,
-    2,
-    2
+    12,
+    12,
+    12
    ],
    "val_elim": 3,
    "val_catt": 0,
@@ -2250,9 +2251,9 @@
     0,
     0,
     0,
-    0,
-    0,
-    0
+    1,
+    2,
+    3
    ],
    "val_elim": 5,
    "val_catt": 15,
@@ -2756,15 +2757,15 @@
     5,
     3,
     3,
-    0,
-    0
+    -1,
+    -1
    ],
    [
     10,
     5,
     5,
     5,
-    0
+    -1
    ],
    [
     15,

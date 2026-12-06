@@ -36,23 +36,38 @@ marcata nel codice con `[CASA]`. Sono tutte in `motore/Partita.gd` e si cambiano
 15. **Scudi con Equipaggi a terra:** considerati disattivati (la nave vale 2 in difesa) finché
     c'è qualcuno fuori.
 
-## Da verificare sull'originale
+## Verificato sulla ristampa Studio Supernova (2026)
 
-- **Tabella della pietra Rotsa (Nilbog):** nella trascrizione i simboli si sono persi. Qui: con
-  1, 2 o 3 i Nilbog si arrabbiano e attaccano; con 4, 5, 6 i punti della tabella.
-- **Tarils:** il testo parla di commercio ma la scheda tecnica elenca solo intimidazione e
-  ricerca scientifica; qui vale la scheda.
-- **Psico:** il testo li dice interessati agli scambi, la scheda elenca solo l'alleanza; qui
-  vale la scheda.
-- **Hasta:** la scheda originale dice minimo 6 Equipaggi, quella della nuova edizione 5; qui 6.
-- **Cronos:** "F.C. in attacco pari a quello legionario moltiplicato per un dado" è reso come
-  attacco alla pari con perdite e danni moltiplicati per un dado.
-- **Testi della Guida Incontri:** vengono da una trascrizione amatoriale del 2005 e vanno
-  confrontati con il volume originale.
+Le schede tecniche di tutte le 38 razze sono state confrontate con le scansioni del volume
+"Creature" della ristampa. Correzioni rispetto alla trascrizione amatoriale del 2005:
+
+- **Pietra Rotsa (Nilbog):** "nn" vuol dire nessun punto e i Nilbog attaccano. Con 4: 5, 3, 3
+  punti con 1, 2, 3 Equipaggi e attacco con 4 o 5; con 5: 10, 5, 5, 5 e attacco con 5 Equipaggi;
+  con 6: 15, 10, 10, 10, 10.
+- **Tarils:** livello tecnologico 8 (non 3). Le missioni restano intimidazione e ricerca
+  scientifica, come sulla scheda.
+- **Tulii:** presenze con 6 = 8 alieni (non 3).
+- **Litofagus:** arrivi con 4, 5, 6 = 12 (non 2).
+- **Radicales:** arrivi 1-2-3 nessuno, 4 uno, 5 due, 6 tre (prima nessun arrivo).
+- **Hydra:** è velenosa (nota sulla scheda).
+
+Restano come prima, confermati dalla ristampa: Psico solo alleanza (la ristampa stampa
+"F. alleanza 24", evidente refuso: qui vale 4, come nell'originale); Hasta minimo 6 Equipaggi
+(scheda allestimento originale); il regolamento della ristampa è identico a quello del 1982,
+quindi anche il rischio di atterraggio resta come al punto 6.
+
+## Settori pronti
+
+I tre settori (Alderan, Balder Jones, Magna Pericula) vengono dai fogli Excel della Tana dei
+Goblin: 40 x 26 caselle invece di 38 x 25, nessun buco nero. I rischi inventati dall'autore dei
+fogli (fratture temporali, meteoriti, mine) non sono nel regolamento e sono stati tralasciati.
 
 ## Non ancora nel gioco
 
 - Cooperazione fra comandanti (somma dei F.C., soccorso, ricompense in punti).
 - Trasporto degli alieni catturati e casi particolari minori della Guida (per esempio la
   cattura di Subterranei dopo il primo attacco).
-- Espansione Tablin.
+- Espansione Tablin (ora c'è il regolamento completo nella ristampa: nave Gladiator, droide
+  multiuso, punti esperienza e politici, città sotterranee e una nuova Guida Incontri).
+- Varianti della ristampa: modalità esplorativa automatizzata su mappa esagonale, tratti del gioco
+  di ruolo, i giochi Quinto Contatto e Piccole Guerre.

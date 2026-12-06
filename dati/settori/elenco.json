@@ -1,0 +1,17 @@
+[
+ {
+  "file": "alderan.json",
+  "nome": "Settore Alderan",
+  "pianeti": 36
+ },
+ {
+  "file": "balderjones.json",
+  "nome": "Settore Balder Jones",
+  "pianeti": 36
+ },
+ {
+  "file": "magnapericula.json",
+  "nome": "Settore Magna Pericula",
+  "pianeti": 36
+ }
+]
