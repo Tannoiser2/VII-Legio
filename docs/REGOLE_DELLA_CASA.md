@@ -67,8 +67,7 @@ fogli (fratture temporali, meteoriti, mine) non sono nel regolamento e sono stat
 - Cooperazione fra comandanti (somma dei F.C., soccorso, ricompense in punti).
 - Trasporto degli alieni catturati e casi particolari minori della Guida (per esempio la
   cattura di Subterranei dopo il primo attacco).
-- Espansione Tablin (ora c'è il regolamento completo nella ristampa: nave Gladiator, droide
-  multiuso, punti esperienza e politici, città sotterranee e una nuova Guida Incontri).
+- C.A.A. Tablin con i telefoni: per ora si gioca su un solo schermo.
 - Varianti della ristampa: modalità esplorativa automatizzata su mappa esagonale, tratti del gioco
   di ruolo, i giochi Quinto Contatto e Piccole Guerre.
 
@@ -101,5 +100,79 @@ Dal regolamento C.A.A. Tablin, parte speciale, con la II Scheda Informazioni del
   (Celtes) o femmine (Dalmon Reus): il gioco non conosce il sesso dei comandanti.
 - [CASA] Le tavole della II Guida non hanno il legionario di riferimento: le proporzioni nel
   diorama sono stimate dai testi (Storrii giganti, Punii Mesos e Fenic Sures piccoli).
-- Ancora da fare: i rischi spaziali Tablin (fratture temporali, fasce di meteoriti, mine
-  elettroniche e nucleari) e tutto il gioco C.A.A. (Gladiator, Droide, iperspazio, citta' sotterranee).
+
+## C.A.A. Tablin: Cohors Ausiliaria Astralis (opzione del menu "Gioco")
+
+Dal regolamento C.A.A. Tablin (pagine 93-102 della ristampa), dalla scheda nave Gladiator e dalle
+tabelle di pagina 139.
+
+- Gioco avanzato nello spazio Tablin, a tempo: 15 mosse se non se ne sceglie un altro numero.
+  Vince chi ha più punti politici; a parità l'esperienza. Chi è in debito di punti missione
+  vede azzerato il punteggio vittoria. Non ci sono gradi né promozioni.
+- Gladiator: settore di comando corazzato (U.C. e Droide), settore motori con un J.NA
+  indistruttibile (5 parsec), 6 container scelti dall'elenco della scheda (al massimo 3 J.NA in
+  tutto). Niente Equipaggi, niente vecchi Mater, niente Ufficiali Specialisti.
+- Costi in punti missione dalla scheda nave; per il Mater II vale il regolamento (2 punti, la
+  scheda dice 1). La prima dotazione è gratuita; poi si paga ogni pezzo nuovo o da riparare, e
+  3 punti per ogni intervento sul Droide. [CASA] Dopo un ritorno di emergenza si tengono punti
+  missione, esperienza e politici, ma Gladiator e Droide vanno ricomprati.
+- Danni: un esito (6) per danno indica il container colpito. Due container già danneggiati colpiti
+  nello stesso turno distruggono la nave. Il container lasciato vuoto da un missile lanciato non
+  conta come danneggiato. Scudi SOK 6 l'uno (scafo 2), Laser ZIP 11 7 l'uno.
+- Droide: 10 spazi; i colpi (le perdite della tabella B) cadono sugli spazi con un esito (10);
+  due colpi su parti già danneggiate nello stesso turno lo fanno esplodere. F.C. in attacco:
+  braccia laser 1, braccia lanciamissili 2 (una volta, si ricaricano a bordo), Modulo Laser di
+  sbarco 5, Modulo Lanciamissili 5+5 (una volta); difesa 1 (sintopelle) + 3 per braccio scudo +
+  5 col Modulo Lanciamissili + 1 col Modulo Laser. [CASA] Il Droide usa da solo i moduli di sbarco
+  imbarcati e la personalità dell'U.C. si somma come per gli Equipaggi.
+- Programmi BIO, BOT, GEO valgono un punto scienziato ciascuno per gli animali, i vegetali e i
+  minerali; EL si somma al dado della ricerca elettronica; ogni Traduttore +1 al fattore alleanza
+  (massimo 4); ogni Psico Proiettore +1 all'esito dei punti venerazione; il programma meccanico
+  ripara un container a fine turno con un (6) pari o inferiore al numero di MEC. Al massimo
+  quattro programmi o traduttori per tipo.
+- Missili di bordo: Furor Ignis 25 (disintegra: niente punti), Preciso Optima 10+10. [CASA] Si
+  lanciano con il fuoco di bordo, insieme ai laser, contro i bersagli scelti.
+- Duplicatore Imago: con un danno, dispari = colpita l'immagine; niente scudi né Droide a terra.
+- Computer Mater II: tante informazioni quante se ne vogliono; se un (6) è inferiore al numero
+  di richieste del turno, D.N.S. e computer in tilt fino al turno dopo.
+- Capto 9: come il Princeps PSI per reti e distorsioni, e in più ferma la rotta un parsec prima
+  di una Frattura Temporale; fonde con 1, 2 o 3 (6) e il container resta vuoto.
+- Iperspazio (Iperpropulsore): rotta illimitata, niente rischi né avvistamenti lungo il tragitto;
+  un punto errore ogni 10 parsec; se il (10), letto 0-9, è inferiore ai punti errore si esce in un
+  parsec qualsiasi della rotta. Uscire su un pianeta, su un rischio o fuori dalla Tabula Spatii
+  distrugge la nave. [CASA] Lo Spazio Computer sceglie il parsec a caso tra quelli liberi.
+- Rischi Tablin: Fratture Temporali (riportano al punto di partenza della rotta; se era un
+  pianeta, gli alieni sono ostili e la nave li attende a scudi attivati), Fasce di Meteoriti
+  (adiacenti: rotta fino a 5 parsec nessun danno, fino a 10 due, oltre quattro), Mine Elettroniche
+  (sparse: nel tragitto successivo nessun avvistamento), Mine Nucleari (un (6) di danni, a catena
+  sulle mine adiacenti, poi spariscono). [CASA] Il Buco Nero resta su tutti i livelli; su ogni
+  livello lo Spazio Computer aggiunge altri due tipi a caso tra reti, distorsioni e i quattro
+  rischi Tablin, almeno a 2 parsec dai pianeti.
+- Niente navi aliene. Un Guardiano Orbitale (F.C. = (10)) attacca all'atterraggio e al decollo,
+  combattimento contemporaneo sulle tabelle M e N; distrutto all'atterraggio, al decollo non torna.
+  Il M.C.A. raddoppia il fuoco contro guardiani e alieni elettronici. Niente rischi di atterraggio
+  né radioattività. Si usa solo la II Scheda Informazioni e la II Guida Incontri.
+- Punti esperienza: uno per ogni pianeta in cui si è svolta una missione, riuscita o no, al decollo.
+- Nuove missioni: richiesta di informazioni (dopo alleanza, commercio o ricerca con almeno un
+  punto: il pianeta più vicino entro 10 parsec, senza la rotta); duello (alternativo a ogni altra
+  missione; alieno = valore duello + (10), Droide = braccia + personalità + (6); 3 di differenza
+  colpisce e dimezza, 4 uccide; [CASA] l'alieno rifiuta con 1 su (6) e il Droide si arrende al
+  primo colpo; il valore duello variabile si tira con un (6)).
+- Città sotterranee: dopo una missione convenzionale riuscita su un pianeta con vita BIO, l'U.C. a
+  piedi (attacco 3, difesa 4) cerca il passaggio: (6) pari o inferiore all'esperienza. Tutta la
+  visita avviene nello stesso turno; il turno dopo si riparte. [CASA] La razza: con (6) 1 città
+  abbandonata (1 punto politico), 2-3 Duel, 4-5 Nummos, 6 Fagan. [CASA] I quartieri si pescano
+  da un mazzo: villaggio 2 taverne, 2 insulae, 2 guarnigioni; piccola città 2-2-2 e un palazzo;
+  grande città 3-3-3 e due palazzi.
+- Taverna (6 + esperienza, personalità): punti politici; i Fagan raddoppiano a Toroks. Insulae
+  (autoproclamazione): esperienza in più solo su quel pianeta, i negativi sono ferite; vietata coi
+  Nummos. Guarnigione: attaccano per primi; si combatte finché sono tutti eliminati o si fugge.
+  Palazzo: diplomazia (colonna = valore diplomatico: Duel 4, Nummos 3, Fagan (6)), corruzione
+  (colonna = (6) dello S.C.; i Duel sono incorruttibili), duello con la guardia (solo Duel,
+  valore 10, punti politici). Dopo il palazzo le attività finiscono.
+- [CASA] Esiti negativi di taverna e palazzo: si perdono altrettanti punti politici (mai sotto
+  zero) e la visita finisce. Ogni ferita toglie 1 agli esiti successivi su quel pianeta; con 4
+  ferite l'U.C. sviene e il Droide lo riporta a bordo, dove il centro medico lo cura. I Nummos non
+  hanno F.C.: la loro guarnigione vale 5 a soldato.
+- [CASA] Tabella corruzione/diplomazia: alcune caselle stampate hanno perso il segno ("-4/2" si
+  legge -4/-2; alla riga 4 il "+2/+1" fra -1 e -2 si legge -2/+1).

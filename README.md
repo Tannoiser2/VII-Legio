@@ -45,9 +45,14 @@ Fatto e verificato con partite automatiche:
 - sulla TV anche l'ultimo tiro sulle Tabelle Operazioni e la scheda dell'ultimo pianeta;
 - nella Guida Incontri anche la parte 00, l'equipaggiamento della Legio (testi letti con l'OCR).
 
-Da fare:
+Tablin:
 
-- espansione Tablin e varianti della ristampa.
+- "Ai confini dei Tablin": la parte speciale, con la II Guida Incontri nel gioco base;
+- "C.A.A. Tablin": il gioco della Cohors Ausiliaria Astralis, con il Gladiator a container, il
+  Droide Multiuso Veles, rischi spaziali Tablin, iperspazio, guardiani orbitali, duelli, punti
+  esperienza e politici e le città sotterranee (per ora su un solo schermo).
+
+Da fare: C.A.A. con i telefoni; varianti della ristampa.
 
 Strumenti per la grafica: `tools/ritaglia_sagome.py` (sagome scontornate e, con `--scale`,
 le proporzioni creatura/legionario in `dati/scala.json`), `tools/ritaglia_tecnica.py` (tavole

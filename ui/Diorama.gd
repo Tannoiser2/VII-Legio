@@ -31,6 +31,7 @@ var _pedine := {}          # "e<i>" -> Node3D, "a<i>" -> Node3D
 var _prima := {}           # stato precedente, per animare le differenze
 var _tiro_visto := 0
 var _chiave_scena := ""
+var droide := false          # C.A.A.: a terra scende il Droide Multiuso Veles invece degli Equipaggi
 
 
 func _ready() -> void:
@@ -49,6 +50,7 @@ func _ready() -> void:
 
 ## Ricostruisce la scena se cambia pianeta, altrimenti anima le differenze.
 func aggiorna(p: Partita, g: int, scelti: Array) -> void:
+	droide = p.caa()
 	var q: Dictionary = p.gioc(g)
 	if q.stato != "pianeta":
 		return
@@ -370,6 +372,13 @@ func _pedina_equipaggio(i: int, uomini: int) -> Node3D:
 	n.add_child(anello)
 	var posti := [Vector2(-0.24, -0.12), Vector2(0.0, 0.1), Vector2(0.24, -0.12), Vector2(-0.12, 0.3), Vector2(0.12, 0.3), Vector2(0, -0.32)]
 	var tex := Grafica.texture("sagome", "legionario")
+	if droide and Grafica.texture("sagome", "droide") != null and uomini > 0:
+		var dr := _figura(Grafica.texture("sagome", "droide"), ALTO_LEGIONARIO * 1.15, Color("2a2a2e"))
+		dr.position = Vector3(0, 0.07, 0)
+		dr.rotation.y = deg_to_rad(18)
+		dr.name = "U0"
+		n.add_child(dr)
+		uomini = 0
 	for k in mini(uomini, posti.size()):
 		var l := _figura(tex, ALTO_LEGIONARIO, Color("2a2a2e"))
 		l.position = Vector3(posti[k].x, 0.07, posti[k].y)
@@ -377,7 +386,7 @@ func _pedina_equipaggio(i: int, uomini: int) -> Node3D:
 		l.name = "U%d" % k
 		n.add_child(l)
 	var et := Label3D.new()
-	et.text = "E%d  %d" % [i + 1, uomini]
+	et.text = "DROIDE" if droide else "E%d  %d" % [i + 1, uomini]
 	et.font = font
 	et.font_size = 64
 	et.pixel_size = 0.006

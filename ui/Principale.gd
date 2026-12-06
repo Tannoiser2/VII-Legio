@@ -67,12 +67,17 @@ var atterra := false
 var atteggiamento := 0
 var zona_pref := 0
 var in_decollo := false
+var iper := false              # C.A.A.: rotta in iperspazio
+var lancia_fi := false         # C.A.A.: fuoco di bordo con il Furor Ignis
+var lancia_po := false         # C.A.A.: fuoco di bordo con il Preciso Optima
+var imago := false             # C.A.A.: Duplicatore Imago attivato
 var n_sbarco := -1
 var k_bersagli := 0
 var cfg := {}
 var menu_n := 1
 var menu_esterno := false
 var menu_tablin := false      # gioco combinato "Ai confini dei Tablin" (II Guida Incontri)
+var menu_caa := false         # C.A.A. Tablin: Cohors Ausiliaria Astralis (Gladiator e Droide)
 var menu_mosse := 0
 var menu_nomi: Array = ["Notius", "Varro", "Livia", "Cassius", "Drusa", "Marcellus"]
 var menu_settore := 0         # 0 = generato a caso, poi i settori pronti, poi quelli dell'editor
@@ -266,12 +271,15 @@ func _mostra_menu() -> void:
 	est.custom_minimum_size.y = 40
 	est.toggled.connect(_poni.bind("menu_esterno", func(): pass))
 	vb.add_child(est)
-	var tab := CheckButton.new()
-	tab.text = "Ai confini dei Tablin (II Guida Incontri: nuove razze ed elettronici)"
-	tab.button_pressed = menu_tablin
-	tab.custom_minimum_size.y = 40
-	tab.toggled.connect(_poni.bind("menu_tablin", func(): pass))
-	vb.add_child(tab)
+	var gioco := OptionButton.new()
+	gioco.add_item("Gioco: VII Legio")
+	gioco.add_item("Gioco: Ai confini dei Tablin (II Guida Incontri, nuove razze)")
+	gioco.add_item("Gioco: C.A.A. Tablin (Cohors Ausiliaria Astralis, Gladiator e Droide)")
+	gioco.selected = 2 if menu_caa else (1 if menu_tablin else 0)
+	gioco.custom_minimum_size = Vector2(300, 40)
+	gioco.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gioco.item_selected.connect(func(i): menu_tablin = i == 1; menu_caa = i == 2)
+	vb.add_child(gioco)
 	vb.add_child(_contatore("Partita a tempo: mosse (0 = fino a Fabius)", menu_mosse, _poni.bind("menu_mosse", _mostra_menu), 0, 200))
 	var os := OptionButton.new()
 	os.add_item("Settore: generato dallo Spazio Computer")
@@ -512,7 +520,7 @@ func _nuova_partita() -> void:
 		nomi.append(n if n != "" else "Comandante %d" % (i + 1))
 	modo = "locale"
 	partita = Partita.new()
-	partita.inizia(nomi, {"esterno": menu_esterno, "mosse_max": menu_mosse, "tablin": menu_tablin}, int(Time.get_unix_time_from_system()), _settore_scelto())
+	partita.inizia(nomi, {"esterno": menu_esterno, "mosse_max": menu_mosse, "tablin": menu_tablin, "caa": menu_caa}, int(Time.get_unix_time_from_system()), _settore_scelto())
 	_reimposta_controlli()
 	_salva_partita()
 	_mostra_gioco()
@@ -885,6 +893,7 @@ func _mostra_sala(errore: String) -> void:
 	est.custom_minimum_size.y = 40
 	est.toggled.connect(_poni.bind("menu_esterno", func(): pass))
 	dx[1].add_child(est)
+	menu_caa = false  # [la C.A.A. per ora si gioca su un solo schermo]
 	var tab := CheckButton.new()
 	tab.text = "Ai confini dei Tablin"
 	tab.button_pressed = menu_tablin
@@ -1014,7 +1023,7 @@ func _avvia_prova(spec: String) -> void:
 	var pezzi := spec.split(",")
 	partita = Partita.new()
 	partita.inizia(["Notius", "Varro"], {"esterno": pezzi.size() > 1 and pezzi[1] == "1", "mosse_max": 0,
-		"tablin": OS.get_environment("VII_TABLIN") == "1"}, int(pezzi[0]))
+		"tablin": OS.get_environment("VII_TABLIN") == "1", "caa": OS.get_environment("VII_CAA") == "1"}, int(pezzi[0]))
 	_reimposta_controlli()
 	_mostra_gioco()
 	var passi := int(pezzi[2]) if pezzi.size() > 2 else 0
@@ -1075,6 +1084,32 @@ func _avvia_prova(spec: String) -> void:
 			partita.fine_turno()
 			partita.fine_turno()
 		_mostra_gioco()
+	if OS.get_environment("VII_CITTA") != "" and partita != null and partita.gioc(0).stato == "pianeta":
+		# C.A.A.: si forza una visita alle citta' Tablin (VII_CITTA = cerca | citta | quartiere)
+		var q0: Dictionary = partita.gioc(0)
+		var v0: Dictionary = partita.visita_di(0)
+		var pi0: Dictionary = partita.settore.pianeti[q0.pid]
+		pi0.info.vita = "BIO"
+		v0.punti = 3
+		v0.a_terra = []
+		v0.erase("deve_partire")
+		v0.erase("tablin")
+		q0.esp = 6
+		q0.azione_fatta = false
+		q0.ha_mosso = false
+		partita.di_turno = 0
+		if OS.get_environment("VII_CITTA") != "cerca":
+			for _k in 20:
+				partita.azione_pianeta(0, {"tipo": "tablin", "passo": "cerca"})
+				if v0.has("tablin") and v0.tablin.razza != "":
+					break
+				v0.erase("tablin")
+				v0.erase("deve_partire")
+				q0.azione_fatta = false
+			if OS.get_environment("VII_CITTA") == "quartiere":
+				partita.azione_pianeta(0, {"tipo": "tablin", "passo": "citta", "citta": "grande"})
+		passaggio = false
+		_mostra_gioco()
 	if OS.get_environment("VII_EQ") != "" and partita != null and partita.gioc(0).stato == "pianeta":
 		partita.gioc(0).nave.e = [3, 3, 3, 3, 2]
 		partita.visita_di(0).a_terra = [1, 3]
@@ -1106,7 +1141,7 @@ func _mostra_gioco() -> void:
 	# barra in alto
 	var barra := HBoxContainer.new()
 	barra.add_theme_constant_override("separation", 18)
-	barra.add_child(_etichetta("VII LEGIO", 30, GIALLO, true))
+	barra.add_child(_etichetta("C.A.A. TABLIN" if partita.caa() else "VII LEGIO", 30, GIALLO, true))
 	barra_lbl = _etichetta("", 17)
 	barra_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	barra_lbl.clip_text = true
@@ -1210,7 +1245,7 @@ func _mostra_gioco() -> void:
 	sx[1].add_child(rn)
 	vista_righe["nave"] = rn
 	var rb := HBoxContainer.new()
-	var spiega := _etichetta("Tocca un Equipaggio a bordo per sceglierlo, un alieno per la sua scheda. Trascina per girare il campo.", 13, Color("b9b6af"))
+	var spiega := _etichetta("Tocca un alieno per la sua scheda. Trascina per girare il campo." if partita.caa() else "Tocca un Equipaggio a bordo per sceglierlo, un alieno per la sua scheda. Trascina per girare il campo.", 13, Color("b9b6af"))
 	spiega.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	spiega.custom_minimum_size.x = 260
 	spiega.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1287,7 +1322,7 @@ func _mostra_passaggio() -> void:
 	var t := _etichetta("TOCCA A %s" % partita.gioc(g).nome.to_upper(), 40, GIALLO, true)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pan[1].add_child(t)
-	pan[1].add_child(_a_capo(_etichetta("Mossa %d. Il foglio di rotta è personale: passa il dispositivo al %s %s." % [partita.mossa, Partita.GRADI[partita.gioc(g).grado], partita.gioc(g).nome], 17), 520))
+	pan[1].add_child(_a_capo(_etichetta("Mossa %d. Il foglio di rotta è personale: passa il dispositivo al %s." % [partita.mossa, partita._nome(g)], 17), 520))
 	pan[1].add_child(_bottone("SONO PRONTO", _pronto))
 
 
@@ -1303,6 +1338,11 @@ func _aggiorna() -> void:
 			uomini += int(e)
 		nave = "%s: %d uomini, scudi %d, Laser %d, radar %d, computer %d, serbatoi %d" % [s.nome, uomini, n.scudi, n.laser, n.radar, n.computer, n.serbatoi]
 	barra_lbl.text = "Mossa %d   %s %s   Punti %d su %d   %s" % [partita.mossa, Partita.GRADI[p.grado], p.nome, p.punti, int(s.promozione), nave]
+	if partita.caa():
+		var stato_n := "Gladiator da allestire"
+		if not p.nave.is_empty():
+			stato_n = "Gladiator: laser %d, scudi %d, radar %d, J.NA %d%s" % [p.nave.laser, p.nave.scudi, p.nave.radar, p.nave.serbatoi, "" if int(p.nave.e[0]) > 0 else ", Droide distrutto"]
+		barra_lbl.text = "Mossa %d di %d   %s   Missione %d  Esperienza %d  Politici %d   %s" % [partita.mossa, int(partita.opz.mosse_max), partita._nome(g), p.punti, int(p.esp), int(p.pol), stato_n]
 	carta.aggiorna()
 	# appena atterrati si va allo sbarco; dopo un tiro sulle Tabelle Operazioni o una nuova
 	# informazione, si mostra da se' la tabella o la scheda (durante lo sbarco, la tabella sta
@@ -1417,6 +1457,9 @@ func _cfg_per_motore() -> Dictionary:
 
 
 func _azioni_allestimento(g: int) -> void:
+	if partita.caa():
+		_allestimento_caa(g)
+		return
 	_cfg_base(g)
 	var s: Dictionary = partita.scafo(g)
 	var p: Dictionary = partita.gioc(g)
@@ -1470,7 +1513,92 @@ func _azioni_allestimento(g: int) -> void:
 		plancia.mostra(partita, g, cfg.duplicate())  # la planimetria si compone mentre si sceglie
 
 
+## C.A.A.: sei container del Gladiator e dieci spazi del Droide, scelti dagli elenchi della scheda nave.
+func _cfg_caa(g: int) -> void:
+	if cfg.has("cont"):
+		return
+	var n: Dictionary = partita.gioc(g).nave
+	if not n.is_empty() and n.get("caa", false):
+		cfg = {"cont": n.cont.duplicate(), "dmv": n.dmv.duplicate(), "pers": int(partita.gioc(g).pers)}
+	else:
+		cfg = {"cont": ["jna", "z11", "sok", "vss", "m2", "msl"], "dmv": ["bal", "bal", "bs", "bma", "trd", "bio", "geo", "bot", "el", "mec"],
+			"pers": int(partita.gioc(g).pers)}
+
+
+func _scegli_caa(i: int, chiave: String, scelta: int) -> void:
+	var elenco: Array = (Partita.COMP_CAA if chiave == "cont" else Partita.DROIDE_CAA).keys()
+	cfg[chiave][scelta] = "" if i == 0 else elenco[i - 1]
+	_aggiorna_azioni()
+
+
+func _allestimento_caa(g: int) -> void:
+	_cfg_caa(g)
+	var p: Dictionary = partita.gioc(g)
+	azioni.add_child(_etichetta("ALLESTIMENTO DEL GLADIATOR", 20, GIALLO, true))
+	var costo := partita.costo_caa(g, {"cont": cfg.cont, "dmv": cfg.dmv})
+	var spiega := "Prima dotazione a carico della Legio." if not p.get("caa_partito", false) else "Costo in punti missione: %d (ora ne hai %d; il debito si può fare, ma a fine partita azzera la vittoria)." % [costo, p.punti]
+	azioni.add_child(_a_capo(_etichetta("Container 1-6 (un J.NA corazzato è già a bordo; al massimo 3 J.NA in tutto). %s" % spiega, 14), 300))
+	var gc := GridContainer.new()
+	gc.columns = 3
+	gc.add_theme_constant_override("h_separation", 6)
+	gc.add_theme_constant_override("v_separation", 4)
+	azioni.add_child(gc)
+	for i in 6:
+		gc.add_child(_scelta_caa("cont", i, "%d " % (i + 1)))
+	azioni.add_child(_etichetta("DROIDE MULTIUSO VELES (10 spazi, ogni modifica 3 punti)", 15, GIALLO, true))
+	var gd := GridContainer.new()
+	gd.columns = 5
+	gd.add_theme_constant_override("h_separation", 4)
+	gd.add_theme_constant_override("v_separation", 4)
+	azioni.add_child(gd)
+	for i in 10:
+		gd.add_child(_scelta_caa("dmv", i, ""))
+	var riga_fine := HBoxContainer.new()
+	riga_fine.add_theme_constant_override("separation", 12)
+	riga_fine.add_child(_bottone("CONFERMA ALLESTIMENTO", _conferma_allestimento, 260))
+	if not p.pers_scelta:
+		var rp := _contatore("Personalità", cfg.pers, _poni_cfg.bind("pers"), 0, 5)
+		rp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		riga_fine.add_child(rp)
+	azioni.add_child(riga_fine)
+	avviso_lbl.text = partita.controlla_allestimento(g, {"cont": cfg.cont, "dmv": cfg.dmv})
+	if plancia != null and is_instance_valid(plancia) and vista_sx == "nave":
+		plancia.mostra(partita, g, {"cont": cfg.cont.duplicate(), "dmv": cfg.dmv.duplicate()})
+
+
+func _scelta_caa(chiave: String, i: int, prefisso: String) -> OptionButton:
+	var ob := OptionButton.new()
+	var tabella_c: Dictionary = Partita.COMP_CAA if chiave == "cont" else Partita.DROIDE_CAA
+	ob.add_item(prefisso + "vuoto")
+	var k := 1
+	for id in tabella_c:
+		var voce: Dictionary = tabella_c[id]
+		ob.add_item(prefisso + (("%s  %s, costo %d" % [voce.sigla, voce.nome, int(voce.costo)]) if chiave == "cont" else ("%s  %s" % [voce.sigla, voce.nome])))
+		if cfg[chiave][i] == id:
+			ob.selected = k
+		k += 1
+	if cfg[chiave][i] == "":
+		ob.selected = 0
+	# il testo mostrato e' solo la sigla: i nomi completi stanno nell'elenco
+	var sel: String = cfg[chiave][i]
+	ob.text = prefisso + (tabella_c[sel].sigla if sel != "" else "vuoto")
+	ob.fit_to_longest_item = false
+	ob.clip_text = true
+	ob.custom_minimum_size = Vector2(110 if chiave == "cont" else 96, 36)
+	ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ob.add_theme_font_size_override("font_size", 14)
+	ob.item_selected.connect(_scegli_caa.bind(chiave, i))
+	return ob
+
+
 func _conferma_allestimento() -> void:
+	if partita.caa():
+		_cfg_caa(partita.di_turno)
+		var err0 := partita.allestisci(partita.di_turno, {"cont": cfg.cont, "dmv": cfg.dmv, "pers": cfg.pers})
+		if err0 == "":
+			cfg = {}
+		_errore(err0)
+		return
 	_cfg_base(partita.di_turno)
 	var err := partita.allestisci(partita.di_turno, _cfg_per_motore())
 	if err == "":
@@ -1526,6 +1654,18 @@ func _costruttore_rotta(g: int) -> void:
 	canc.add_child(_bottone("Azzera", _azzera_rotta, 100))
 	lato.add_child(canc)
 	var costo := partita.costo_rotta(seg)
+	if partita.caa() and partita.n_caa(g, "is") > 0:
+		var ci := CheckButton.new()
+		ci.text = "Iperspazio: rotta illimitata, un punto errore ogni 10 parsec"
+		ci.button_pressed = iper
+		ci.custom_minimum_size.y = 36
+		ci.toggled.connect(_poni.bind("iper", _aggiorna_azioni))
+		azioni.add_child(ci)
+	else:
+		iper = false
+	if iper:
+		azioni.add_child(_a_capo(_etichetta("Rotta in iperspazio: %s   (%d parsec, %d punti errore). Non uscire su pianeti, rischi o fuori dalla zona!" % [_testo_rotta(), costo, costo / 10], 16, GIALLO), 300))
+		return
 	azioni.add_child(_a_capo(_etichetta("Rotta: %s   (%d parsec su %d)" % [_testo_rotta(), costo, massimi], 16, ROSSO if costo > massimi else CHIARO), 300))
 	var att := CheckButton.new()
 	att.text = "Rotta di atterraggio (termina su un pianeta)"
@@ -1578,7 +1718,10 @@ func _azioni_volo(g: int) -> void:
 	# informazioni dai computer di bordo
 	if not p.visti.is_empty() and not p.nave.is_empty():
 		var riga := HBoxContainer.new()
-		riga.add_child(_etichetta("Computer %d su %d:" % [p.info_usate, p.nave.computer], 15))
+		if partita.caa():
+			riga.add_child(_etichetta("Mater II: %s" % ("in tilt" if p.info_usate >= 99 else ("%d richieste" % p.info_usate)) if p.nave.computer > 0 else "Nessun Mater II", 15))
+		else:
+			riga.add_child(_etichetta("Computer %d su %d:" % [p.info_usate, p.nave.computer], 15))
 		var quanti := 0
 		for pid in p.visti:
 			var pi: Dictionary = partita.settore.pianeti[pid]
@@ -1586,7 +1729,7 @@ func _azioni_volo(g: int) -> void:
 				continue
 			quanti += 1
 			var b := _bottone("Info pianeta %d" % (pid + 1), func(): _errore(partita.chiedi_info(g, pid)), 150)
-			b.disabled = p.info_usate >= p.nave.computer
+			b.disabled = p.info_usate >= p.nave.computer if not partita.caa() else (p.nave.computer <= 0 or p.info_usate >= 99)
 			riga.add_child(b)
 		if quanti > 0:
 			azioni.add_child(riga)
@@ -1609,10 +1752,11 @@ func _esegui_rotta() -> void:
 	if seg.is_empty():
 		_errore("Dichiara almeno un tratto di rotta.")
 		return
-	var err := partita.rotta(g, seg, atterra, _atteggiamento_scelto(g) if atterra else {})
+	var err := partita.rotta(g, seg, atterra and not iper, _atteggiamento_scelto(g) if atterra and not iper else {}, iper)
 	if err == "":
 		seg = []
 		atterra = false
+		iper = false
 		pagina = 0
 	_errore(err)
 
@@ -1644,6 +1788,9 @@ func _azione_bottone(g: int, pi: Dictionary, nome: String, az: Dictionary, conte
 
 
 func _azioni_pianeta(g: int) -> void:
+	if partita.caa():
+		_azioni_pianeta_caa(g)
+		return
 	var p: Dictionary = partita.gioc(g)
 	var pi: Dictionary = partita.settore.pianeti[p.pid]
 	var v: Dictionary = partita.visita_di(g)
@@ -1728,14 +1875,187 @@ func _azioni_pianeta(g: int) -> void:
 	azioni.add_child(fine)
 
 
+const NOMI_MISSIONE_CAA := {"cattura": "Cattura", "alleanza": "Alleanza", "commercio": "Commercio",
+	"ricerca": "Ricerca scientifica", "ricerca_el": "Ricerca elettronica", "raccolta": "Raccolta",
+	"duello": "Sfida a duello", "informazioni": "Chiedi notizie"}
+
+
+func _azioni_pianeta_caa(g: int) -> void:
+	var p: Dictionary = partita.gioc(g)
+	var pi: Dictionary = partita.settore.pianeti[p.pid]
+	var v: Dictionary = partita.visita_di(g)
+	if v.has("tablin") and not v.tablin.fine:
+		_azioni_citta(g, pi, v)
+		return
+	var inc: Dictionary = partita.incontro_di(g)
+	var c: Dictionary = partita.creatura_di(pi)
+	var cid := Viste.id_illustrazione(pi)
+	var testa := HBoxContainer.new()
+	testa.add_theme_constant_override("separation", 10)
+	azioni.add_child(testa)
+	var im := _illustrazione("creature", cid, Vector2(120, 120))
+	if im:
+		im.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		testa.add_child(im)
+	var colonna := VBoxContainer.new()
+	colonna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	testa.add_child(colonna)
+	colonna.add_child(_etichetta("ATTERRATO SUL PIANETA %d" % (pi.id + 1), 20, GIALLO, true))
+	var stato := "Nessun alieno presente."
+	if not inc.is_empty() and not inc.alieni.is_empty():
+		stato = "%d %s, %s." % [inc.alieni.size(), c.nome, "OSTILI" if inc.ostili else "non ostili"]
+	var droide_txt := "distrutto" if int(p.nave.e[0]) <= 0 else ("a terra" if not v.a_terra.is_empty() else "a bordo")
+	stato += "  Droide %s.  Punti da riportare a bordo: %d." % [droide_txt, v.punti]
+	colonna.add_child(_a_capo(_etichetta(stato, 15), 240))
+	if cid != "":
+		colonna.add_child(_bottone("Leggi la Guida Incontri", _apri_guida.bind(cid, "gioco"), 240))
+	if p.azione_fatta:
+		azioni.add_child(_riga_fine_turno(g))
+		return
+	if in_decollo:
+		_costruttore_rotta(g)
+		var rd := HBoxContainer.new()
+		rd.add_child(_bottone("ESEGUI IL DECOLLO", func(): _decolla(g), 240))
+		rd.add_child(_bottone("Annulla", _decollo_modo.bind(false), 110))
+		azioni.add_child(rd)
+		return
+	if v.get("deve_partire", false):
+		azioni.add_child(_a_capo(_etichetta("L'U.C. è tornato a bordo: ora si riparte.", 16), 240))
+		var fine0 := _riga_fine_turno(g)
+		var dec0 := _bottone("DECOLLO", _decollo_modo.bind(true), 140)
+		fine0.add_child(dec0)
+		fine0.move_child(dec0, 0)
+		azioni.add_child(fine0)
+		return
+	var scelti: Array = [0] if v.a_terra.is_empty() and int(p.nave.e[0]) > 0 else []
+	var opzioni := HBoxContainer.new()
+	opzioni.add_theme_constant_override("separation", 10)
+	var n_alieni: int = inc.get("alieni", []).size()
+	var c2 := _contatore("Bersagli (0 = tutti)", k_bersagli, _poni.bind("k_bersagli", _aggiorna_azioni), 0, n_alieni)
+	c2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	opzioni.add_child(c2)
+	for spunta in [["F.I.", "lancia_fi", "fi"], ["P.O.", "lancia_po", "po"], ["Imago", "imago", "b22"]]:
+		if partita.n_caa(g, spunta[2]) > 0:
+			var cb := CheckButton.new()
+			cb.text = spunta[0]
+			cb.button_pressed = get(spunta[1])
+			cb.toggled.connect(_poni.bind(spunta[1], _aggiorna_azioni))
+			opzioni.add_child(cb)
+	azioni.add_child(opzioni)
+	var griglia := GridContainer.new()
+	griglia.columns = 3
+	griglia.add_theme_constant_override("h_separation", 6)
+	griglia.add_theme_constant_override("v_separation", 6)
+	azioni.add_child(griglia)
+	_azione_bottone(g, pi, "Attendi (scudi)", {"tipo": "attendi", "scudi": true, "imago": imago}, griglia)
+	_azione_bottone(g, pi, "Sbarca il Droide", {"tipo": "sbarca", "equipaggi": scelti}, griglia)
+	_azione_bottone(g, pi, "Reimbarca", {"tipo": "reimbarca"}, griglia)
+	_azione_bottone(g, pi, "Fuoco di bordo", {"tipo": "fuoco", "con": "nave", "k": k_bersagli, "scudi": true, "fi": lancia_fi, "po": lancia_po, "imago": imago}, griglia)
+	_azione_bottone(g, pi, "Fuoco del Droide", {"tipo": "fuoco", "con": "equipaggi", "equipaggi": scelti, "k": k_bersagli}, griglia)
+	var missioni: Array = c.get("missioni", []).duplicate()
+	if pi.info.extra != "" and pi.info.sap == "":
+		missioni.append("raccolta")
+	missioni.append("informazioni")
+	for m in missioni:
+		if m == "intimidazione":
+			_azione_bottone(g, pi, "Intimidisci (nave)", {"tipo": "missione", "missione": m, "con": "nave"}, griglia)
+			_azione_bottone(g, pi, "Intimidisci (Droide)", {"tipo": "missione", "missione": m, "con": "equipaggi", "equipaggi": scelti}, griglia)
+		elif NOMI_MISSIONE_CAA.has(m):
+			_azione_bottone(g, pi, NOMI_MISSIONE_CAA[m], {"tipo": "missione", "missione": m, "equipaggi": scelti, "resa": true}, griglia)
+	_azione_bottone(g, pi, "Nuovo atterraggio", {"tipo": "riatterra", "zona": Partita.ZONE[zona_pref]}, griglia)
+	var bt := _bottone("Cerca i Tablin", _fai_azione.bind(g, {"tipo": "tablin", "passo": "cerca"}))
+	bt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bt.clip_text = true
+	bt.custom_minimum_size.x = 150
+	var motivo := partita.tablin_possibile(g)
+	bt.disabled = motivo != ""
+	bt.tooltip_text = motivo
+	griglia.add_child(bt)
+	var fine := _riga_fine_turno(g)
+	var dec := _bottone("DECOLLO", _decollo_modo.bind(true), 140)
+	fine.add_child(dec)
+	fine.move_child(dec, 0)
+	azioni.add_child(fine)
+
+
+## C.A.A.: l'U.C. a piedi nelle pianure sotterranee dei Tablin, quartiere per quartiere.
+func _azioni_citta(g: int, pi: Dictionary, v: Dictionary) -> void:
+	var p: Dictionary = partita.gioc(g)
+	var t: Dictionary = v.tablin
+	var razza: Dictionary = regole.creature[t.razza]
+	var testa := HBoxContainer.new()
+	testa.add_theme_constant_override("separation", 10)
+	azioni.add_child(testa)
+	var im := _illustrazione("creature", t.razza, Vector2(120, 120))
+	if im:
+		im.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		testa.add_child(im)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	testa.add_child(col)
+	var titolo := "PIANURE SOTTERRANEE DEI %s" % str(razza.nome).to_upper()
+	if t.quartiere != "":
+		titolo = "%s - %s" % [str(Partita.NOMI_CITTA[t.citta]).to_upper(), str(Partita.NOMI_QUARTIERE[t.quartiere]).to_upper()]
+	col.add_child(_a_capo(_etichetta(titolo, 19, GIALLO, true), 240))
+	var info := "Esperienza %d%s, ferite %d, punti politici %d." % [int(p.esp), (" (+%d qui)" % t.esp_extra) if int(t.esp_extra) > 0 else "", int(t.ferite), int(p.pol)]
+	if t.quartiere == "guarnigione":
+		info += "  Soldati rimasti: %d." % t.guardie.size()
+	if t.quartiere != "" and t.quartiere != "palazzo":
+		info += "  Quartieri ancora da scoprire: %d." % t.mazzo.size()
+	col.add_child(_a_capo(_etichetta(info, 15), 240))
+	col.add_child(_bottone("Leggi la Guida Incontri", _apri_guida.bind(t.razza, "gioco"), 240))
+	var griglia := GridContainer.new()
+	griglia.columns = 3
+	griglia.add_theme_constant_override("h_separation", 6)
+	griglia.add_theme_constant_override("v_separation", 6)
+	azioni.add_child(griglia)
+	var passi: Array = []
+	if t.citta == "":
+		passi = [["Villaggio", {"passo": "citta", "citta": "villaggio"}], ["Piccola città", {"passo": "citta", "citta": "piccola"}],
+			["Grande città", {"passo": "citta", "citta": "grande"}]]
+	else:
+		match t.quartiere:
+			"taverna":
+				passi.append(["Bevi e chiacchiera", {"passo": "agisci", "cosa": "beve"}])
+				if razza.get("toroks", false):
+					passi.append(["Gioca a Toroks", {"passo": "agisci", "cosa": "toroks"}])
+			"insulae":
+				passi.append(["Autoproclamazione", {"passo": "agisci", "cosa": "autoproclamazione"}])
+			"guarnigione":
+				passi.append(["Combatti", {"passo": "agisci", "cosa": "combatti"}])
+				passi.append(["Fuggi alla nave", {"passo": "agisci", "cosa": "fuggi"}])
+			"palazzo":
+				passi.append(["Proposta diplomatica", {"passo": "agisci", "cosa": "diplomazia"}])
+				if not razza.get("incorruttibili", false):
+					passi.append(["Corruzione", {"passo": "agisci", "cosa": "corruzione"}])
+				if razza.missioni.has("duello"):
+					passi.append(["Duello con la guardia", {"passo": "agisci", "cosa": "duello", "resa": true}])
+		if t.ok and t.quartiere != "palazzo":
+			passi.append(["Altro quartiere", {"passo": "prosegui"}])
+		if t.quartiere != "guarnigione":
+			passi.append(["Torna alla nave", {"passo": "esci"}])
+	for ps in passi:
+		var az: Dictionary = ps[1].duplicate()
+		az["tipo"] = "tablin"
+		var b := _bottone(ps[0], _fai_azione.bind(g, az))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.x = 150
+		b.clip_text = true
+		if az.get("cosa", "") != "" and t.fatte.has(az.cosa):
+			b.disabled = true
+			b.tooltip_text = "La stessa missione non si ripete nello stesso quartiere."
+		griglia.add_child(b)
+
+
 func _decolla(g: int) -> void:
 	if seg.is_empty():
 		_errore("Per decollare dichiara una rotta di almeno 1 parsec.")
 		return
-	var err := partita.azione_pianeta(g, {"tipo": "decolla", "segmenti": seg, "atterra": atterra, "atteggiamento": _atteggiamento_scelto(g) if atterra else {}})
+	var err := partita.azione_pianeta(g, {"tipo": "decolla", "segmenti": seg, "atterra": atterra and not iper, "atteggiamento": _atteggiamento_scelto(g) if atterra and not iper else {}, "is": iper})
 	if err == "":
 		seg = []
 		atterra = false
+		iper = false
 		in_decollo = false
 		pagina = 0
 	_errore(err)

@@ -69,6 +69,9 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("131316"))
 	if partita == null or font == null:
 		return
+	if partita.caa():
+		_disegna_caa()
+		return
 	var q: Dictionary = partita.gioc(giocatore)
 	var s: Dictionary = partita.scafo(giocatore)
 	var marg := 10.0
@@ -486,3 +489,130 @@ func _get_tooltip(at: Vector2) -> String:
 		if c.r.has_point(at):
 			return c.t
 	return ""
+
+
+
+# ------------------------------------------------------ C.A.A.: Gladiator e Droide
+## Le tessere della planimetria per i componenti dei container del Gladiator.
+const TESSERA_CAA := {"jna": "serbatoi", "is": "ho12", "po": "magazzino", "fi": "magazzino", "z11": "laser",
+	"sok": "scudi", "m2": "computer", "mls": "camera_stagna", "msl": "camera_stagna", "vss": "radar",
+	"c9": "radar", "b22": "sil4", "tot": "tot", "mca": "computer", "": "libero"}
+
+
+func _disegna_caa() -> void:
+	var q: Dictionary = partita.gioc(giocatore)
+	var marg := 10.0
+	draw_string(font_b, Vector2(marg, marg + 20), "GLADIATOR E DROIDE MULTIUSO VELES", HORIZONTAL_ALIGNMENT_LEFT, size.x - 2 * marg, 20, GIALLO)
+	draw_string(font, Vector2(marg, marg + 42), "Proconsul %s - %s" % [q.nome, _dove(q)], HORIZONTAL_ALIGNMENT_LEFT, size.x - 2 * marg, 14, Color("b9b6af"))
+	var n: Dictionary = q.nave
+	var cont: Array = ["", "", "", "", "", ""]
+	var rotti: Array = [false, false, false, false, false, false]
+	var dmv: Array = ["", "", "", "", "", "", "", "", "", ""]
+	var dmv_rotti: Array = [false, false, false, false, false, false, false, false, false, false]
+	var vivo := true
+	var giu := false
+	if not cfg_prova.is_empty():
+		cont = cfg_prova.get("cont", cont)
+		dmv = cfg_prova.get("dmv", dmv)
+	elif not n.is_empty():
+		cont = n.cont
+		rotti = n.rotti
+		dmv = n.dmv
+		dmv_rotti = n.dmv_rotti
+		vivo = int(n.e[0]) > 0
+		if q.stato == "pianeta":
+			giu = not partita.visita_di(giocatore).get("a_terra", []).is_empty()
+	var foglio := Rect2(marg, marg + 54, size.x - 2 * marg, size.y - marg * 2 - 54 - 26)
+	draw_rect(foglio, Color("1a1b1f"))
+	var area := foglio.grow(-8)
+	var alto_nave := area.size.y * 0.58
+	_nave_caa(Rect2(area.position, Vector2(area.size.x, alto_nave)), cont, rotti)
+	_droide_caa(Rect2(area.position + Vector2(0, alto_nave + 8), Vector2(area.size.x, area.size.y - alto_nave - 8)), dmv, dmv_rotti, vivo, giu)
+	var testo := "Punti missione %d   -   esperienza %d   -   punti politici %d" % [int(q.punti), int(q.get("esp", 0)), int(q.get("pol", 0))]
+	if n.is_empty() and cfg_prova.is_empty():
+		testo = "Gladiator da allestire al pianeta base: 6 container, un J.NA corazzato e il Droide."
+	elif not n.is_empty():
+		testo += "   -   autonomia %d parsec" % (int(n.serbatoi) * 5)
+	draw_string(font, Vector2(marg, size.y - marg - 2), testo, HORIZONTAL_ALIGNMENT_LEFT, size.x - 2 * marg, 14, Color("b9b6af"))
+
+
+func _nave_caa(area: Rect2, cont: Array, rotti: Array) -> void:
+	# ponte corazzato a prua (U.C. e Droide), 3 + 3 container ai lati del corridoio, motori con il J.NA corazzato
+	var k_corr := 0.42
+	var k_fondo := 0.66
+	var largo := 2.0 + k_corr
+	var cella := minf(area.size.x / (3.0 + 2.0 * largo * k_fondo), area.size.y / largo)
+	var corr := cella * k_corr
+	var tot_largo := cella * 2.0 + corr
+	var fondo := tot_largo * k_fondo
+	var tot_lungo := cella * 3.0 + fondo * 2.0
+	var o := area.position + Vector2((area.size.x - tot_lungo) / 2.0, (area.size.y - tot_largo) / 2.0)
+	draw_rect(Rect2(o, Vector2(tot_lungo, tot_largo)).grow(6), Color(0, 0, 0, 0.35))
+	var avanti := Vector2(1, 0)
+	_tessera("ponte", Rect2(o, Vector2(fondo, tot_largo)), avanti, false, Rect2(0, 0, 1, k_fondo))
+	_tessera("motori", Rect2(o + Vector2(fondo + cella * 3.0, 0), Vector2(fondo, tot_largo)), -avanti, false, Rect2(0, 0, 1, k_fondo))
+	_cartellino(Rect2(o, Vector2(fondo, tot_largo)), "COMANDO", Color("e9e6df"))
+	_cartellino(Rect2(o + Vector2(fondo + cella * 3.0, 0), Vector2(fondo, tot_largo)), "J.NA", Color("e9e6df"))
+	_celle.append({"r": Rect2(o, Vector2(fondo, tot_largo)), "t": "Settore di comando corazzato: l'U.C. e il Droide"})
+	_celle.append({"r": Rect2(o + Vector2(fondo + cella * 3.0, 0), Vector2(fondo, tot_largo)), "t": "Settore motori corazzato: J.NA indistruttibile"})
+	var cr := Rect2(o + Vector2(fondo - cella * 0.1, cella), Vector2(cella * 3.2, corr))
+	draw_rect(cr, Color("4a4237"))
+	for k in 3:
+		_tessera("corridoio", Rect2(o + Vector2(fondo + k * cella, cella), Vector2(cella, corr)), Vector2(0, 1))
+	for i in 6:
+		var basso := i >= 3
+		var r := Rect2(o + Vector2(fondo + (i % 3) * cella, cella + corr if basso else 0.0), Vector2(cella, cella))
+		var id: String = cont[i]
+		var nome: String = "distrutto" if rotti[i] else TESSERA_CAA.get(id, "libero")
+		if Grafica.texture("planimetria", nome) == null:
+			nome = "libero"
+		_tessera(nome, r, Vector2(0, -1) if basso else Vector2(0, 1))
+		var sigla: String = Partita.COMP_CAA[id].sigla if id != "" else ""
+		_cartellino(r, "%d %s" % [i + 1, sigla], GIALLO)
+		if rotti[i]:
+			_banda(r, "DISTRUTTO", ROSSO)
+		_celle.append({"r": r, "t": "Container %d: %s%s" % [i + 1, Partita.COMP_CAA[id].nome if id != "" else "vuoto", " (distrutto)" if rotti[i] else ""]})
+
+
+func _cartellino(r: Rect2, testo: String, col: Color) -> void:
+	var fs := int(clampf(r.size.x * 0.12, 9, 16))
+	var w := font_b.get_string_size(testo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 10
+	var cart := Rect2(r.position + Vector2(r.size.x * 0.08, r.size.y * 0.08), Vector2(w, fs + 8))
+	draw_rect(cart, Color(0.08, 0.08, 0.09, 0.82))
+	draw_string(font_b, cart.position + Vector2(5, fs + 2), testo, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+
+
+func _droide_caa(area: Rect2, dmv: Array, rotti: Array, vivo: bool, giu: bool) -> void:
+	# la scheda del Droide: la sua figura e i dieci spazi con le sigle dei componenti
+	var tex := Grafica.texture("sagome", "droide")
+	var x0 := area.position.x
+	if tex != null:
+		var h := area.size.y
+		var w := h * float(tex.get_width()) / float(tex.get_height())
+		var rf := Rect2(area.position, Vector2(w, h))
+		draw_texture_rect(tex, rf, false, Color.WHITE if vivo else Color(0.5, 0.35, 0.3))
+		if not vivo:
+			_banda(rf, "DISTRUTTO", ROSSO)
+		elif giu:
+			_banda(rf, "A TERRA", GIALLO)
+		_celle.append({"r": rf, "t": "Droide Multiuso Veles%s" % ("" if vivo else " (distrutto)")})
+		x0 += w + 12
+	var larg := area.position.x + area.size.x - x0
+	var cw := larg / 5.0
+	var ch := minf(area.size.y / 2.0, cw * 0.8)
+	var y0 := area.position.y + (area.size.y - ch * 2.0) / 2.0
+	var fs := int(clampf(ch * 0.24, 10, 18))
+	for i in 10:
+		var r := Rect2(Vector2(x0 + (i % 5) * cw, y0 + (i / 5) * ch), Vector2(cw, ch)).grow(-3)
+		draw_rect(r, Color("2b2c31"))
+		draw_rect(r, Color("57585f"), false, 1.5)
+		draw_string(font, r.position + Vector2(6, fs + 2), str((i + 1) % 10), HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs * 0.8), Color("8d8a84"))
+		var id: String = dmv[i]
+		if id != "":
+			var sigla: String = Partita.DROIDE_CAA[id].sigla
+			var tw := font_b.get_string_size(sigla, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			draw_string(font_b, Vector2(r.get_center().x - tw / 2.0, r.get_center().y + fs * 0.45), sigla, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, GIALLO if not rotti[i] else Color("8d8a84"))
+		if rotti[i]:
+			draw_line(r.position + Vector2(6, 6), r.end - Vector2(6, 6), ROSSO, 3.0)
+			draw_line(Vector2(r.end.x - 6, r.position.y + 6), Vector2(r.position.x + 6, r.end.y - 6), ROSSO, 3.0)
+		_celle.append({"r": r, "t": "Droide, spazio %d: %s%s" % [(i + 1) % 10, Partita.DROIDE_CAA[id].nome if id != "" else "vuoto", " (danneggiato)" if rotti[i] else ""]})
