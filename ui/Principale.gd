@@ -62,6 +62,10 @@ var errori := {}              # comandante -> ultimo rifiuto dello Spazio Comput
 var eid := 0
 var ultimo_atto := ""
 var qr_tex: Texture2D
+# Guida Incontri illustrata
+var guida: Array = []         # [{id, nome, rif, testo}] in ordine di pagina
+var guida_i := 0
+var guida_da := "menu"        # dove si torna: "menu" o "gioco"
 
 
 func _ready() -> void:
@@ -87,6 +91,9 @@ func _ready() -> void:
 			settori_pronti.append(d)
 	rete.carica("settori")
 	rete.carica("partita")
+	var gs := FileAccess.get_file_as_string("user://grafica.txt").strip_edges()
+	if gs != "" and Grafica.serie_disponibili().has(gs):
+		Grafica.serie = gs
 	if OS.get_environment("VII_SCATTO") != "":
 		_scatta.call_deferred(OS.get_environment("VII_SCATTO"))
 	var seme_prova := OS.get_environment("VII_PROVA")
@@ -243,7 +250,13 @@ func _mostra_menu() -> void:
 	os.selected = menu_settore
 	os.custom_minimum_size.y = 40
 	os.item_selected.connect(_poni.bind("menu_settore", func(): pass))
-	vb.add_child(os)
+	os.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	os.custom_minimum_size.x = 300
+	var riga_os := HBoxContainer.new()
+	riga_os.add_theme_constant_override("separation", 8)
+	riga_os.add_child(os)
+	riga_os.add_child(_scelta_serie())
+	vb.add_child(riga_os)
 	# su questo schermo
 	var loc := _pannello("SU QUESTO SCHERMO")
 	vb.add_child(loc[0])
@@ -277,10 +290,154 @@ func _mostra_menu() -> void:
 	ed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ed.custom_minimum_size.y = 50
 	riga.add_child(ed)
+	var gu := _bottone("GUIDA INCONTRI", _apri_guida.bind("", "menu"))
+	gu.add_theme_font_override("font", font_t)
+	gu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gu.custom_minimum_size.y = 50
+	riga.add_child(gu)
 	vb.add_child(riga)
 	if rete.telefoni_possibili():
 		vb.add_child(_a_capo(_etichetta("Tavolo con i telefoni: questo schermo (meglio una TV) mostra solo ciò che è pubblico; ogni comandante entra inquadrando il QR code e gioca dal telefono, anche da lontano.", 13, Color("9a978f")), 560))
 	vb.add_child(_a_capo(_etichetta("VII Legio è un gioco di Marco Donadoni illustrato da Silvio Cadelo, International Team 1982. Versione digitale non ufficiale.", 12, Color("8d8a84")), 560))
+
+
+# ---------------------------------------------------------- illustrazioni
+func _scelta_serie() -> OptionButton:
+	var o := OptionButton.new()
+	var serie := Grafica.serie_disponibili()
+	for s in serie:
+		o.add_item("Illustrazioni: " + Grafica.nome_serie(s))
+	o.selected = maxi(0, serie.find(Grafica.serie))
+	o.custom_minimum_size = Vector2(260, 40)
+	o.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	o.tooltip_text = "Le immagini che mancano nella serie scelta vengono prese dall'originale."
+	o.item_selected.connect(_cambia_serie)
+	return o
+
+
+func _cambia_serie(i: int) -> void:
+	Grafica.serie = Grafica.serie_disponibili()[i]
+	var f := FileAccess.open("user://grafica.txt", FileAccess.WRITE)
+	if f:
+		f.store_string(Grafica.serie)
+	if modo == "tavolo" and partita != null:
+		_pubblica()
+		_mostra_tavolo()
+
+
+## Un'illustrazione della serie scelta in una cornice color carta; null se non c'e'.
+func _illustrazione(cat: String, id: String, minimo: Vector2) -> Control:
+	var tex := Grafica.texture(cat, id) if id != "" else null
+	if tex == null:
+		return null
+	var cornice := PanelContainer.new()
+	var sb := _scatola(Color("f3f0e8"))
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	cornice.add_theme_stylebox_override("panel", sb)
+	var tr := TextureRect.new()
+	tr.texture = tex
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.custom_minimum_size = minimo
+	tr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tr.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cornice.add_child(tr)
+	return cornice
+
+
+func _carica_guida() -> void:
+	if not guida.is_empty():
+		return
+	var R := Partita.carica_regole()
+	for cid in R.creature:
+		var c: Dictionary = R.creature[cid]
+		guida.append({"id": cid, "nome": c.nome, "rif": str(c.rif), "testo": c.testo})
+	guida.append({"id": "oz", "nome": "Minerali di Oz", "rif": "1/9", "testo": R.speciali.oz.testo})
+	guida.append({"id": "secor", "nome": "Piante Secor", "rif": "2/13", "testo": R.speciali.secor.testo})
+	guida.sort_custom(func(a, b):
+		var pa: PackedStringArray = a.rif.split("/")
+		var pb: PackedStringArray = b.rif.split("/")
+		return int(pa[0]) * 100 + int(pa[1]) < int(pb[0]) * 100 + int(pb[1]))
+
+
+func _apri_guida(id: String, da: String) -> void:
+	_carica_guida()
+	guida_da = da
+	for i in guida.size():
+		if guida[i].id == id:
+			guida_i = i
+	_mostra_guida()
+
+
+func _mostra_guida() -> void:
+	_svuota(corpo)
+	var voce: Dictionary = guida[guida_i]
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	corpo.add_child(vb)
+	var barra := HBoxContainer.new()
+	barra.add_theme_constant_override("separation", 10)
+	var titolo := _etichetta("GUIDA INCONTRI", 30, GIALLO, true)
+	if verticale:
+		vb.add_child(titolo)  # in piedi il titolo sta sopra, altrimenti la barra non entra
+	else:
+		barra.add_child(titolo)
+	var elenco := OptionButton.new()
+	for v in guida:
+		elenco.add_item("%s  %s" % [v.rif, v.nome])
+	elenco.selected = guida_i
+	elenco.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	elenco.custom_minimum_size = Vector2(220, 40)
+	elenco.item_selected.connect(func(i): guida_i = i; _mostra_guida())
+	barra.add_child(elenco)
+	barra.add_child(_bottone("Precedente", func(): guida_i = posmod(guida_i - 1, guida.size()); _mostra_guida(), 120))
+	barra.add_child(_bottone("Seguente", func(): guida_i = posmod(guida_i + 1, guida.size()); _mostra_guida(), 110))
+	barra.add_child(_bottone("Torna al gioco" if guida_da == "gioco" else "Menu", _chiudi_guida, 140 if guida_da == "gioco" else 90))
+	vb.add_child(barra)
+	var hb := BoxContainer.new()
+	hb.vertical = verticale
+	hb.add_theme_constant_override("separation", 12)
+	hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(hb)
+	var img := _illustrazione("creature", voce.id, Vector2(260, 260))
+	if img:
+		img.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		img.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		img.size_flags_stretch_ratio = 1.4
+		hb.add_child(img)
+	var pan := _pannello("%s  -  %s" % [voce.rif, voce.nome.to_upper()])
+	pan[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pan[0].size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hb.add_child(pan[0])
+	var rl := RichTextLabel.new()
+	rl.bbcode_enabled = false
+	rl.scroll_active = false
+	rl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rl.custom_minimum_size = Vector2(300, 160)
+	pan[1].add_child(rl)
+	rl.resized.connect(_adatta_testo.bind(rl, voce.testo, 21, 11))
+	vb.add_child(_a_capo(_etichetta("Illustrazioni: %s.  Tavole di Silvio Cadelo (International Team 1982 / Studio Supernova)." % Grafica.nome_serie(Grafica.serie), 13, Color("8d8a84")), 400))
+
+
+func _chiudi_guida() -> void:
+	if guida_da == "gioco" and partita != null:
+		_mostra_gioco()
+	else:
+		_mostra_menu()
+
+
+## Il testo intero nel riquadro: il carattere scende finche' non ci sta (niente barre di scorrimento).
+func _adatta_testo(rl: RichTextLabel, testo: String, massimo: int, minimo: int) -> void:
+	if not is_instance_valid(rl) or rl.size.y < 20:
+		return
+	rl.text = testo
+	for dim in range(massimo, minimo - 1, -1):
+		rl.add_theme_font_size_override("normal_font_size", dim)
+		if rl.get_content_height() <= rl.size.y:
+			return
 
 
 func _nome_menu(nuovo: String, i: int) -> void:
@@ -502,6 +659,11 @@ func _mostra_tavolo(errore := "") -> void:
 		var segno := _etichetta(">" if i == pub.turno and not pub.finita else " ", 22, GIALLO, true)
 		segno.custom_minimum_size.x = 22
 		riga.add_child(segno)
+		var sag := _illustrazione("navi", str(q.nave).to_lower(), Vector2(96, 34))
+		if sag:
+			sag.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			sag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			riga.add_child(sag)
 		var nome := _etichetta("%s %s" % [q.grado, q.n], 21, GIALLO if i == pub.turno else CHIARO)
 		nome.add_theme_font_override("font", font_b)
 		nome.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -513,9 +675,31 @@ func _mostra_tavolo(errore := "") -> void:
 		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		riga.add_child(info)
 		com[1].add_child(riga)
+	var basso := HBoxContainer.new()
+	basso.add_theme_constant_override("separation", 12)
+	sx.add_child(basso)
 	var qr := _pannello("ENTRA O RIENTRA")
-	sx.add_child(qr[0])
+	basso.add_child(qr[0])
 	qr[1].add_child(_qr_box(150))
+	var inc: Dictionary = pub.get("inc", {})
+	if not inc.is_empty():
+		var ui := _pannello("ULTIMO INCONTRO")
+		ui[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		basso.add_child(ui[0])
+		var riga_i := HBoxContainer.new()
+		riga_i.add_theme_constant_override("separation", 10)
+		riga_i.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		ui[1].add_child(riga_i)
+		var im := _illustrazione("creature", inc.id, Vector2(170, 170))
+		if im:
+			riga_i.add_child(im)
+		var testo_i := VBoxContainer.new()
+		testo_i.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		testo_i.add_child(_a_capo(_etichetta(str(inc.nome).to_upper(), 20, GIALLO, true), 140))
+		testo_i.add_child(_a_capo(_etichetta("Guida Incontri %s" % inc.rif, 15), 140))
+		if str(inc.get("chi", "")) != "":
+			testo_i.add_child(_a_capo(_etichetta("incontrati da %s" % inc.chi, 15, Color("b9b6af")), 140))
+		riga_i.add_child(testo_i)
 	var dx := _pannello("SPAZIO COMPUTER - COMUNICAZIONI PUBBLICHE")
 	dx[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dx[0].size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -688,13 +872,18 @@ func _pubblica() -> void:
 			continue
 		var v := Viste.privata(partita, g, errori.get(g, ""), eid if errori.has(g) else 0)
 		seg_vel[str(s)] = Rete.vela(JSON.stringify(v), str(sedie[s].uid) + ":" + rete.codice)
-	rete.stato({"fase": "fine" if partita.finita else "gioco", "pub": Viste.pubblica(partita, posti_g), "seg": seg_vel})
+	var pub := Viste.pubblica(partita, posti_g)
+	pub["gr"] = Grafica.serie  # i telefoni mostrano la stessa serie di illustrazioni
+	rete.stato({"fase": "fine" if partita.finita else "gioco", "pub": pub, "seg": seg_vel})
 	if partita.finita:
 		rete.fase("fine")
 
 
 func _avvia_prova(spec: String) -> void:
 	# usato dalle verifiche automatiche: VII_PROVA="seme,esterno,passi" oppure "editor" o "sala"
+	if spec.begins_with("guida"):
+		_apri_guida(spec.get_slice(",", 1), "menu")
+		return
 	if spec == "editor":
 		_mostra_editor()
 		corpo.get_child(corpo.get_child_count() - 1)._casuale()
@@ -710,6 +899,7 @@ func _avvia_prova(spec: String) -> void:
 					partita.comando(g, "allestisci", {"e": 2, "radar": 2, "computer": 1, "serbatoi": 2, "laser": 1, "scudi": 1})
 					partita.comando(g, "rotta", {"seg": [{"n": 4, "dir": ["N", "E", "SO"][g]}]})
 					partita.comando(g, "fine", "")
+			partita._dici(1, "GUIDA INCONTRI 3/15 - HYDRA. Prova.")
 			_mostra_tavolo()
 		else:
 			_mostra_tavolo()
@@ -983,7 +1173,14 @@ func _azioni_allestimento(g: int) -> void:
 	var s: Dictionary = partita.scafo(g)
 	var p: Dictionary = partita.gioc(g)
 	var usati: int = cfg.e + cfg.scudi + cfg.laser + cfg.radar + cfg.computer + cfg.serbatoi + cfg.tot + cfg.zip3 + cfg.ho12 + cfg.sil4
-	azioni.add_child(_etichetta("ALLESTIMENTO NAVE TIPO %s" % s.nome.to_upper(), 20, GIALLO, true))
+	var testa := HBoxContainer.new()
+	testa.add_theme_constant_override("separation", 12)
+	testa.add_child(_etichetta("ALLESTIMENTO NAVE TIPO %s" % s.nome.to_upper(), 20, GIALLO, true))
+	var sag := _illustrazione("navi", str(s.nome).to_lower(), Vector2(150, 48))
+	if sag:
+		sag.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		testa.add_child(sag)
+	azioni.add_child(testa)
 	azioni.add_child(_a_capo(_etichetta("Spazi usati %d su %d.  Minimo %d Equipaggi, massimo %d radar, massimo %d serbatoi (%d parsec ciascuno)." % [usati, int(s.spazi), int(s.min_e), int(s.max_radar), int(s.max_serb), int(s.spinta)], 15), 300))
 	var griglia := GridContainer.new()
 	griglia.columns = 2
@@ -1202,7 +1399,18 @@ func _azioni_pianeta(g: int) -> void:
 	var v: Dictionary = partita.visita_di(g)
 	var inc: Dictionary = partita.incontro_di(g)
 	var c: Dictionary = partita.creatura_di(pi)
-	azioni.add_child(_etichetta("ATTERRATO SUL PIANETA %d" % (pi.id + 1), 20, GIALLO, true))
+	var cid := Viste.id_illustrazione(pi)
+	var testa := HBoxContainer.new()
+	testa.add_theme_constant_override("separation", 10)
+	azioni.add_child(testa)
+	var im := _illustrazione("creature", cid, Vector2(150, 150))
+	if im:
+		im.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		testa.add_child(im)
+	var colonna := VBoxContainer.new()
+	colonna.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	testa.add_child(colonna)
+	colonna.add_child(_etichetta("ATTERRATO SUL PIANETA %d" % (pi.id + 1), 20, GIALLO, true))
 	var stato := "Nessun alieno presente."
 	if not inc.is_empty() and not inc.alieni.is_empty():
 		stato = "%d %s, %s." % [inc.alieni.size(), c.nome, "OSTILI" if inc.ostili else "non ostili"]
@@ -1210,7 +1418,9 @@ func _azioni_pianeta(g: int) -> void:
 	for i in v.a_terra:
 		a_terra += int(p.nave.e[i])
 	stato += "  A terra: %d uomini.  Punti da riportare a bordo: %d." % [a_terra, v.punti]
-	azioni.add_child(_a_capo(_etichetta(stato, 15), 300))
+	colonna.add_child(_a_capo(_etichetta(stato, 15), 240))
+	if cid != "":
+		colonna.add_child(_bottone("Leggi la Guida Incontri", _apri_guida.bind(cid, "gioco"), 240))
 	if p.azione_fatta:
 		azioni.add_child(_riga_fine_turno(g))
 		return

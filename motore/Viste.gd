@@ -27,7 +27,26 @@ static func pubblica(p: Partita, posti: Array) -> Dictionary:
 				t = "%s: %s" % [p.giocatori[v.g].nome, t]  # sulla TV si capisce a chi parla lo Spazio Computer
 			diario.append({"m": v.m, "t": _taglia(t, 400)})
 	return {"mossa": p.mossa, "turno": p.di_turno, "esterno": p.opz.esterno, "finita": p.finita,
-		"vinc": p.vincitore, "g": gs, "diario": diario.slice(maxi(0, diario.size() - 30))}
+		"vinc": p.vincitore, "g": gs, "diario": diario.slice(maxi(0, diario.size() - 30)), "inc": ultimo_incontro(p)}
+
+
+## La razza dell'ultima pagina della Guida Incontri letta ad alta voce (per l'illustrazione sulla TV).
+static func ultimo_incontro(p: Partita) -> Dictionary:
+	for i in range(p.diario.size() - 1, -1, -1):
+		var v: Dictionary = p.diario[i]
+		var t: String = v.t
+		if not t.begins_with("GUIDA INCONTRI ") or not (v.pub or p.finita):
+			continue
+		var chi: String = p.giocatori[v.g].nome if v.g >= 0 else ""
+		if t.contains("Minerali di OZ"):
+			return {"id": "oz", "nome": "Minerali di Oz", "rif": "1/9", "chi": chi}
+		if t.contains("Piante Secor"):
+			return {"id": "secor", "nome": "Piante Secor", "rif": "2/13", "chi": chi}
+		var rif := t.substr(15).get_slice(" ", 0)
+		for cid in p.R.creature:
+			if str(p.R.creature[cid].rif) == rif:
+				return {"id": cid, "nome": p.R.creature[cid].nome, "rif": rif, "chi": chi}
+	return {}
 
 
 static func privata(p: Partita, g: int, errore := "", eid := 0) -> Dictionary:
@@ -110,7 +129,17 @@ static func _pianeta(p: Partita, g: int) -> Dictionary:
 		var motivo := "" if q.azione_fatta else p._controlla_azione(g, pi, prova)
 		azioni.append({"n": voce[0], "az": voce[1], "motivo": motivo})
 	return {"id": pi.id, "info": p.riassunto_info(pi), "testo": testo, "a_terra": a_terra,
-		"punti": vis.punti, "completi": completi, "n_alieni": inc.get("alieni", []).size(), "azioni": azioni}
+		"punti": vis.punti, "completi": completi, "n_alieni": inc.get("alieni", []).size(), "azioni": azioni,
+		"cid": id_illustrazione(pi), "cnome": c.get("nome", "")}
+
+
+## Quale illustrazione della Guida Incontri va con questo pianeta ("" = nessuna forma di vita).
+static func id_illustrazione(pi: Dictionary) -> String:
+	if pi.info.creatura != "":
+		return pi.info.creatura
+	if pi.info.extra in ["OZ", "SECOR"]:
+		return str(pi.info.extra).to_lower()
+	return ""
 
 
 ## Sostituisce "E" e "K" con gli Equipaggi scelti e il numero di bersagli.

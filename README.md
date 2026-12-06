@@ -29,12 +29,29 @@ Fatto e verificato con partite automatiche:
 - tre settori già pronti e un editor di settori (pianeti, base, reti, distorsioni, buco nero),
   con salvataggio, file scaricabile e partita sul settore disegnato;
 - foglio di rotta personale: la mappa "stimata" che il comandante ricostruisce dalle rotte
-  dichiarate, con trascinamento e pizzico a due dita anche su iPad e telefono.
+  dichiarate, con trascinamento e pizzico a due dita anche su iPad e telefono;
+- Guida Incontri illustrata: le 40 tavole di Silvio Cadelo (dalle scansioni della ristampa)
+  sfogliabili dal menu, accanto al pianeta su cui si è atterrati, sulla TV come "ultimo incontro"
+  e sul telefono; le sagome delle quattro navi nell'allestimento e sulla TV;
+- serie di illustrazioni a scelta dal menu (vedi sotto: Originale, Reborn a colori, ...).
 
 Da fare:
 
-- illustrazioni originali della Guida Incontri (dalle scansioni della ristampa);
 - espansione Tablin e varianti della ristampa.
+
+## Illustrazioni: Originale e Reborn
+
+Le immagini stanno in `grafica/<serie>/<categoria>/<nome>.webp` (categorie `creature`, `navi`,
+`pianeti`, `altro`). La serie `originale` è ritagliata dalle scansioni con
+`python3 tools/ritaglia_creature.py <cartella delle pagine>`. Una serie nuova si aggiunge con
+
+    python3 tools/importa_grafica.py <cartella con le immagini> reborn
+
+che riconosce i file dal nome (`Hydra.png`, `liana nigra.jpg`, `3-15.png`, `spatha.png`,
+`pianeta_G.png`, `copertina.png`...), li riduce, li converte in webp e rigenera
+`grafica/indice.json`; segnala i file che non riconosce. La serie si sceglie dal menu
+("Illustrazioni: ...") e vale anche per i telefoni; un'immagine che manca nella serie scelta viene
+presa dall'originale, quindi la Reborn si può completare un po' alla volta.
 
 ## Come è fatto
 
@@ -50,6 +67,7 @@ Da fare:
 - `dati/settori/` — i settori pronti; si rigenerano con `python3 tools/importa_settori.py <cartella xls>`.
 - `dati/regole.json` — tabelle, navi, scheda informazioni e Guida Incontri; si rigenera con
   `python3 tools/genera_dati.py [cartella dei testi della Guida]`.
+- `ui/Grafica.gd` — le serie di illustrazioni, con il ripiego sull'originale.
 - `docs/REGOLE_DELLA_CASA.md` — i punti in cui il regolamento lasciava decidere lo Spazio
   Computer umano e la scelta fatta qui.
 

@@ -244,9 +244,21 @@ function agganciato() {
   return h + '<div class="riga"><button data-k="fine">FINE TURNO</button><button data-k="salv">Salvataggio</button></div>';
 }
 
+// Illustrazione della serie scelta sul tavolo; se in quella serie manca, quella originale.
+function illustrazione(cat, id) {
+  if (!id) return '';
+  const serie = String((S && S.pub && S.pub.gr) || 'originale').replace(/[^a-z0-9_-]/gi, '');
+  const id2 = String(id).replace(/[^a-z0-9_-]/gi, '');
+  const orig = `grafica/originale/${cat}/${id2}.webp`;
+  return `<img class="illustrazione" alt="" src="grafica/${serie}/${cat}/${id2}.webp" onerror="this.onerror=null;this.src='${orig}'">`;
+}
+
 function pianeta() {
   const P = V.pianeta;
-  let h = `<h2>PIANETA ${P.id + 1}</h2><p style="font-size:14px">${esc(P.testo)} A terra ${P.a_terra} uomini. Punti da riportare ${P.punti}.</p>`;
+  let h = `<h2>PIANETA ${P.id + 1}</h2>`;
+  const img = illustrazione('creature', P.cid);
+  h += img ? `<div class="incontro">${img}<p>${esc(P.testo)} A terra ${P.a_terra} uomini. Punti da riportare ${P.punti}.</p></div>`
+    : `<p style="font-size:14px">${esc(P.testo)} A terra ${P.a_terra} uomini. Punti da riportare ${P.punti}.</p>`;
   if (V.fatto) return h + '<div class="riga"><button data-k="fine">FINE TURNO</button><button data-k="salv">Salvataggio</button></div>';
   if (decollo) {
     return h + costruttore() + '<div class="riga"><button data-k="decolla">ESEGUI IL DECOLLO</button><button data-k="nodecollo">Annulla</button></div>';

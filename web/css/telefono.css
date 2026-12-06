@@ -67,3 +67,8 @@ select { width: 100%; }
 /* ingresso */
 .ingresso { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; max-width: 520px; margin: 0 auto; width: 100%; }
 .ingresso img { width: 120px; align-self: center; }
+
+/* illustrazione della Guida Incontri accanto alla situazione sul pianeta */
+.incontro { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; }
+.incontro p { flex: 1; font-size: 14px; margin: 0; }
+.illustrazione { width: 34%; max-width: 160px; max-height: 26vh; object-fit: contain; background: #f3f0e8; border-radius: 6px; padding: 4px; }

@@ -1,0 +1,52 @@
+{
+ "originale": {
+  "creature": [
+   "aeriformi",
+   "alghidi",
+   "amoeba",
+   "anopheles",
+   "aspis",
+   "attlers",
+   "bavosus",
+   "cerberus",
+   "cronos",
+   "elph",
+   "fera",
+   "gigans",
+   "hydra",
+   "ipnotici",
+   "liana",
+   "litofagus",
+   "manta",
+   "mimesis",
+   "minos",
+   "napos",
+   "nilbog",
+   "normo",
+   "nubis",
+   "oz",
+   "pelasgi",
+   "primitis",
+   "psico",
+   "radicales",
+   "scorpio",
+   "secor",
+   "sevolventes",
+   "sipco",
+   "skin",
+   "sphaerae",
+   "subterranei",
+   "tarils",
+   "troncidi",
+   "tulii",
+   "tyrannosaurus",
+   "upomedi"
+  ],
+  "navi": [
+   "frombola",
+   "gladium",
+   "hasta",
+   "spatha"
+  ]
+ }
+}
