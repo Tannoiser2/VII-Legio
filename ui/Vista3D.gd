@@ -41,7 +41,7 @@ func _ready() -> void:
 	e.background_mode = Environment.BG_SKY
 	var cielo := Sky.new()
 	var pano := PanoramaSkyMaterial.new()
-	pano.panorama = _stelle()
+	pano.panorama = _universo()
 	cielo.sky_material = pano
 	e.sky = cielo
 	# luce morbida: niente bianchi bruciati sui pianeti
@@ -189,6 +189,13 @@ func _etichetta(t: String, pos: Vector3, c: Color, dim := 80, sinistra := false)
 	l.position = pos
 	_mondo.add_child(l)
 	return l
+
+
+## Il panorama dell'universo (tools/genera_cielo.py): Via Lattea, nebulose, galassie lontane.
+func _universo() -> Texture2D:
+	if ResourceLoader.exists("res://grafica/cielo/universo.webp"):
+		return load("res://grafica/cielo/universo.webp")
+	return _stelle()
 
 
 func _stelle() -> Texture2D:
