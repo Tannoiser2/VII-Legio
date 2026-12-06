@@ -1,0 +1,2786 @@
+{
+ "tab": {
+  "A": [
+   [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "F"
+   ],
+   [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "F",
+    "F"
+   ],
+   [
+    "",
+    "",
+    "",
+    "F",
+    "F",
+    "F",
+    "U"
+   ],
+   [
+    "",
+    "",
+    "F",
+    "F",
+    "F",
+    "U",
+    "U"
+   ],
+   [
+    "",
+    "F",
+    "F",
+    "F",
+    "U",
+    "U",
+    "U"
+   ],
+   [
+    "F",
+    "F",
+    "F",
+    "U",
+    "U",
+    "U",
+    "U"
+   ]
+  ],
+  "B": [
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1
+   ],
+   [
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    2
+   ],
+   [
+    0,
+    0,
+    1,
+    1,
+    2,
+    2,
+    3
+   ],
+   [
+    0,
+    1,
+    1,
+    2,
+    2,
+    2,
+    3
+   ],
+   [
+    1,
+    1,
+    2,
+    2,
+    3,
+    3,
+    4
+   ]
+  ],
+  "C": [
+   "scudo",
+   "laser",
+   "radar",
+   "computer",
+   "serbatoio",
+   "scafo"
+  ],
+  "D": [
+   [
+    "no",
+    "no",
+    "no",
+    "no",
+    ""
+   ],
+   [
+    "no",
+    "no",
+    "",
+    "",
+    "si"
+   ],
+   [
+    "no",
+    "",
+    "",
+    "si",
+    "si"
+   ],
+   [
+    "",
+    "",
+    "si",
+    "si",
+    "si"
+   ],
+   [
+    "",
+    "si",
+    "si",
+    "si",
+    "si"
+   ],
+   [
+    "si",
+    "si",
+    "si",
+    "si",
+    "si"
+   ]
+  ],
+  "E": [
+   [
+    "",
+    "",
+    "no",
+    "no"
+   ],
+   [
+    "si",
+    "",
+    "",
+    "no"
+   ],
+   [
+    "si",
+    "si",
+    "si",
+    ""
+   ],
+   [
+    "si",
+    "si",
+    "si",
+    "si"
+   ],
+   [
+    "si",
+    "si",
+    "si",
+    "si"
+   ],
+   [
+    "si",
+    "si",
+    "si",
+    "si"
+   ]
+  ],
+  "F": [
+   [
+    "no",
+    "no",
+    "no",
+    "no",
+    "",
+    ""
+   ],
+   [
+    "no",
+    "no",
+    "no",
+    "",
+    "",
+    "si"
+   ],
+   [
+    "no",
+    "no",
+    "",
+    "",
+    "si",
+    "si"
+   ],
+   [
+    "no",
+    "",
+    "",
+    "si",
+    "si",
+    "si"
+   ],
+   [
+    "",
+    "",
+    "si",
+    "si",
+    "si",
+    "si"
+   ],
+   [
+    "si",
+    "si",
+    "si",
+    "si",
+    "si",
+    "si"
+   ]
+  ],
+  "G": [
+   2,
+   2,
+   3,
+   3,
+   4,
+   4
+  ],
+  "H": [
+   -2,
+   -1,
+   0,
+   0,
+   2,
+   3
+  ],
+  "I": [
+   [
+    -1,
+    -1,
+    -1,
+    -2,
+    -3,
+    -3
+   ],
+   [
+    null,
+    0,
+    0,
+    -1,
+    -2,
+    -2
+   ],
+   [
+    null,
+    1,
+    1,
+    0,
+    null,
+    -1
+   ],
+   [
+    1,
+    2,
+    2,
+    0,
+    2,
+    null
+   ],
+   [
+    2,
+    3,
+    2,
+    2,
+    3,
+    4
+   ],
+   [
+    2,
+    4,
+    3,
+    3,
+    4,
+    5
+   ]
+  ],
+  "L": [
+   [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   [
+    false,
+    false,
+    false,
+    false,
+    false,
+    false
+   ],
+   [
+    false,
+    false,
+    false,
+    false,
+    true,
+    true
+   ],
+   [
+    false,
+    false,
+    false,
+    true,
+    true,
+    true
+   ],
+   [
+    false,
+    true,
+    true,
+    true,
+    true,
+    true
+   ],
+   [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+   ]
+  ],
+  "M": [
+   [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "R"
+   ],
+   [
+    "",
+    "",
+    "",
+    "",
+    "",
+    "R",
+    "R"
+   ],
+   [
+    "",
+    "",
+    "",
+    "R",
+    "R",
+    "R",
+    "D"
+   ],
+   [
+    "",
+    "",
+    "R",
+    "R",
+    "R",
+    "D",
+    "D"
+   ],
+   [
+    "",
+    "R",
+    "R",
+    "R",
+    "D",
+    "D",
+    "D"
+   ],
+   [
+    "R",
+    "R",
+    "R",
+    "D",
+    "D",
+    "D",
+    "D"
+   ]
+  ],
+  "N": [
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   [
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    2
+   ],
+   [
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    2,
+    3
+   ],
+   [
+    0,
+    1,
+    1,
+    1,
+    2,
+    2,
+    3,
+    4
+   ],
+   [
+    1,
+    1,
+    2,
+    2,
+    3,
+    3,
+    3,
+    4
+   ]
+  ],
+  "O": {
+   "A": 2,
+   "B": 1,
+   "C": 0,
+   "D": 1,
+   "E": 0,
+   "F": 1,
+   "G": 3,
+   "H": 4
+  },
+  "P": [
+   "deserto",
+   "piramide",
+   "villaggio",
+   "palude",
+   "foresta",
+   "acqua",
+   "ghiaccio",
+   "scelta",
+   "scelta",
+   "scelta"
+  ],
+  "Q": [
+   {
+    "nome": "Knox",
+    "att": 5,
+    "dif": 5,
+    "mov": 4
+   },
+   {
+    "nome": "Tablin",
+    "att": 10,
+    "dif": 8,
+    "mov": 3
+   },
+   {
+    "nome": "Tablin",
+    "att": 10,
+    "dif": 8,
+    "mov": 3
+   },
+   {
+    "nome": "Brucel",
+    "att": 15,
+    "dif": 15,
+    "mov": 3
+   },
+   {
+    "nome": "Atnaf",
+    "att": 25,
+    "dif": 25,
+    "mov": 3
+   },
+   {
+    "nome": "Atnaf",
+    "att": 25,
+    "dif": 25,
+    "mov": 3
+   }
+  ],
+  "R": [
+   "nord",
+   "est",
+   "sud",
+   "ovest",
+   "",
+   ""
+  ]
+ },
+ "navi": [
+  {
+   "nome": "Frombola",
+   "livello": 0,
+   "grado": "Decurio",
+   "spazi": 10,
+   "min_e": 1,
+   "max_radar": 2,
+   "max_serb": 3,
+   "spinta": 5,
+   "promozione": 6,
+   "tot": false
+  },
+  {
+   "nome": "Gladium",
+   "livello": 1,
+   "grado": "Centurio",
+   "spazi": 16,
+   "min_e": 2,
+   "max_radar": 3,
+   "max_serb": 4,
+   "spinta": 4,
+   "promozione": 6,
+   "tot": false
+  },
+  {
+   "nome": "Spatha",
+   "livello": 2,
+   "grado": "Proconsul",
+   "spazi": 19,
+   "min_e": 4,
+   "max_radar": 3,
+   "max_serb": 4,
+   "spinta": 5,
+   "promozione": 7,
+   "tot": true
+  },
+  {
+   "nome": "Hasta",
+   "livello": 3,
+   "grado": "Consul",
+   "spazi": 21,
+   "min_e": 6,
+   "max_radar": 3,
+   "max_serb": 5,
+   "spinta": 4,
+   "promozione": 8,
+   "tot": true
+  }
+ ],
+ "armi": {
+  "zip3": {
+   "nome": "Laser ZIP 3",
+   "M": 5,
+   "V": 5,
+   "A": 5,
+   "laser": true
+  },
+  "ho12": {
+   "nome": "Arma ad aria HO 12",
+   "M": 3,
+   "V": 4,
+   "A": 6,
+   "laser": false
+  },
+  "sil4": {
+   "nome": "Arma ai siliconi SIL 4",
+   "M": 6,
+   "V": 3,
+   "A": 3,
+   "laser": false
+  }
+ },
+ "info": {
+  "pianeti": {
+   "A": {
+    "nome": "Tellus",
+    "radio": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "alfa",
+     "alfa"
+    ],
+    "vita": [
+     "M",
+     "V",
+     "A",
+     "A",
+     "A",
+     "DNS"
+    ]
+   },
+   "B": {
+    "nome": "Sine Atmosphaera",
+    "radio": [
+     "0",
+     "0",
+     "0",
+     "alfa",
+     "alfa",
+     "alfa"
+    ],
+    "vita": [
+     "M",
+     "M",
+     "M",
+     "SV",
+     "DNS",
+     "DNS"
+    ]
+   },
+   "C": {
+    "nome": "Mercurius",
+    "radio": [
+     "alfa",
+     "alfa",
+     "alfa",
+     "beta",
+     "beta",
+     "beta"
+    ],
+    "vita": [
+     "M",
+     "M",
+     "V",
+     "A",
+     "SV",
+     "DNS"
+    ]
+   },
+   "D": {
+    "nome": "Mars",
+    "radio": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "alfa",
+     "alfa"
+    ],
+    "vita": [
+     "M",
+     "M",
+     "V",
+     "V",
+     "A",
+     "DNS"
+    ]
+   },
+   "E": {
+    "nome": "Mars",
+    "radio": [
+     "alfa",
+     "alfa",
+     "beta",
+     "beta",
+     "beta",
+     "0"
+    ],
+    "vita": [
+     "M",
+     "A",
+     "A",
+     "V",
+     "V",
+     "DNS"
+    ]
+   },
+   "F": {
+    "nome": "Venus",
+    "radio": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "alfa",
+     "alfa"
+    ],
+    "vita": [
+     "M",
+     "V",
+     "A",
+     "A",
+     "A",
+     "DNS"
+    ]
+   },
+   "G": {
+    "nome": "Juppiter",
+    "radio": [
+     "0",
+     "0",
+     "0",
+     "0",
+     "alfa",
+     "alfa"
+    ],
+    "vita": [
+     "V",
+     "V",
+     "M",
+     "M",
+     "DNS",
+     "DNS"
+    ]
+   },
+   "H": {
+    "nome": "Juppiter",
+    "radio": [
+     "beta",
+     "beta",
+     "beta",
+     "alfa",
+     "alfa",
+     "alfa"
+    ],
+    "vita": [
+     "M",
+     "M",
+     "V",
+     "SV",
+     "SV",
+     "DNS"
+    ]
+   }
+  },
+  "liv1": [
+   "A",
+   "B",
+   "C",
+   "D",
+   "E",
+   "F",
+   "G",
+   "H",
+   "DNS",
+   "DNS"
+  ],
+  "liv3": {
+   "A": [
+    "NS",
+    "NS",
+    "NS",
+    "S",
+    "S",
+    "S",
+    "S",
+    "S",
+    "DNS",
+    "DNS"
+   ],
+   "M": [
+    "NS",
+    "NS",
+    "NS",
+    "NS",
+    "OZ",
+    "OZ",
+    "OZ",
+    "NS+",
+    "NS+",
+    "DNS"
+   ],
+   "V": [
+    "SECOR",
+    "S",
+    "S",
+    "NS",
+    "NS",
+    "NS",
+    "NS+",
+    "NS+",
+    "DNS",
+    "DNS"
+   ]
+  },
+  "liv4": {
+   "A_S": [
+    "sub",
+    "sub",
+    "civ",
+    "civ",
+    "super",
+    "super"
+   ],
+   "V_S": [
+    "sub",
+    "sub",
+    "civ",
+    "civ",
+    "civ",
+    "super"
+   ],
+   "A_NS": [
+    "monstra",
+    "monstra",
+    "monstra",
+    "monstra",
+    "velenosi",
+    "velenosi"
+   ],
+   "M_NS": [
+    "monstra",
+    "monstra",
+    "monstra",
+    "invisibili",
+    "invisibili",
+    "DNS"
+   ],
+   "V_NS": [
+    "velenosi",
+    "velenosi",
+    "velenosi",
+    "monstra",
+    "monstra",
+    "monstra"
+   ]
+  },
+  "liv5": {
+   "S": [
+    "aggressiva",
+    "aggressiva",
+    "aggressiva",
+    "pacifica",
+    "pacifica",
+    "mercantile",
+    "mercantile",
+    "DNS",
+    "DNS",
+    "DNS"
+   ],
+   "NS": [
+    "aggressiva",
+    "aggressiva",
+    "pacifica",
+    "pacifica",
+    "DNS",
+    "DNS"
+   ]
+  },
+  "liv6": {
+   "A_S_sub": [
+    "elph",
+    "elph",
+    "elph",
+    "elph",
+    "nilbog",
+    "nilbog",
+    "nilbog",
+    "tarils",
+    "tarils",
+    "tarils"
+   ],
+   "A_S_civ": [
+    "skin",
+    "skin",
+    "skin",
+    "pelasgi",
+    "pelasgi",
+    "tulii",
+    "tulii",
+    "tulii",
+    "napos",
+    "napos"
+   ],
+   "A_S_super": [
+    "sipco",
+    "sipco",
+    "sipco",
+    "attlers",
+    "attlers",
+    "attlers",
+    "cronos",
+    "cronos",
+    "cronos",
+    "cronos"
+   ],
+   "A_NS_velenosi": [
+    "aspis",
+    "aspis",
+    "aspis",
+    "scorpio",
+    "scorpio",
+    "scorpio",
+    "manta",
+    "manta",
+    "manta",
+    "manta"
+   ],
+   "A_NS_monstra": [
+    "tyrannosaurus",
+    "tyrannosaurus",
+    "hydra",
+    "hydra",
+    "minos",
+    "minos",
+    "fera",
+    "fera",
+    "anopheles",
+    "anopheles"
+   ],
+   "M_NS_monstra": [
+    "amoeba",
+    "amoeba",
+    "cerberus",
+    "cerberus",
+    "litofagus",
+    "litofagus",
+    "sphaerae",
+    "sphaerae",
+    "nubis",
+    "nubis"
+   ],
+   "M_NS_invisibili": [
+    "subterranei",
+    "subterranei",
+    "subterranei",
+    "aeriformi",
+    "aeriformi",
+    "aeriformi",
+    "mimesis",
+    "mimesis",
+    "DNS",
+    "DNS"
+   ],
+   "V_NS_velenosi": [
+    "liana",
+    "liana",
+    "liana",
+    "liana",
+    "bavosus",
+    "bavosus",
+    "bavosus",
+    "radicales",
+    "radicales",
+    "radicales"
+   ],
+   "V_NS_monstra": [
+    "sevolventes",
+    "sevolventes",
+    "sevolventes",
+    "sevolventes",
+    "sevolventes",
+    "sevolventes",
+    "gigans",
+    "gigans",
+    "gigans",
+    "gigans"
+   ],
+   "V_S_sub": [
+    "primitis",
+    "primitis",
+    "primitis",
+    "primitis",
+    "primitis",
+    "upomedi",
+    "upomedi",
+    "upomedi",
+    "upomedi",
+    "upomedi"
+   ],
+   "V_S_civ": [
+    "alghidi",
+    "alghidi",
+    "alghidi",
+    "alghidi",
+    "troncidi",
+    "troncidi",
+    "troncidi",
+    "ipnotici",
+    "ipnotici",
+    "alghidi"
+   ],
+   "V_S_super": [
+    "psico",
+    "psico",
+    "psico",
+    "psico",
+    "psico",
+    "normo",
+    "normo",
+    "normo",
+    "normo",
+    "psico"
+   ]
+  }
+ },
+ "creature": {
+  "elph": {
+   "id": "elph",
+   "nome": "Elph",
+   "regno": "A",
+   "classe": "S_sub",
+   "rif": "3/1",
+   "fc": 1,
+   "missioni": [
+    "intimidazione",
+    "ricerca"
+   ],
+   "amb_pref": [
+    "foresta"
+   ],
+   "bonus": 1,
+   "amb_no": [
+    "acqua"
+   ],
+   "presenze": [
+    3,
+    3,
+    3,
+    3,
+    5,
+    7
+   ],
+   "arrivi": [
+    0,
+    0,
+    2,
+    2,
+    4,
+    4
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 9,
+   "f_all": 0,
+   "val_all": 0,
+   "mercante_come": "pacifica",
+   "testo": "Il più basso livello di civiltà tra i sapiens animali è ritrovabile sui pianeti la cui razza dominante sono gli ELPH. Questi piccoli arcieri, vivendo nei boschi di cui sono ricchi i loro mondi, hanno sviluppato una speciale abilità nello spostarsi di pianta in pianta, tanto da apparire quasi incorporei ai visitatori che andassero a cercarli. La loro tecnologia si è sviluppata soprattutto nella lavorazione dei legno, con cui producono ogni cosa, dalle armi alle immagini a loro sacre. Un buon biologo potrebbe ottenere molte nuove conoscenze studiandone le caratteristiche fisico-psicologiche. Non conoscendo guerre, tra gruppi vicini si scambiano senza alcuna pretesa di contropartita manufatti di ogni genere. Non sono pertanto considerati buoni mercanti ed un loro atteggiamento mercantile va considerato solo come pacifico. È prevista la possibilità di intimidirli."
+  },
+  "nilbog": {
+   "id": "nilbog",
+   "nome": "Nilbog",
+   "regno": "A",
+   "classe": "S_sub",
+   "rif": "3/2",
+   "fc": 1,
+   "missioni": [
+    "ricerca",
+    "commercio",
+    "rotsa"
+   ],
+   "amb_pref": [
+    "piramide"
+   ],
+   "bonus": 3,
+   "amb_no": [],
+   "presenze": [
+    3,
+    3,
+    3,
+    3,
+    6,
+    6
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    3,
+    3,
+    3
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 9,
+   "f_all": 0,
+   "val_all": 0,
+   "testo": "Questi indolenti rettiloidi sono considerati, dai punto di vista del livello-civiltà, i più alti nella scala dei sub civiles. La loro organizzazione sociale può essere paragonata a quella delle Polis dell'antica Grecia terrestre. Il loro tempio è una piramide tronca, sulla cui sommità è custodita la sacra pietra ROTSA - La cattura di detta pietra, effettuata atterrando in zone con piramide o dichiarando di andarci spostandosi sul pianeta, con esiti dati dalla tabella, da punti all'U.C che la esegue, in funzione del numero di E, inviati a terra. Questa missione può essere eseguita solo con NILBOG Pacifici. Sono naturalmente possibili altre missioni, quali quelle mercantili o di ricerca tecnologica, ma non quelle di intimidazione, dato che l'indole passiva dei NILBOG non recepisce minacce che non siano reali. Il tentativo di cattura non può essere ripetuto."
+  },
+  "tarils": {
+   "id": "tarils",
+   "nome": "Tarils",
+   "regno": "A",
+   "classe": "S_sub",
+   "rif": "3/3",
+   "fc": 2,
+   "missioni": [
+    "intimidazione",
+    "ricerca"
+   ],
+   "amb_pref": [
+    "deserto"
+   ],
+   "bonus": 1,
+   "amb_no": [],
+   "presenze": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    3,
+    6
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 3,
+   "f_all": 0,
+   "val_all": 0,
+   "testo": "Di pari livello civile degli ELPH, ma dotati di maggiore aggressività, data dall'esigenza di difendere i territori \"oasi\" nei deserti dei loro mondi, i Tarils, possono essere tanto ottimi alleati di caccia ai DROGUNS (antilopi tricipiti), quanto nemici irriducibili a seconda della tribù incontrata. A causa della povertà del pianeta su cui vivono conoscono l'esigenza degli scambi commerciali, che costituiscono una sorta di \"tregua sacra\" anche tra tribù in lotta. È perciò possibile fare con essi buoni affari, a patto di non lasciarsi ingannare dalla loro primitiva astuzia. In ogni caso, durante i contatti con i Tarils, una cosa è sempre da evitare: ridere. Nei loro costumi, un atteggiamento simile è considerato semplicemente provocatorio. In caso di riuscita intimidazione, ogni U.C. sarà onorato con grandi statue di terracotta, distrutte in suo ricordo al sorgere della prima luna."
+  },
+  "skin": {
+   "id": "skin",
+   "nome": "Skin",
+   "regno": "A",
+   "classe": "S_civ",
+   "rif": "3/4",
+   "fc": 2,
+   "missioni": [
+    "alleanza",
+    "commercio",
+    "ricerca"
+   ],
+   "amb_pref": [
+    "villaggio"
+   ],
+   "bonus": 3,
+   "amb_no": [
+    "acqua"
+   ],
+   "presenze": [
+    2,
+    2,
+    2,
+    2,
+    4,
+    6
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    2,
+    4,
+    4
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 9,
+   "f_all": 4,
+   "val_all": 4,
+   "diserzione": true,
+   "testo": "Noti anche come i guerrieri del cielo, gli SKIN, basandosi su conoscenze empirtene ma efficaci, sono riusciti a vincere la forza di gravita dei loro pianeti, sui quali viaggiano a cavallo di GROGS volanti. Ciò fa sì che una visita presso i loro villaggi aerei possa trasformarsi in una spiacevole esperienza, in caso di reazioni ostili, data l'usanza di precipitare gli ospiti indesiderati da botole nascoste sotto i piedi degli stessi. Dotati di discrete conoscenze tecnologiche e di acuto spirito mercantile, una discesa presso questi alieni può comunque dare molti punti agli U.C., considerando tra l'altro la sempre presente possibilità di alleanza."
+  },
+  "pelasgi": {
+   "id": "pelasgi",
+   "nome": "Pelasgi",
+   "regno": "A",
+   "classe": "S_civ",
+   "rif": "3/5",
+   "fc": 3,
+   "missioni": [
+    "commercio",
+    "alleanza",
+    "ricerca"
+   ],
+   "amb_pref": [
+    "deserto"
+   ],
+   "bonus": 2,
+   "amb_no": [],
+   "presenze": [
+    2,
+    2,
+    2,
+    4,
+    4,
+    10
+   ],
+   "arrivi": [
+    0,
+    2,
+    2,
+    2,
+    2,
+    10
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 7,
+   "f_all": 3,
+   "val_all": 4,
+   "diserzione": true,
+   "testo": "Bipedi eretti, i Pelasgi costituiscono una razza intelligente abbastanza simile ai tipi umani solari. Sono caratterizzati da un osso cranico di notevoli dimensioni, nella cui parte inferiore è innestato una specie di tubo orale atto all'inserimento del cibo e alla emissione dì suoni. Il loro linguaggio, articolato su quattro tonalità, è interpretabile tramite un sistema elettronico di traduzione simultanea. Attivi sia dal punto di vista tecnologico che da quello commerciale, sono anche disponibili a particolari forme di alleanza. In caso di incontri con Pelasgi ostili (cosa per altro non difficile), le loro armi convenzionali sono più che efficaci sia contro Equipaggi sbarcati che contro Navi atterrate, soprattutto in zone desertiche dove meglio agiscono le armi a tiro teso."
+  },
+  "tulii": {
+   "id": "tulii",
+   "nome": "Tulii",
+   "regno": "A",
+   "classe": "S_civ",
+   "rif": "3/6",
+   "fc": 4,
+   "missioni": [
+    "alleanza",
+    "commercio",
+    "ricerca"
+   ],
+   "amb_pref": [
+    "acqua"
+   ],
+   "bonus": 2,
+   "amb_no": [
+    "deserto"
+   ],
+   "presenze": [
+    2,
+    2,
+    2,
+    2,
+    4,
+    3
+   ],
+   "arrivi": [
+    0,
+    0,
+    2,
+    2,
+    4,
+    4
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 4,
+   "f_all": 2,
+   "val_all": 6,
+   "diserzione": true,
+   "testo": "Famosi per i loro scudi di forza, questi alieni vivono principalmente sulle coste dei mari che abbondano sui loro pianeti. Di indole mutevole e tecnologicamente avanzati (le loro armi a raggio sono di precisione micidiale), essi non disdegnano le prove di forza fisica, tanto da elevare al rango di pratica religiosa il duello con spade e scudo di forza. Ottenere con essi alleanze è di notevole importanza per la R.S. in quanto i TULII sono per caratteristiche storico-genetiche i principali nemici dei KNOX, alla cui vista non sanno trattenere i più bassi istinti violenti. Le lunghe corna di RODON sono simboli di grado: più sono lunghe e maggiore è il livello del personaggio incontrato. La loro attività mercantile permette lucrosi affari agli intraprendenti U.C. che li incontrano."
+  },
+  "napos": {
+   "id": "napos",
+   "nome": "Napos",
+   "regno": "A",
+   "classe": "S_civ",
+   "rif": "3/7",
+   "fc": 5,
+   "missioni": [
+    "commercio",
+    "alleanza",
+    "ricerca"
+   ],
+   "amb_pref": [
+    "foresta"
+   ],
+   "bonus": 3,
+   "amb_no": [
+    "acqua"
+   ],
+   "presenze": [
+    2,
+    2,
+    2,
+    5,
+    5,
+    8
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    1,
+    10,
+    10
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 9,
+   "f_all": 1,
+   "val_all": 8,
+   "diserzione": true,
+   "scudi_immuni": true,
+   "testo": "Geneticamente vicini ai NILBOG, ma con caratteristiche di civiltà e tecnologia decisamente superiori, non si conosce molto di questi alleni. La loro caratteristica di vivere in grandi foreste li rende poco avvicinabili e di conseguenza assai pericolosi, in caso decidessero di rispondere alla visita con atteggiamento ostile. Pare che esista un centro pensante planetario a cui i NAPOS sono collegati da simbiosi psichica, ma nessuno ha mai potuto provarlo. Le loro armi, veramente terribili contro Equipaggi sbarcati, sono invece del tutto inutili contro navi che attivino gli scudi difensivi. Ciò pare sia dovuto all'incompatibilità molecolare tra raggi distruttori e scudi, i quali riflettono i primi verso l'alto. Se si incontrano NAPOS mercanti (una setta molto diffusa) con accorti scambi si possono ottenere enormi diamanti, tratti dalle foreste pietrificate di cui solo pochi conoscono l'ubicazione."
+  },
+  "sipco": {
+   "id": "sipco",
+   "nome": "Sipco",
+   "regno": "A",
+   "classe": "S_super",
+   "rif": "3/8",
+   "fc": 0,
+   "missioni": [
+    "alleanza"
+   ],
+   "amb_pref": [],
+   "bonus": 0,
+   "amb_no": [],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    2
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 2,
+   "val_all": 8,
+   "fc_speciale": "sipco",
+   "mercante_come": "pacifica",
+   "testo": "Come di praticamente tutti i popoli super civiles, degli SIPCO si conosce molto poco, soprattutto dal punto di vista della loro tecnologia. Il loro strano aspetto, una specie di testa galleggiante in una bolla di liquido, fece fiorire le più strane leggende durante i primi incontri. Di sicuro si conoscono le loro capacità in caso di scontro armato: qualunque arma si usi contro di loro, essi riescono a pareggiarne la potenza in difesa, rispondendo con potenzialità pari a due punti superiori al valore della difesa ad essi contrapposta. A somiglianza degli altri super civiles, non praticano alcuna forma di commercio e quindi qualsiasi risultato indicante ciò va considerato come \"pacifici\"."
+  },
+  "attlers": {
+   "id": "attlers",
+   "nome": "Attlers",
+   "regno": "A",
+   "classe": "S_super",
+   "rif": "3/9",
+   "fc": 0,
+   "missioni": [
+    "alleanza"
+   ],
+   "amb_pref": [],
+   "bonus": 0,
+   "amb_no": [],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    1
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 1,
+   "val_all": 10,
+   "fc_speciale": "attlers",
+   "mercante_come": "aggressiva",
+   "testo": "Simili ad esseri mitologici, metà uomini e metà serpenti, passano la loro vita a meditare, appoggiati alla lunga coda che tengono normalmente avvolta sotto il corpo. La loro capacità di estraniarsi dalla realtà consente loro la possibilità dì utilizzare armi psichiche la cui forza non è valutabile inizialmente. Unica cosa certa è che qualsiasi attacco contro di essi viene pareggiato dai loro scudi mentali, mentre il loro fattore di attacco è pari ai fattore di difesa repubblicano a cui va aggiunto un esito casuale (6) controllato dallo S.C. Anch'essi non sono interessati a commerciare con esseri inferiori e quindi ATTLERS \"mercanti\" si considerano \"ostili\" data la loro contrarietà a sentirsi disturbati."
+  },
+  "cronos": {
+   "id": "cronos",
+   "nome": "Cronos",
+   "regno": "A",
+   "classe": "S_super",
+   "rif": "3/10",
+   "fc": 0,
+   "missioni": [
+    "alleanza"
+   ],
+   "amb_pref": [],
+   "bonus": 0,
+   "amb_no": [],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    2
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 1,
+   "val_all": 12,
+   "fc_speciale": "cronos",
+   "mercante_come": "pacifica",
+   "testo": "Grazie alla loro apparenza tenebrosa ma innocua, ai primi contatti i legionari sottovalutarono le capacità di questi alieni, ritenuti delle specie di semplici stregoni. Invece, disponendo dell'arma più pericolosa della galassia, proprio con questi esseri si dovettero registrare le perdite più alte subite nella storia dell'Arma dello Spazio. Quest'arma, definita sfera-temporale, può moltiplicare perdite e danni subiti anche per 6; ciò si controlla con esito casuale (6) esaminato dallo S.C. Il loro F.C. base, sia in difesa che in attacco, è sempre pari alle difese o attacco incontrate. Con i Cronos non c'è possibilità di scambi commerciali, che essi ritengono contrari alla loro morale. Un atteggiamento mercantile va valutato quindi come \"Pacifico\"."
+  },
+  "aspis": {
+   "id": "aspis",
+   "nome": "Aspis",
+   "regno": "A",
+   "classe": "NS_velenosi",
+   "rif": "3/11",
+   "fc": 8,
+   "missioni": [
+    "eliminazione",
+    "cattura"
+   ],
+   "amb_pref": [
+    "deserto"
+   ],
+   "bonus": 2,
+   "amb_no": [
+    "villaggio"
+   ],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    2
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    1
+   ],
+   "val_elim": 4,
+   "val_catt": 12,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "velenoso": true,
+   "no_nave": true,
+   "testo": "Dall'apparenza sufficientemente innocua, questi lucertoloni nascondono due insidie veramente terribili: il veleno, di cui sono dotati in quantità illimitata e il subdolo sistema di attacco, detto a testa doppia. Infatti essi al disotto della colonna dorsale, dispongono di una specie di tubo, attraverso cui scorre un organo che termina ad una estremità con la coda, e all'altra con una seconda testa che possono estroflettere fino a una distanza di 1 metro. Dato che il loro potenziale d'attacco sta nei denti velenosi, evidentemente non possono attaccare (o possono farlo ma senza conseguenze) le navi atterrate."
+  },
+  "scorpio": {
+   "id": "scorpio",
+   "nome": "Scorpio",
+   "regno": "A",
+   "classe": "NS_velenosi",
+   "rif": "3/12",
+   "fc": 12,
+   "missioni": [
+    "eliminazione",
+    "cattura"
+   ],
+   "amb_pref": [
+    "deserto"
+   ],
+   "bonus": 2,
+   "amb_no": [
+    "ghiaccio"
+   ],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    2,
+    3
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "val_elim": 6,
+   "val_catt": 18,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "velenoso": true,
+   "testo": "Pericoloso sia per Equipaggi sbarcati, grazie al veleno nascosto nella punta della coda, che per navi atterrate, a causa delle sue dimensioni. Lo Scorpio è uno degli incontri che il legionario veterano preferisce evitare. Naturalmente, in contrapposizione, la sua eliminazione può garantire un vantaggio elevato proprio per l'utilità della coda che, essiccata, si trasforma in un'arma bianca richiestissima da duellanti e collezionisti La loro cattura poi, data la rarità dì questi esemplari, può permettere prestigiose e immediate promozioni. Ma occorre tener presente che per ottenere un felice esito di questa missione occorre sbarcare un numero proporzionato di Equipaggi, prevedendone anche la perdita di un buon numero."
+  },
+  "manta": {
+   "id": "manta",
+   "nome": "Manta",
+   "regno": "A",
+   "classe": "NS_velenosi",
+   "rif": "3/13",
+   "fc": 2,
+   "missioni": [
+    "eliminazione",
+    "cattura"
+   ],
+   "amb_pref": [
+    "foresta"
+   ],
+   "bonus": 1,
+   "amb_no": [
+    "acqua"
+   ],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    2,
+    2
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    1
+   ],
+   "val_elim": 3,
+   "val_catt": 7,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "velenoso": true,
+   "ricontrolla_indole": true,
+   "testo": "Ritenuti docili ed innocui animali domestici ai tempi delle prime esplorazioni, ben presto ci si accorse che questi animali di piccola taglia, ricoperti di un lucido vello liscio, erano in realtà pericolosi esseri. Avendo la possibilità di lanciare aghi avvelenati dalla coda ossea, esse davano l'immagine di un festoso cucciolo e poi scagliavano le loro armi sull'incauto visitatore. Per questa ragione la loro apparenza pacifica non deve ingannare: occorre ricontrollare la indole nel momento in cui gli equipaggi sbarcano per eventuali tentativi di cattura, anche se precedentemente erano stati definiti innocui. Con il loro vello si possono creare ottime pellicce, assolutamente impermeabili."
+  },
+  "tyrannosaurus": {
+   "id": "tyrannosaurus",
+   "nome": "Tyrannosaurus",
+   "regno": "A",
+   "classe": "NS_monstra",
+   "rif": "3/14",
+   "fc": 10,
+   "missioni": [
+    "eliminazione",
+    "cattura"
+   ],
+   "amb_pref": [
+    "palude"
+   ],
+   "bonus": 3,
+   "amb_no": [
+    "ghiaccio"
+   ],
+   "presenze": [
+    1,
+    2,
+    2,
+    2,
+    2,
+    3
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    1,
+    1,
+    1
+   ],
+   "val_elim": 8,
+   "val_catt": 14,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "testo": "Per molti versi simili al rettili della preistoria terrestre, questi giganteschi esseri sono, grazie alla loro enorme forza fisica, gli incontrastati signori dei pianeti su cui vivono. Razza dominante da sempre, le loro reazioni ad un intrusione legionaria (soprattutto nelle paludi in cui stabiliscono la sede per deporre le uovo) possono essere di completa indifferenza come di attacco furioso. Nel primo caso ci sono buone possibilità di cattura, con rendite favolose se si riesce a trasportarli negli zoo di Venere, dove i Tyrannosauri si adattano perfettamente a vivere. Se ci sono equipaggi sbarcati, questi rappresentano sempre il principale obiettivo di un Tyrannosaurus infuriato."
+  },
+  "hydra": {
+   "id": "hydra",
+   "nome": "Hydra",
+   "regno": "A",
+   "classe": "NS_monstra",
+   "rif": "3/15",
+   "fc": 3,
+   "missioni": [
+    "eliminazione",
+    "cattura"
+   ],
+   "amb_pref": [
+    "deserto"
+   ],
+   "bonus": 1,
+   "amb_no": [
+    "acqua"
+   ],
+   "presenze": [
+    1,
+    1,
+    2,
+    2,
+    2,
+    4
+   ],
+   "arrivi": [
+    0,
+    0,
+    1,
+    1,
+    1,
+    4
+   ],
+   "val_elim": 4,
+   "val_catt": 10,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "testo": "Colpiti dalla molteplici teste di questo mostruoso essere, i primi legionari che lo incontrarono lo collegarono al mostro della mitologia greca. Di dimensioni non certo impressionanti, l'HYDRA può essere definito uno degli obiettivi tipo per il comandante di una nave di basso livello. Particolarmente resistente anche nelle atmosfere più diverse, una sua cattura può rendere parecchio, potendolo piazzare presso qualsiasi potente della galassia, che lo usa di solito come animale da guardia nei propri giardini. La sua pericolosità può dipendere più dal numero di HYDRAE presenti nelle zone di atterraggio (soprattutto nei deserti dove scava tane molto profonde nel terreno) che dal suo potenziale di combattimento intrinseco."
+  },
+  "minos": {
+   "id": "minos",
+   "nome": "Minos",
+   "regno": "A",
+   "classe": "NS_monstra",
+   "rif": "3/16",
+   "fc": 2,
+   "missioni": [
+    "eliminazione",
+    "cattura"
+   ],
+   "amb_pref": [
+    "piramide"
+   ],
+   "bonus": 4,
+   "amb_no": [
+    "palude"
+   ],
+   "presenze": [
+    1,
+    3,
+    3,
+    5,
+    5,
+    7
+   ],
+   "arrivi": [
+    0,
+    0,
+    3,
+    3,
+    7,
+    7
+   ],
+   "val_elim": 5,
+   "val_catt": 11,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "testo": "Bipede dotato di notevole velocità sul suolo del proprio pianeta, deve il suo nome alle corna ai lati della testa, che lo fanno somigliare ad un minotauro. Un altro elemento che può far pensare al mostro della Creta terrestre è la sua abitudine di vivere in strutture naturali a forma di piramide, in cui si muove con la massima padronanza malgrado l'assoluta carenza di luce. Le sue possibilità visive sono date da due occhi estroflessi che inviano e contemporaneamente ricevono vibrazioni trasmesse attraverso l'atmosfera. Proprio questi organi sensori sono l'obiettivo del legionario che lo attacca, utilizzati poi nella produzione di biocellule fotoelettriche. La sua cattura può interessare i monaci ciechi di ALITOR, che li impiegano come guide nei loro movimenti."
+  },
+  "fera": {
+   "id": "fera",
+   "nome": "Fera",
+   "regno": "A",
+   "classe": "NS_monstra",
+   "rif": "3/17",
+   "fc": 4,
+   "missioni": [
+    "eliminazione"
+   ],
+   "amb_pref": [
+    "ghiaccio"
+   ],
+   "bonus": 4,
+   "amb_no": [
+    "deserto"
+   ],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    3
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "val_elim": 3,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "testo": "Duecento anni fa pareva che le Fere, animali dotati di 9 escrescenze cornee dì finissimo avorio e di una morbida pelliccia, fossero completamente estinte grazie alla caccia spietata che i pirati ÈNTIM svolgevano ai confini della galassia. Appropriati controlli della XV Legio, distruggendo questi scorridori dello spazio, ne salvarono i principali nuclei, permettendo la ripopolazione di molti mondi. Oggi la caccia è nuovamente possibile, pur se entro certi limiti (solo U.C. legionari possono ucciderli senza dover pagare pesanti tasse), Dato il carattere scontroso e la struttura ossea molto fragile, non hanno nessuna possibilità di sopravvivere in cattività."
+  },
+  "anopheles": {
+   "id": "anopheles",
+   "nome": "Anopheles",
+   "regno": "A",
+   "classe": "NS_monstra",
+   "rif": "3/18",
+   "fc": 1,
+   "missioni": [
+    "eliminazione"
+   ],
+   "amb_pref": [
+    "palude"
+   ],
+   "bonus": 1,
+   "amb_no": [
+    "piramide"
+   ],
+   "presenze": [
+    5,
+    5,
+    5,
+    10,
+    10,
+    10
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    10,
+    10,
+    10
+   ],
+   "val_elim": 3,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "no_nave": true,
+   "testo": "Giganteschi zanzaroni (alcuni esemplari raggiungono anche j 15 cm.) vivono preferibilmente nelle paludi tossiche di cui sono ricchi i loro pianeti. Non particolarmente pericolose se prese individualmente, dato che il loro morso non è velenoso, ma essere attaccati da un nugolo di questi insetti può essere comunque mortale. La loro utilità scientifica consiste nel fatto che non esistono due Anopheles uguali tra loro, e ciò è del massimo interesse per quanto riguarda gli esperimenti genetici. Le Anopheles non possono essere catturate (non vivono che nel loro ambiente, non ricreabile artificialmente) ed è quindi inutile tentare missioni di questo tipo. Data l'esistenza sul loro pianeta di pietre piramidali tossiche per questi insetti, essi non attaccano mai le astronavi che vengono assimilate alle suddette pietre."
+  },
+  "amoeba": {
+   "id": "amoeba",
+   "nome": "Amoeba",
+   "regno": "M",
+   "classe": "NS_monstra",
+   "rif": "1/1",
+   "fc": 10,
+   "missioni": [
+    "eliminazione"
+   ],
+   "amb_pref": [
+    "deserto"
+   ],
+   "bonus": 2,
+   "amb_no": [
+    "acqua"
+   ],
+   "presenze": [
+    1,
+    1,
+    1,
+    2,
+    2,
+    4
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    3
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "speciale": "amoeba",
+   "testo": "Ammasso di vari elementi minerali, collegati tra loro tramite un processo di elettromagnetismo che produce caratteristiche scariche tra un elemento e l'altro. Grazie allo stesso processo può muoversi sul terreno, alla ricerca di elementi minerali qualsiasi tramite i quali può crescere ma soprattutto ricaricare la propria energia vitale. Incontrarla può essere particolarmente utile in quanto 1 kg. di Amoeba costituisce una carica energetica quasi infinita, se correttamente rifornita con materiali di scarto. Il fuoco delle armi a disposizione della Legio può dimezzarne la forza o privarla del principio vitale, ma se viene eliminata, una superiorità di fuoco troppo accentuata la rende inutilizzabile, come risulta dalla tabella, da consultare dopo averla eliminata."
+  },
+  "cerberus": {
+   "id": "cerberus",
+   "nome": "Cerberus",
+   "regno": "M",
+   "classe": "NS_monstra",
+   "rif": "1/2",
+   "fc": 6,
+   "missioni": [
+    "eliminazione",
+    "cattura"
+   ],
+   "amb_pref": [
+    "ghiaccio"
+   ],
+   "bonus": 4,
+   "amb_no": [
+    "palude"
+   ],
+   "presenze": [
+    1,
+    2,
+    2,
+    3,
+    3,
+    4
+   ],
+   "arrivi": [
+    0,
+    0,
+    2,
+    2,
+    2,
+    5
+   ],
+   "val_elim": 3,
+   "val_catt": 12,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "testo": "Quadrupede a struttura ossea in minerale simile al titanio. Caratteristiche sono le formazioni ossee simili a diamanti lungo tutta la colonna dorsale, seminascoste da una piastra che viene sostituita in caso di lesioni. Data la sua massa imponente (altezza massima m. 8) costituisce un serio pericolo sia per gli equipaggi sbarcati che per le stesse navi. Essendo tuttavia un po' miope, attacca di solito l'obiettivo più vicino (cioè l'equipaggio se è sbarcato). Molto ricercato dagli zoo di tutta la galassia vale parecchio se catturato. In caso dovesse tuttavia essere eliminato, si può recuperare qualcosa dalla zanna sopra il cranio, la quale, tritata, costituisce l'elemento base per molti filtri afrodisiaci."
+  },
+  "litofagus": {
+   "id": "litofagus",
+   "nome": "Litofagus",
+   "regno": "M",
+   "classe": "NS_monstra",
+   "rif": "1/3",
+   "fc": 5,
+   "missioni": [
+    "eliminazione"
+   ],
+   "amb_pref": [
+    "piramide"
+   ],
+   "bonus": 1,
+   "amb_no": [
+    "foresta",
+    "acqua",
+    "palude"
+   ],
+   "presenze": [
+    2,
+    2,
+    2,
+    2,
+    4,
+    6
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    2,
+    2,
+    2
+   ],
+   "val_elim": 3,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "testo": "Tubo semovente e aspirante di circa 12 m. di lunghezza in esemplari adulti. Si nutre di ogni tipo di frammento metallico che riduce, aspirando in un turbine di notevole violenza, a limatura sottilissima. Può aggredire equipaggi a terra (di cui distrugge le tute) o, in mancanza di essi, attaccare direttamente le navi. Nella maggior parte dei casi si trovano agglomerati di Litofagi in strutture a forma di Piramide, che ne aumentano la forza in rapporto alla difficoltà di penetrarvi. I loro organi sensori sono costituiti da due pietre simili al rubino solare, di media qualità. Non risulta possa vivere in cattività."
+  },
+  "sphaerae": {
+   "id": "sphaerae",
+   "nome": "Sphaerae",
+   "regno": "M",
+   "classe": "NS_monstra",
+   "rif": "1/4",
+   "fc": 1,
+   "missioni": [
+    "eliminazione"
+   ],
+   "amb_pref": [
+    "deserto",
+    "ghiaccio"
+   ],
+   "bonus": 0,
+   "amb_no": [
+    "acqua",
+    "piramide"
+   ],
+   "presenze": [
+    6,
+    6,
+    10,
+    10,
+    10,
+    20
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    4,
+    4,
+    10
+   ],
+   "val_elim": 5,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "speciale": "sphaerae",
+   "prima_nave": true,
+   "immune": [
+    "ho12"
+   ],
+   "testo": "Sferette semi-antigravitazionali del diametro di circa 5 cm. controllate da un centro vitale che crea una intelligenza simbiotica con altre sfere, esse sono attirate dal metallo contro cui volano a velocità proporzionale alla massa dell'elemento che le attira. Salvo in caso di atterraggi in zone non vitali, attaccano direttamente la nave, pur essendo colpibili da parte di Equipaggi sbarcati. Se la nave non fosse presente attaccherebbero questi ultimi, con F.C. ridotto. Su di essi non hanno, alcun effetto le armi ad aria. Dai singoli centri vitali si ottengono cuscinetti a sfere autolubrificati."
+  },
+  "nubis": {
+   "id": "nubis",
+   "nome": "Nubis Arenae",
+   "regno": "M",
+   "classe": "NS_monstra",
+   "rif": "1/5",
+   "fc": 0,
+   "missioni": [
+    "eliminazione"
+   ],
+   "amb_pref": [
+    "deserto"
+   ],
+   "bonus": 0,
+   "amb_no": [
+    "acqua",
+    "foresta"
+   ],
+   "presenze": [
+    1,
+    1,
+    2,
+    2,
+    3,
+    3
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    1,
+    1,
+    2
+   ],
+   "val_elim": 6,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "speciale": "nubis",
+   "solo_nave": true,
+   "testo": "Simili a piccole trombe di aria, questi vortici di sabbia in sospensione, qualora giungessero a contatto di una nave, ne danneggerebbero immediatamente i radar. Il loro movimento è indirizzato da un nucleo di mobilità sospeso al loro interno che, una volta distrutta la nube, può essere utilizzato come cristallo da pre-visione. Nessuna arma agisce contro le NUBIS ARENAE salvo il SIL 4, che le disintegra istantaneamente e automaticamente. Le NUBIS ARENAE non attaccano mai equipaggi a terra, che non riescono ad identificare come obiettivo, e sono respinte da scudi di bordo nel 50% delle volte (fattori casuali pari). In caso li superassero, il numero di radar distrutto sarebbe definito in rapporto al numero di N.A. della tabella ."
+  },
+  "subterranei": {
+   "id": "subterranei",
+   "nome": "Subterranei",
+   "regno": "M",
+   "classe": "NS_invisibili",
+   "rif": "1/6",
+   "fc": 8,
+   "missioni": [
+    "eliminazione",
+    "cattura"
+   ],
+   "amb_pref": [
+    "palude"
+   ],
+   "bonus": 2,
+   "amb_no": [
+    "acqua",
+    "ghiaccio"
+   ],
+   "presenze": [
+    1,
+    1,
+    2,
+    2,
+    2,
+    3
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    1,
+    1,
+    1
+   ],
+   "val_elim": 3,
+   "val_catt": 16,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "invisibile": true,
+   "prima_nave": true,
+   "testo": "Simili a giganteschi anellidi solari la cui larghezza può arrivare a oltre 20 m., questi esseri vivono normalmente sottoterra, scavando a notevole velocità gallerie lunghe anche decine di km. Se resi aggressivi da pericoli immaginari o reali, possono uscire alla superficie, tentando di stritolare tutto quello che incontrano. Sensibili alla pressione del terreno, di norma attaccano solo le navi atterrate, salvo in caso di preventivo attacco da parte di Equipaggi, contro cui si rivoltano immediatamente. Scavando nel terreno producono, nelle pieghe tra gli anelli, gocce di cristallo, utilizzate nella costruzione dei lampadari. Se catturato, risulta molto richiesto per la costruzione di ferrovie sotterranee, a cui, una volta addomesticato, permette uno sviluppo velocissimo."
+  },
+  "aeriformi": {
+   "id": "aeriformi",
+   "nome": "Aeriformi",
+   "regno": "M",
+   "classe": "NS_invisibili",
+   "rif": "1/7",
+   "fc": 2,
+   "missioni": [
+    "eliminazione"
+   ],
+   "amb_pref": [
+    "foresta"
+   ],
+   "bonus": 3,
+   "amb_no": [
+    "villaggio",
+    "acqua"
+   ],
+   "presenze": [
+    1,
+    1,
+    2,
+    3,
+    5,
+    5
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    1,
+    1,
+    3
+   ],
+   "val_elim": 5,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "invisibile": true,
+   "speciale": "aeriformi",
+   "immune": [
+    "ho12"
+   ],
+   "testo": "Ammassi gassosi incolori. Costituiti principalmente da solfuri di idrogeno (H2 S) costituiscono un notevole pericolo, data la loro tossicità, per equipaggi sbarcati che di solito non si attengono alle norme di sicurezza sulla chiusura delle tute. A contatto con paratie attivate da scudi si disintegrano automaticamente. In mancanza di scudi, si infiltrano nelle navi sterminando tutti gli esseri viventi a bordo, salvo l'U.C. che sfugge tramite la porta iperspaziale. Possono essere distrutti solo da armi Laser o ai Siliconi. Solo in caso di uso di queste ultime, la loro struttura si modifica, trasformandosi in polvere utilizzata in farmacologia."
+  },
+  "mimesis": {
+   "id": "mimesis",
+   "nome": "Mimesis",
+   "regno": "M",
+   "classe": "NS_invisibili",
+   "rif": "1/8",
+   "fc": 6,
+   "missioni": [
+    "eliminazione"
+   ],
+   "amb_pref": [
+    "ghiaccio",
+    "deserto"
+   ],
+   "bonus": 1,
+   "amb_no": [
+    "foresta"
+   ],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    2,
+    2
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    3
+   ],
+   "val_elim": 5,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "invisibile": true,
+   "testo": "Grazie alla possibilità di ripiegarsi completamente sotto una corazza di roccia mimetica, questi predoni minerali sono praticamente invisibili fino al momento in cui attaccano. La variabilità delle loro dimensioni è data da una serie di giunture elastiche che collegano le varie facce dello scudo. Pericolosi per ogni equipaggio sbarcato, non disdegnano, se si sentono minacciati, di scagliarsi contro le navi stesse, riuscendo a volte a danneggiarle seriamente. Lo scudo mimetico di cui questi esseri dispongono è proprio ciò dì cui si serve il comando della III Legio per attaccare inosservato le popolazioni ribelli, ed è quindi valutato particolarmente dal punto di vista militare. Questi esseri non si possono catturare vivi, non sopravvivendo ad atmosfere diverse da quelle del pianeta d'origine."
+  },
+  "liana": {
+   "id": "liana",
+   "nome": "Liana Nigra",
+   "regno": "V",
+   "classe": "NS_velenosi",
+   "rif": "2/1",
+   "fc": 2,
+   "missioni": [
+    "eliminazione",
+    "cattura"
+   ],
+   "amb_pref": [
+    "foresta",
+    "palude"
+   ],
+   "bonus": 3,
+   "amb_no": [
+    "piramide"
+   ],
+   "presenze": [
+    1,
+    1,
+    2,
+    2,
+    2,
+    3
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    1,
+    2,
+    3
+   ],
+   "val_elim": 2,
+   "val_catt": 6,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "velenoso": true,
+   "no_nave": true,
+   "testo": "Caratterizzata da una specie di piccola proboscide a spirale da cui lancia minuscoli aghi velenosi, questa specie di serpente vegetale lungo anche 12 m. vive pendendo da rami di alti arbusti del sottobosco con cui mantiene un contatto simbiotico. Dalla sua linfa si può recuperare ['elemento tossico, utilizzato nella produzione di cibo sintetico. Non si avvicinano mai alle navi. Se catturato, vale una fortuna una volta consegnato ai principi di Argon, che lo considerano animale sacro, ma che soprattutto lo impegnano nella silenziosa eliminazione dei loro avversari dinastici."
+  },
+  "bavosus": {
+   "id": "bavosus",
+   "nome": "Bavosus",
+   "regno": "V",
+   "classe": "NS_velenosi",
+   "rif": "2/2",
+   "fc": 15,
+   "missioni": [
+    "eliminazione",
+    "cattura"
+   ],
+   "amb_pref": [
+    "deserto"
+   ],
+   "bonus": 2,
+   "amb_no": [
+    "foresta",
+    "palude"
+   ],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    2,
+    2
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    2
+   ],
+   "val_elim": 6,
+   "val_catt": 20,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "velenoso": true,
+   "prima_nave": true,
+   "laser_zero": "pari",
+   "testo": "Enormi foglie semoventi con spostamenti dati da contrazioni e distensioni. Tutto ciò che incontrano sui loro cammino viene distrutto dalle secrezioni velenose e corrosive prodotte dalla parte concava del BAVOSUS. Date le loro dimensioni (15 m. circa) possono adagiarsi sopra ogni tipo di nave e, aderendovi, provocare gravi danni per corrosione. Non ritengono invece pericolosi gli equipaggi sbarcati, che non considerano nemmeno, salvo questi aprano il fuoco contro di loro. Data l'alta infiammabilità della loro linfa, se colpiti da Laser prendono fuoco, rendendo inutile lo sbarco. Dalla estirpazione del ganglo pulsante inserito nell'estremità posteriore si ottiene la \"PULSINA\", tintura indelebile iridescente."
+  },
+  "radicales": {
+   "id": "radicales",
+   "nome": "Radicales",
+   "regno": "V",
+   "classe": "NS_velenosi",
+   "rif": "2/3",
+   "fc": 10,
+   "missioni": [
+    "eliminazione",
+    "cattura"
+   ],
+   "amb_pref": [
+    "foresta",
+    "palude"
+   ],
+   "bonus": 8,
+   "amb_no": [
+    "deserto",
+    "ghiaccio"
+   ],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    2,
+    2
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "val_elim": 5,
+   "val_catt": 15,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "velenoso": true,
+   "laser_zero": "pari",
+   "testo": "Da un tubero interrato dì cui sporge solo l'apogeo con colletto questo essere stende i suoi lunghi tentacoli dotati, nella parte finale, di spine taglienti e velenose. A causa della mimetizzazione dei tentacoli stessi nell'erba alta o sotto strati di fango, il rischio nell'incontrare questi mostri è molto elevato, sia per Equipaggi sbarcati che per navi atterrate. Una volta estirpato dal terreno il tubero vitale e spremuto, si ottiene un liquido scuro e vischioso, perfettamente lubrificante. Tirando con laser, il liquido in questione evapora, rendendo inutile l'estirpazione. Se catturato costituisce un ricercato ornamento (cintato) negli orti botanici repubblicani, a cui risulta adattarsi perfettamente."
+  },
+  "sevolventes": {
+   "id": "sevolventes",
+   "nome": "Sevolventes",
+   "regno": "V",
+   "classe": "NS_monstra",
+   "rif": "2/4",
+   "fc": 2,
+   "missioni": [
+    "eliminazione"
+   ],
+   "amb_pref": [
+    "ghiaccio"
+   ],
+   "bonus": 1,
+   "amb_no": [
+    "foresta",
+    "acqua"
+   ],
+   "presenze": [
+    2,
+    2,
+    4,
+    4,
+    6,
+    6
+   ],
+   "arrivi": [
+    1,
+    1,
+    3,
+    3,
+    3,
+    5
+   ],
+   "val_elim": 5,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "no_nave": true,
+   "testo": "Tronchi rotolanti del diametro di circa 1 m. per 10 m. di lunghezza, II loro movimento è causato da un nucleo interno che, girando nella cavità del tronco stesso, grazie alfa sua massa eccezionale, lo sposta. A causa della loro stessa struttura non possono causare danni a navi atterrate, ma aggrediscono gli equipaggi a terra, schiacciandoli nel loro movimento. Ottenere un nucleo di Sevolventes permette all'Ufficiale Comandante un ottimo punteggio, grazie alla loro facile smerciabilità con mercanti Astriani, che ne sfruttano il peso per stabilizzare le proprie armi."
+  },
+  "gigans": {
+   "id": "gigans",
+   "nome": "Gigans",
+   "regno": "V",
+   "classe": "NS_monstra",
+   "rif": "2/5",
+   "fc": 20,
+   "missioni": [
+    "eliminazione"
+   ],
+   "amb_pref": [
+    "foresta"
+   ],
+   "bonus": 5,
+   "amb_no": [
+    "deserto",
+    "acqua"
+   ],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    2,
+    3
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "val_elim": 15,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "fc_att_e": 10,
+   "laser_zero": "dispari",
+   "testo": "Dall'apparenza di querce terrestri, ma dalle dimensioni gigantesche (in alcuni esemplari si verificano crescite fino a 30 metri) questi esseri vivono immobili sul terreno. Hanno tuttavia la possibilità muovendo decine di organi prensili simili a rami, di stritolare ciò che passa loro a tiro. Maggiori difficoltà hanno nel caso debbano ghermire E. sbarcati che, restando vicino al tronco, ne limitano i movimenti dimezzandoli. In situazioni di fuoco efficace con Laser, i Gigans prendono facilmente fuoco (esiti casuali dispari) rendendo inutile il loro abbattimento. Dal tronco di Gigans si recupera il LIGNEUM, fibra molto utilizzata negli arredamenti di lusso. Evidentemente non è possibile catturare vivi i Gigans, vivendo essi solo in terreni chimicamente non riproducibili né reperibili altrove."
+  },
+  "primitis": {
+   "id": "primitis",
+   "nome": "Primitis",
+   "regno": "V",
+   "classe": "S_sub",
+   "rif": "2/6",
+   "fc": 1,
+   "missioni": [
+    "intimidazione",
+    "commercio",
+    "ricerca"
+   ],
+   "amb_pref": [
+    "villaggio"
+   ],
+   "bonus": 1,
+   "amb_no": [
+    "acqua"
+   ],
+   "presenze": [
+    4,
+    4,
+    5,
+    5,
+    7,
+    10
+   ],
+   "arrivi": [
+    2,
+    2,
+    2,
+    8,
+    8,
+    8
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 8,
+   "f_all": 0,
+   "val_all": 0,
+   "no_nave": true,
+   "testo": "Popolazione pseudo civile di serpentidi vegetariani. Dediti alla microagricoltura, di cui conoscono segreti ancora oscuri alla Repubblica Solare e che un botanico specializzato può cercare di capire, questi esseri di ridotte dimensioni (un adulto difficilmente raggiunge i 40 cm.) vivono in villaggi, intorno a cui coltivano ogni tipo di micropiante. Timidi per natura, non osano mai attaccare navi atterrate nei pressi dei loro stanziamenti ma si possono ribellare con ferocia contro E. che entrino nei loro villaggi. È possibile intimidirli, ottenendo punti venerazione, o commerciare i prodotti della loro agricoltura."
+  },
+  "upomedi": {
+   "id": "upomedi",
+   "nome": "Upomedi",
+   "regno": "V",
+   "classe": "S_sub",
+   "rif": "2/7",
+   "fc": 2,
+   "missioni": [
+    "intimidazione",
+    "commercio"
+   ],
+   "amb_pref": [
+    "ghiaccio",
+    "deserto"
+   ],
+   "bonus": 1,
+   "amb_no": [
+    "foresta"
+   ],
+   "presenze": [
+    4,
+    4,
+    4,
+    8,
+    8,
+    8
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    4,
+    4,
+    4
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 0,
+   "val_all": 0,
+   "testo": "Originari della galassia di ANDROMEDA da cui furono scacciati millenni prima a causa del loro basso livello intellettuale, non elevabile con nessuna genetoterapia, la loro stupidità non ha permesso lo sviluppo di forme di civiltà definibili come tali. Il loro nomadismo ha tuttavia permesso la nascita di una possibilità commerciale, amplificata dal fatto che è l'unica forma di collegamento tra tribù. Reperibili in deserti di sabbia e di ghiaccio, pur essendo vegetali quanto a metabolismo basico, non possono sopportare l'atmosfera delle foreste dei pianeti in cui vivono, folte di piante tossiche di tipo ALBUS."
+  },
+  "alghidi": {
+   "id": "alghidi",
+   "nome": "Alghidi",
+   "regno": "V",
+   "classe": "S_civ",
+   "rif": "2/8",
+   "fc": 5,
+   "missioni": [
+    "eliminazione",
+    "alleanza"
+   ],
+   "amb_pref": [
+    "acqua"
+   ],
+   "bonus": 2,
+   "amb_no": [
+    "deserto"
+   ],
+   "presenze": [
+    1,
+    1,
+    1,
+    2,
+    2,
+    3
+   ],
+   "arrivi": [
+    1,
+    1,
+    1,
+    3,
+    3,
+    3
+   ],
+   "val_elim": 4,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 3,
+   "val_all": 6,
+   "mercante_come": "pacifica",
+   "testo": "Vivendo in un ambiente, quello acquatico, in cui l'incidenza meteorologica non diede spinte alle ricerche tecniche, gli Alghidi sono i filosofi della galassia. La loro ricerca sulla teoria pura ha prodotto una forma di civiltà volta da una parte alla speculazione introspettiva e dall'altra alla ricerca del piacere puro. Pur non essendo impossibile trovarli anche in superficie, preferiscono vivere in ambienti liquidi dove, grazie ai loro mantelli di membrane multiple sono agilissimi e particolarmente pericolosi, se irritati, a causa della mole e dei loro denti acuminati. In caso di fallimento dei tentativi di alleanza loro proposti o in alternativa ad essi, si può egualmente ricavare un vantaggio dalla visita dei loro pianeta riportando le alghe psico riceventi che sporgono sotto ogni Alghide. Ciò può essere fatto, naturalmente, solo dopo aver eliminato l'esemplare in questione. Non potendo commerciare null'altro che idee, si deve considerare l'informazione \"mercanti\" come \"pacifici\"."
+  },
+  "troncidi": {
+   "id": "troncidi",
+   "nome": "Troncidi",
+   "regno": "V",
+   "classe": "S_civ",
+   "rif": "2/9",
+   "fc": 12,
+   "missioni": [
+    "alleanza",
+    "commercio",
+    "ricerca"
+   ],
+   "amb_pref": [
+    "piramide"
+   ],
+   "bonus": 4,
+   "amb_no": [
+    "acqua",
+    "ghiaccio"
+   ],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    2,
+    3
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    0,
+    1,
+    1
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 7,
+   "f_all": 2,
+   "val_all": 6,
+   "laser_doppio": true,
+   "testo": "Veri e propri tronchi semoventi di altezza media che supera i 2 m., questi umani vegetali hanno costruito un importante impero sui pianeti in cui si sono sviluppati. Grazie alla loro superiorità intellettiva rispetto ad altre razze di piante mobili, assoggettate da tempo ai loro voleri, la loro civiltà si è evoluta su una base semi-feudale, al cui vertice si trova un MAZAR, teoricamente signore assoluto, ma senza poteri pratici nei territori dei signori alle sue dipendenze. La forza fisica di questi esseri, di per sé già notevole, è maggiorata inoltre dalle vicinanze di uno dei loro templi piramidali, Bravi mercanti, vendono i prodotti lavorati dei loro sottoposti secondo tecniche occulte che solo un esperto botanico può sperare di conoscere. Data la loro struttura lignea, contro di essi il raggio di un laser di sufficiente potenza (almeno ZIP 3) raddoppia la sua capacità perforante."
+  },
+  "ipnotici": {
+   "id": "ipnotici",
+   "nome": "Ipnotici",
+   "regno": "V",
+   "classe": "S_civ",
+   "rif": "2/10",
+   "fc": 5,
+   "missioni": [
+    "eliminazione",
+    "alleanza",
+    "commercio"
+   ],
+   "amb_pref": [
+    "villaggio"
+   ],
+   "bonus": 2,
+   "amb_no": [
+    "ghiaccio"
+   ],
+   "presenze": [
+    1,
+    2,
+    2,
+    2,
+    3,
+    4
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    1,
+    3,
+    3
+   ],
+   "val_elim": 4,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 2,
+   "val_all": 8,
+   "diserzione": true,
+   "no_nave": true,
+   "perdite_pari": true,
+   "testo": "La fama che precede questi esseri è dovuta alle loro possibilità di creare immagini nel vuoto tramite il movimento ipnotico dei loro tentacoli rotatori. In conseguenza di ciò molti E. si sono trovati paralizzati e ridotti schiavi nelle caverne da cui si estrae il LOR. Se presi tuttavia in atteggiamento non ostile, con gli ipnotici si possono fare ottimi affari scambiando perline colorate, a cui non sanno resistere. In caso di scontro, recuperandone i corpi, si può estrarre dai tentacoli stessi l'IPNOTINA, linfa ipnotica che permette di conoscere i più nascosti segreti della mente di qualsiasi vegetale. L'attacco ipnotico contro le navi non produce alcun effetto."
+  },
+  "psico": {
+   "id": "psico",
+   "nome": "Psico",
+   "regno": "V",
+   "classe": "S_super",
+   "rif": "2/11",
+   "fc": 15,
+   "missioni": [
+    "alleanza"
+   ],
+   "amb_pref": [
+    "villaggio"
+   ],
+   "bonus": 5,
+   "amb_no": [
+    "deserto",
+    "ghiaccio"
+   ],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "arrivi": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    3
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 0,
+   "f_all": 4,
+   "val_all": 6,
+   "testo": "Dall'apparenza di grandi sfere polipodiche sormontate da psicosensori tramite i quali stabiliscono i contatti mentali, questi super civiles vivono in simbiosi con una razza inferiore, i CIMBR1NI, di cui si prendono cura. In cambio i loro protetti permettono loro lo spostamento, caricandosi sulle piccole spalle i grandi piedi degli Psico e trasferendoli. Molto interessati a scambi commerciali che diano loro la possibilità di fare regali ai Cimbrini, gli Psico possono diventare veramente temibili se pensano che i villaggi dei loro piccoli amici siano minacciati. Assolvendo tramite simbiosi mentale a tutte le funzioni vitali, non hanno sviluppato una civiltà scientifica o tecnologica tale da stimolare ricerche in questi campi. Molto apprezzata invece dalla R.S. è l'alleanza con questi super civiles, sui cui pianeti, una volta stabilito il contatto diplomatico, si possono trascorrere vacanze indimenticabili."
+  },
+  "normo": {
+   "id": "normo",
+   "nome": "Normo",
+   "regno": "V",
+   "classe": "S_super",
+   "rif": "2/12",
+   "fc": 0,
+   "missioni": [
+    "alleanza",
+    "ricerca"
+   ],
+   "amb_pref": [
+    "foresta"
+   ],
+   "bonus": 5,
+   "amb_no": [],
+   "presenze": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    2
+   ],
+   "arrivi": [
+    0,
+    0,
+    0,
+    1,
+    1,
+    1
+   ],
+   "val_elim": 0,
+   "val_catt": 0,
+   "tec": 5,
+   "f_all": 2,
+   "val_all": 10,
+   "fc_speciale": "normo",
+   "mercante_come": "pacifica",
+   "testo": "Originari del pianeta Aleantz da cui si trasferirono grazie ad un gigantesco SPOROESODO, i Normo raggiunsero fin dalla notte dei tempi un livello di civiltà tale da permettere loro l'eliminazione degli aspetti meccanici della vita. Lo sviluppo del pensiero, anche oggi, permette loro di affrontare ogni tipo di rischio o problema \"creando\" mentalmente la soluzione adeguata. Da ciò deriva il vantaggio di operare presso di loro ricerche scientifiche di bio-botanica, nella speranza di capire il segreto della creazione mentale. Proprio in funzione di queste caratteristiche, invece, non è possibile alcuno scambio commerciale, dato che tutto ciò che un Normo vuole può essere direttamente prodotto. Afflitti da popoli di ogni pianeta che si rivolgono loro per le produzioni più varie di beni, preferiscono vivere, solitari eremiti, nell'ambito delle cupe foreste del loro pianeta."
+  }
+ },
+ "speciali": {
+  "amoeba_kg": [
+   [
+    3,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    2,
+    1,
+    1,
+    0,
+    0
+   ],
+   [
+    5,
+    3,
+    2,
+    1,
+    1,
+    0
+   ],
+   [
+    6,
+    4,
+    3,
+    2,
+    1,
+    1
+   ],
+   [
+    7,
+    5,
+    4,
+    3,
+    2,
+    1
+   ],
+   [
+    7,
+    6,
+    5,
+    4,
+    3,
+    2
+   ]
+  ],
+  "nubis_radar": [
+   [
+    1,
+    1,
+    1
+   ],
+   [
+    1,
+    1,
+    1
+   ],
+   [
+    1,
+    1,
+    1
+   ],
+   [
+    1,
+    1,
+    2
+   ],
+   [
+    2,
+    2,
+    3
+   ],
+   [
+    2,
+    3,
+    4
+   ]
+  ],
+  "rotsa": [
+   [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ],
+   [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ],
+   [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ],
+   [
+    5,
+    3,
+    3,
+    0,
+    0
+   ],
+   [
+    10,
+    5,
+    5,
+    5,
+    0
+   ],
+   [
+    15,
+    10,
+    10,
+    10,
+    10
+   ]
+  ],
+  "oz": {
+   "punti": 2,
+   "testo": "Tra le pietre preziose più ricercate nella galassia, oltre ad essere dotate di luce finissimo permettono, a chi le impugna, di vedere l'aura caratteriale di ogni pensante entro 1 km. La loro scoperta attribuisce all'ufficiale che le raccoglie un punteggio di 2 punti senza correre alcun rischio (se non ci sono altri non pesanti nei paraggi). È possibile raccogliere minerali di OZ una sola volta per pianeta, dato che la raccolta di una sola di queste pietre interrompe il ciclo vitale di tutte le altre, ad essa collegate tramite contatti psicomagnetici non ancora conosciuti. Questa interruzione provoca l'erogazione istantanea di ogni altra pietra non a contatto con vita pensante su quel pianeta. Per raccogliere il minerale è sufficiente atterrare ed inviare un Equipaggio sul suolo."
+  },
+  "secor": {
+   "punti": 4,
+   "testo": "Di aspetto simile alle terrestri orchidee, questi meravigliosi fiori, oltre all'estetica, vantano anche un contenuto d'eccezione: le gemme SKOR, ritenute l'unico esempio di pietra vegetale presente nell'universo. Vivendo su pianeti in cui non può svilupparsi altra forma di vita, il ritrovamento di questi fiori da, senza rischio alcuno, un notevole punteggio al comandante che ne effettua la raccolta (4 punti). Caratteristica interessante delle piante Secor: vivono su mondi assolutamente desertici. È perciò inutile controllare la zona di atterraggio, in quanto l'esito sarebbe sempre lo stesso. Nei mondi invece su cui sono presenti Secor e Non Sapiens si considerano tutte le regole normali, e in caso di missione riuscita si aggiungono 4 punti a quelli ottenuti."
+  }
+ }
+}

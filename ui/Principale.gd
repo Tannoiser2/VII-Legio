@@ -1,0 +1,879 @@
+extends Control
+## Interfaccia di VII Legio: il terminale dello Spazio Computer.
+## Tutta la schermata e' costruita da codice e sta in un'unica pagina, senza barre di scorrimento.
+
+const GIALLO := Color("f2c21a")
+const CHIARO := Color("e9e6df")
+const FONDO := Color("1b1b1d")
+const PANNELLO := Color("3b3b3f")
+const SCURO := Color("29292c")
+const ROSSO := Color("d8553f")
+const CartaScript := preload("res://ui/Carta.gd")
+
+const DIR_GRIGLIA := ["NO", "N", "NE", "O", "", "E", "SO", "S", "SE"]
+const ATTEGGIAMENTI := ["A - scudi attivati, senza fuoco", "B - scudi attivati, fuoco dei Laser di bordo",
+	"C - sbarco di Equipaggi, senza fuoco", "D - sbarco di Equipaggi che fanno fuoco"]
+const SPECIALISTI := ["nessuno", "psi", "robur", "geologo", "botanico", "biologo", "sociologo", "medico"]
+const NOMI_US := ["Nessuno", "Princeps PSI", "Princeps Robur", "Geologo", "Botanico", "Biologo", "Sociologo", "Medico"]
+const NOMI_MISSIONE := {"cattura": "Cattura", "alleanza": "Proposta di alleanza", "commercio": "Scambi commerciali",
+	"ricerca": "Ricerca scientifica", "rotsa": "Cattura pietra Rotsa", "raccolta": "Raccolta"}
+
+var font_t: Font = preload("res://fonts/ArchivoBlack-Regular.ttf")
+var font_n: Font = preload("res://fonts/Poppins-Medium.ttf")
+var font_b: Font = preload("res://fonts/Poppins-Bold.ttf")
+
+var partita: Partita
+var carta: Control
+var corpo: Control            # contenitore della schermata corrente
+var azioni: VBoxContainer     # pannello azioni (a destra in basso)
+var diario_lbl: RichTextLabel
+var barra_lbl: Label
+var avviso_lbl: Label
+var pagina := 0               # quanti messaggi indietro rispetto all'ultimo
+var mostrati := 1             # messaggi entrati nell'ultima schermata del diario
+var verticale := false        # schermo in piedi (iPad o telefono in verticale)
+var passaggio := false        # schermata "passa il dispositivo"
+# stato dei controlli
+var seg: Array = []
+var n_parsec := 5
+var atterra := false
+var atteggiamento := 0
+var zona_pref := 0
+var in_decollo := false
+var n_sbarco := -1
+var k_bersagli := 0
+var cfg := {}
+var menu_n := 1
+var menu_esterno := false
+var menu_mosse := 0
+var menu_nomi: Array = ["Notius", "Varro", "Livia", "Cassius", "Drusa", "Marcellus"]
+
+
+func _ready() -> void:
+	theme = _crea_tema()
+	var sfondo := ColorRect.new()
+	sfondo.color = FONDO
+	sfondo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(sfondo)
+	corpo = MarginContainer.new()
+	corpo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for lato in ["left", "right", "top", "bottom"]:
+		corpo.add_theme_constant_override("margin_" + lato, 14)
+	add_child(corpo)
+	_orientamento()
+	get_window().size_changed.connect(_cambio_finestra)
+	if OS.get_environment("VII_SCATTO") != "":
+		_scatta.call_deferred(OS.get_environment("VII_SCATTO"))
+	var seme_prova := OS.get_environment("VII_PROVA")
+	if seme_prova != "":
+		_avvia_prova(seme_prova)
+	else:
+		_mostra_menu()
+
+
+# ------------------------------------------------------------------- tema
+func _scatola(colore: Color, bordo := Color.TRANSPARENT, spessore := 0) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = colore
+	s.border_color = bordo
+	s.set_border_width_all(spessore)
+	s.set_content_margin_all(8)
+	s.content_margin_left = 12
+	s.content_margin_right = 12
+	return s
+
+
+func _crea_tema() -> Theme:
+	var t := Theme.new()
+	t.default_font = font_n
+	t.default_font_size = 17
+	t.set_color("font_color", "Label", CHIARO)
+	t.set_stylebox("normal", "Button", _scatola(PANNELLO, Color("5a5a5f"), 1))
+	t.set_stylebox("hover", "Button", _scatola(Color("4a4a4f"), GIALLO, 1))
+	t.set_stylebox("pressed", "Button", _scatola(GIALLO))
+	t.set_stylebox("disabled", "Button", _scatola(SCURO, Color("3a3a3d"), 1))
+	t.set_stylebox("focus", "Button", StyleBoxEmpty.new())
+	t.set_color("font_color", "Button", CHIARO)
+	t.set_color("font_hover_color", "Button", Color.WHITE)
+	t.set_color("font_pressed_color", "Button", Color.BLACK)
+	t.set_color("font_disabled_color", "Button", Color("77777c"))
+	for tipo in ["OptionButton", "CheckButton"]:
+		for stato in ["normal", "hover", "pressed", "disabled", "focus"]:
+			t.set_stylebox(stato, tipo, t.get_stylebox(stato, "Button"))
+		t.set_color("font_color", tipo, CHIARO)
+		t.set_color("font_pressed_color", tipo, CHIARO)
+	t.set_stylebox("pressed", "OptionButton", _scatola(PANNELLO, GIALLO, 1))
+	t.set_stylebox("pressed", "CheckButton", _scatola(PANNELLO, GIALLO, 1))
+	t.set_stylebox("panel", "PanelContainer", _scatola(SCURO, Color("4a4a4f"), 1))
+	t.set_stylebox("panel", "PopupMenu", _scatola(PANNELLO, GIALLO, 1))
+	t.set_stylebox("normal", "LineEdit", _scatola(SCURO, Color("5a5a5f"), 1))
+	t.set_stylebox("focus", "LineEdit", _scatola(SCURO, GIALLO, 1))
+	t.set_color("default_color", "RichTextLabel", CHIARO)
+	return t
+
+
+func _etichetta(testo: String, dim := 17, colore := CHIARO, titolo := false) -> Label:
+	var l := Label.new()
+	l.text = testo
+	l.add_theme_font_size_override("font_size", dim)
+	l.add_theme_color_override("font_color", colore)
+	if titolo:
+		l.add_theme_font_override("font", font_t)
+	return l
+
+
+func _a_capo(l: Label, larghezza_min := 260) -> Label:
+	# testo con a capo automatico: sempre con larghezza minima, mai colonne di una lettera
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = larghezza_min
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return l
+
+
+func _bottone(testo: String, azione: Callable, largh := 0) -> Button:
+	var b := Button.new()
+	b.text = testo
+	b.pressed.connect(azione)
+	if largh > 0:
+		b.custom_minimum_size.x = largh
+	b.custom_minimum_size.y = 40
+	return b
+
+
+func _contatore(nome: String, valore: int, cambia: Callable, minimo := 0, massimo := 99) -> HBoxContainer:
+	var riga := HBoxContainer.new()
+	var l := _etichetta(nome, 16)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.custom_minimum_size.x = 150
+	l.clip_text = true
+	riga.add_child(l)
+	var meno := _bottone("-", func(): cambia.call(maxi(minimo, valore - 1)), 40)
+	meno.disabled = valore <= minimo
+	riga.add_child(meno)
+	var v := _etichetta(str(valore), 18, GIALLO)
+	v.add_theme_font_override("font", font_b)
+	v.custom_minimum_size.x = 34
+	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	riga.add_child(v)
+	var piu := _bottone("+", func(): cambia.call(mini(massimo, valore + 1)), 40)
+	piu.disabled = valore >= massimo
+	riga.add_child(piu)
+	return riga
+
+
+func _svuota(n: Node) -> void:
+	for c in n.get_children():
+		n.remove_child(c)
+		c.queue_free()
+
+
+func _pannello(titolo: String) -> Array:
+	var pc := PanelContainer.new()
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	pc.add_child(vb)
+	if titolo != "":
+		vb.add_child(_etichetta(titolo, 15, GIALLO, true))
+	return [pc, vb]
+
+
+# ------------------------------------------------------------------- menu
+func _mostra_menu() -> void:
+	partita = null
+	_svuota(corpo)
+	var centro := CenterContainer.new()
+	corpo.add_child(centro)
+	var pan := _pannello("")
+	pan[0].custom_minimum_size = Vector2(760, 0)
+	centro.add_child(pan[0])
+	var vb: VBoxContainer = pan[1]
+	vb.add_theme_constant_override("separation", 12)
+	var t := _etichetta("VII LEGIO", 64, GIALLO, true)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(t)
+	var st := _etichetta("ARMA DELLO SPAZIO DELLA REPUBBLICA SOLARE", 18, CHIARO, true)
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(st)
+	vb.add_child(_a_capo(_etichetta("Lo Spazio Computer è l'applicazione: prepara la galassia in segreto, segue le rotte, legge la Guida Incontri e tira i dadi. Voi siete gli Ufficiali Comandanti.", 16, Color("b9b6af")), 600))
+	vb.add_child(_contatore("Ufficiali Comandanti", menu_n, _poni.bind("menu_n", _mostra_menu), 1, 6))
+	var nomi := GridContainer.new()
+	nomi.columns = 3
+	for i in menu_n:
+		var le := LineEdit.new()
+		le.text = menu_nomi[i]
+		le.max_length = 14
+		le.custom_minimum_size = Vector2(230, 40)
+		le.text_changed.connect(func(nuovo): menu_nomi[i] = nuovo)
+		nomi.add_child(le)
+	vb.add_child(nomi)
+	var est := CheckButton.new()
+	est.text = "Spazio esterno (gioco avanzato: rischi spaziali, navi aliene, specialisti)"
+	est.button_pressed = menu_esterno
+	est.toggled.connect(func(v): menu_esterno = v)
+	vb.add_child(est)
+	vb.add_child(_contatore("Partita a tempo: mosse (0 = fino a Fabius)", menu_mosse, _poni.bind("menu_mosse", _mostra_menu), 0, 200))
+	var via := _bottone("INIZIA L'ESPLORAZIONE", _nuova_partita)
+	via.add_theme_font_override("font", font_t)
+	via.custom_minimum_size.y = 56
+	vb.add_child(via)
+	vb.add_child(_a_capo(_etichetta("VII Legio è un gioco di Marco Donadoni illustrato da Silvio Cadelo, International Team 1982. Versione digitale non ufficiale.", 13, Color("8d8a84")), 600))
+
+
+func _nuova_partita() -> void:
+	var nomi: Array = []
+	for i in menu_n:
+		var n: String = menu_nomi[i].strip_edges()
+		nomi.append(n if n != "" else "Comandante %d" % (i + 1))
+	partita = Partita.new()
+	partita.inizia(nomi, {"esterno": menu_esterno, "mosse_max": menu_mosse}, int(Time.get_unix_time_from_system()))
+	_reimposta_controlli()
+	_mostra_gioco()
+
+
+func _avvia_prova(spec: String) -> void:
+	# usato dalle verifiche automatiche: VII_PROVA="seme,esterno,passi"
+	var pezzi := spec.split(",")
+	partita = Partita.new()
+	partita.inizia(["Notius", "Varro"], {"esterno": pezzi.size() > 1 and pezzi[1] == "1", "mosse_max": 0}, int(pezzi[0]))
+	_reimposta_controlli()
+	_mostra_gioco()
+	var passi := int(pezzi[2]) if pezzi.size() > 2 else 0
+	if passi >= 1:
+		_conferma_allestimento()
+	if passi >= 2:
+		seg = [{"n": 5, "dir": "N"}, {"n": 4, "dir": "NE"}]
+		_esegui_rotta()
+	if passi == 3:
+		_fine_turno()
+		passaggio = false
+		_mostra_gioco()
+	if passi >= 4:
+		# vola verso il pianeta piu' vicino e ci atterra sbarcando gli Equipaggi
+		for _giro in 30:
+			var q: Dictionary = partita.gioc(0)
+			if q.stato == "pianeta":
+				break
+			var meta: Dictionary = {}
+			for pi in partita.settore.pianeti:
+				if pi.base or pi.l != q.l or pi.noto:
+					continue
+				if meta.is_empty() or Settore.dist(pi.x, pi.y, q.x, q.y) < Settore.dist(meta.x, meta.y, q.x, q.y):
+					meta = pi
+			var dx: int = meta.x - q.x
+			var dy: int = meta.y - q.y
+			var tratti: Array = []
+			var diag := mini(absi(dx), absi(dy))
+			var resto := partita.parsec_massimi(0)
+			var ns := "S" if dy > 0 else "N"
+			var eo := "E" if dx > 0 else "O"
+			if diag > 0:
+				tratti.append({"n": mini(diag, resto), "dir": ns + eo})
+				resto -= mini(diag, resto)
+			if absi(dx) > diag and resto > 0:
+				tratti.append({"n": mini(absi(dx) - diag, resto), "dir": eo})
+			elif absi(dy) > diag and resto > 0:
+				tratti.append({"n": mini(absi(dy) - diag, resto), "dir": ns})
+			var arriva := partita.costo_rotta(tratti) == maxi(absi(dx), absi(dy))
+			if q.stato == "spazio" or q.stato == "base":
+				partita.rotta(0, tratti, arriva, {"tipo": "sbarca", "equipaggi": [0]} if arriva else {})
+			if q.stato != "pianeta":
+				partita.fine_turno()
+				partita.fine_turno()
+			if q.da_allestire:
+				cfg = {}
+				_conferma_allestimento()
+		if passi >= 5:
+			partita.fine_turno()
+			partita.fine_turno()
+		_mostra_gioco()
+
+
+# ------------------------------------------------------------ schermata gioco
+func _reimposta_controlli() -> void:
+	seg = []
+	atterra = false
+	in_decollo = false
+	n_sbarco = -1
+	k_bersagli = 0
+	pagina = 0
+	cfg = {}
+
+
+func _mostra_gioco() -> void:
+	_svuota(corpo)
+	if passaggio and not partita.finita:
+		_mostra_passaggio()
+		return
+	var g := partita.di_turno
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	corpo.add_child(vb)
+	# barra in alto
+	var barra := HBoxContainer.new()
+	barra.add_theme_constant_override("separation", 18)
+	barra.add_child(_etichetta("VII LEGIO", 30, GIALLO, true))
+	barra_lbl = _etichetta("", 17)
+	barra_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	barra_lbl.clip_text = true
+	barra_lbl.custom_minimum_size.x = 300
+	barra.add_child(barra_lbl)
+	barra.add_child(_bottone("Menu", _mostra_menu, 90))
+	vb.add_child(barra)
+	var hb := BoxContainer.new()
+	hb.vertical = verticale
+	hb.add_theme_constant_override("separation", 12)
+	hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(hb)
+	# sinistra: foglio di rotta
+	var sx := _pannello("FOGLIO DI ROTTA - STIMA DEL COMANDANTE")
+	sx[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sx[0].size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sx[0].size_flags_stretch_ratio = 0.55 if verticale else 1.0
+	hb.add_child(sx[0])
+	carta = CartaScript.new()
+	carta.font = font_n
+	carta.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	carta.custom_minimum_size = Vector2(300, 200)
+	carta.clip_contents = true
+	sx[1].add_child(carta)
+	var liv := HBoxContainer.new()
+	liv.add_child(_bottone("Livello sopra", _livello.bind(-1), 150))
+	liv.add_child(_bottone("Livello sotto", _livello.bind(1), 150))
+	liv.add_child(_bottone("Centra sulla nave", func(): carta.imposta(partita, partita.di_turno), 180))
+	sx[1].add_child(liv)
+	# destra: Spazio Computer e azioni
+	var dx := VBoxContainer.new()
+	dx.add_theme_constant_override("separation", 10)
+	dx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dx.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	dx.size_flags_stretch_ratio = 1.25
+	hb.add_child(dx)
+	var sc := _pannello("SPAZIO COMPUTER")
+	sc[0].size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc[0].size_flags_stretch_ratio = 1.0
+	dx.add_child(sc[0])
+	diario_lbl = RichTextLabel.new()
+	diario_lbl.bbcode_enabled = true
+	diario_lbl.scroll_active = false
+	diario_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	diario_lbl.custom_minimum_size = Vector2(380, 120)
+	diario_lbl.add_theme_font_size_override("normal_font_size", 15)
+	diario_lbl.add_theme_font_size_override("bold_font_size", 15)
+	diario_lbl.add_theme_font_override("bold_font", font_b)
+	diario_lbl.resized.connect(_aggiorna_diario)
+	sc[1].add_child(diario_lbl)
+	var pag := HBoxContainer.new()
+	pag.add_child(_bottone("Messaggi precedenti", _pagina.bind(1), 220))
+	pag.add_child(_bottone("Ultimi messaggi", _pagina.bind(0), 180))
+	sc[1].add_child(pag)
+	var az := _pannello("")
+	az[0].size_flags_vertical = Control.SIZE_EXPAND_FILL
+	az[0].size_flags_stretch_ratio = 1.15
+	dx.add_child(az[0])
+	azioni = az[1]
+	carta.imposta(partita, g)
+	_aggiorna()
+
+
+func _mostra_passaggio() -> void:
+	var centro := CenterContainer.new()
+	corpo.add_child(centro)
+	var pan := _pannello("")
+	pan[0].custom_minimum_size = Vector2(620, 0)
+	centro.add_child(pan[0])
+	var g := partita.di_turno
+	var t := _etichetta("TOCCA A %s" % partita.gioc(g).nome.to_upper(), 40, GIALLO, true)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pan[1].add_child(t)
+	pan[1].add_child(_a_capo(_etichetta("Mossa %d. Il foglio di rotta è personale: passa il dispositivo al %s %s." % [partita.mossa, Partita.GRADI[partita.gioc(g).grado], partita.gioc(g).nome], 17), 520))
+	pan[1].add_child(_bottone("SONO PRONTO", _pronto))
+
+
+func _aggiorna() -> void:
+	var g := partita.di_turno
+	var p: Dictionary = partita.gioc(g)
+	var s: Dictionary = partita.scafo(g)
+	var nave := "nave da allestire"
+	if not p.nave.is_empty():
+		var n: Dictionary = p.nave
+		var uomini := 0
+		for e in n.e:
+			uomini += int(e)
+		nave = "%s: %d uomini, scudi %d, Laser %d, radar %d, computer %d, serbatoi %d" % [s.nome, uomini, n.scudi, n.laser, n.radar, n.computer, n.serbatoi]
+	barra_lbl.text = "Mossa %d   %s %s   Punti %d su %d   %s" % [partita.mossa, Partita.GRADI[p.grado], p.nome, p.punti, int(s.promozione), nave]
+	carta.aggiorna()
+	_aggiorna_diario()
+	_aggiorna_azioni()
+
+
+func _aggiorna_diario() -> void:
+	if diario_lbl == null or not is_instance_valid(diario_lbl):
+		return
+	var g := partita.di_turno
+	var visibili: Array = []
+	for v in partita.diario:
+		if partita.finita or v.pub or (v.g == g and not v.t.begins_with("[segreto]")):
+			visibili.append(v)
+	# quante righe entrano nel riquadro: si riempie dal messaggio piu' recente all'indietro
+	var per_riga := maxi(24, int(maxf(diario_lbl.size.x, 380.0) / 8.2))
+	var righe_max := maxi(4, int(maxf(diario_lbl.size.y, 120.0) / 23.5))
+	pagina = clampi(pagina, 0, maxi(0, visibili.size() - 1))
+	var fine := visibili.size() - pagina
+	var righe := 0
+	var blocchi: Array = []
+	var i := fine - 1
+	while i >= 0:
+		var v: Dictionary = visibili[i]
+		var riga: String = v.t.replace("[", "(").replace("]", ")")
+		var servono := int(ceil(float(riga.length() + 5) / per_riga))
+		if righe + servono > righe_max:
+			var libere := righe_max - righe
+			if libere >= 2 or blocchi.is_empty():
+				# un testo lungo (la Guida Incontri) entra accorciato; per leggerlo tutto: Messaggi precedenti
+				riga = riga.left(maxi(40, maxi(1, libere) * per_riga - 14)) + "..."
+				blocchi.append("[color=#f2c21a][b]M%d[/b][/color]  %s" % [v.m, riga])
+			break
+		righe += servono
+		blocchi.append("[color=#f2c21a][b]M%d[/b][/color]  %s" % [v.m, riga])
+		i -= 1
+	mostrati = maxi(1, blocchi.size())
+	blocchi.reverse()
+	diario_lbl.text = "\n".join(blocchi)
+
+
+func _errore(msg: String) -> void:
+	if msg != "" and avviso_lbl != null and is_instance_valid(avviso_lbl):
+		avviso_lbl.text = msg
+	elif msg == "":
+		_aggiorna()
+
+
+# ---------------------------------------------------------------- azioni
+func _aggiorna_azioni() -> void:
+	_svuota(azioni)
+	var g := partita.di_turno
+	var p: Dictionary = partita.gioc(g)
+	avviso_lbl = _a_capo(_etichetta("", 15, ROSSO), 300)
+	if partita.finita:
+		azioni.add_child(_etichetta("PARTITA FINITA", 26, GIALLO, true))
+		azioni.add_child(_a_capo(_etichetta("Vince %s. Nel diario ora compaiono anche i messaggi segreti dello Spazio Computer." % partita.gioc(partita.vincitore).nome, 17), 300))
+		azioni.add_child(_bottone("Torna al menu", _mostra_menu))
+		return
+	if p.stato == "base" and p.da_allestire:
+		_azioni_allestimento(g)
+	elif p.stato == "agganciato":
+		_azioni_agganciato(g)
+	elif p.stato == "pianeta":
+		_azioni_pianeta(g)
+	else:
+		_azioni_volo(g)
+	azioni.add_child(avviso_lbl)
+
+
+func _riga_fine_turno(g: int) -> HBoxContainer:
+	var riga := HBoxContainer.new()
+	riga.add_child(_bottone("FINE TURNO", _fine_turno, 170))
+	if partita.gioc(g).stato != "base":
+		riga.add_child(_bottone("Ritorno di salvataggio", func(): _errore(partita.salvataggio(g)), 230))
+	return riga
+
+
+func _fine_turno() -> void:
+	partita.fine_turno()
+	_reimposta_controlli()
+	passaggio = partita.giocatori.size() > 1
+	_mostra_gioco()
+
+
+# -- allestimento
+func _cfg_base(g: int) -> void:
+	if not cfg.is_empty():
+		return
+	var s: Dictionary = partita.scafo(g)
+	cfg = {"e": int(s.min_e), "scudi": 1, "laser": 1, "radar": 2, "computer": 1, "serbatoi": 2, "tot": 0,
+		"zip3": 0, "ho12": 0, "sil4": 0, "pers": int(partita.gioc(g).pers), "us": 0, "us_val": 1}
+
+
+func _cfg_per_motore() -> Dictionary:
+	var moduli: Array = []
+	for arma in ["zip3", "ho12", "sil4"]:
+		for _i in int(cfg[arma]):
+			moduli.append(arma)
+	var out := {"e": cfg.e, "scudi": cfg.scudi, "laser": cfg.laser, "radar": cfg.radar, "computer": cfg.computer,
+		"serbatoi": cfg.serbatoi, "tot": cfg.tot, "moduli": moduli, "pers": cfg.pers}
+	if cfg.us > 0:
+		out["us"] = {"tipo": SPECIALISTI[cfg.us], "val": cfg.us_val}
+	return out
+
+
+func _azioni_allestimento(g: int) -> void:
+	_cfg_base(g)
+	var s: Dictionary = partita.scafo(g)
+	var p: Dictionary = partita.gioc(g)
+	var usati: int = cfg.e + cfg.scudi + cfg.laser + cfg.radar + cfg.computer + cfg.serbatoi + cfg.tot + cfg.zip3 + cfg.ho12 + cfg.sil4
+	azioni.add_child(_etichetta("ALLESTIMENTO NAVE TIPO %s" % s.nome.to_upper(), 20, GIALLO, true))
+	azioni.add_child(_a_capo(_etichetta("Spazi usati %d su %d.  Minimo %d Equipaggi, massimo %d radar, massimo %d serbatoi (%d parsec ciascuno)." % [usati, int(s.spazi), int(s.min_e), int(s.max_radar), int(s.max_serb), int(s.spinta)], 15), 300))
+	var griglia := GridContainer.new()
+	griglia.columns = 2
+	griglia.add_theme_constant_override("h_separation", 22)
+	griglia.add_theme_constant_override("v_separation", 4)
+	azioni.add_child(griglia)
+	var voci := [["Equipaggi (F.C. 3)", "e"], ["Scudi SOK 9 (dif. 5)", "scudi"], ["Laser ZIP 11 (att. 6)", "laser"],
+		["Radar VISUS", "radar"], ["Computer MATER", "computer"], ["Serbatoi J.NA", "serbatoi"],
+		["Modulo Laser ZIP 3", "zip3"], ["Modulo aria HO 12", "ho12"], ["Modulo siliconi SIL 4", "sil4"]]
+	if s.tot:
+		voci.append(["Tot 100%", "tot"])
+	for voce in voci:
+		var chiave: String = voce[1]
+		var riga := _contatore(voce[0], cfg[chiave], _poni_cfg.bind(chiave))
+		riga.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		griglia.add_child(riga)
+	if partita.opz.esterno:
+		if not p.pers_scelta:
+			var rp := _contatore("Personalità (0 - 5)", cfg.pers, _poni_cfg.bind("pers"), 0, 5)
+			rp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			griglia.add_child(rp)
+		var us := OptionButton.new()
+		for nome in NOMI_US:
+			us.add_item("Specialista: " + nome)
+		us.selected = cfg.us
+		us.custom_minimum_size.y = 40
+		us.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		us.item_selected.connect(_poni_cfg.bind("us"))
+		griglia.add_child(us)
+		if cfg.us >= 3 and cfg.us <= 6:
+			var rv := _contatore("Valore dello specialista", cfg.us_val, _poni_cfg.bind("us_val"), 1, 4)
+			rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			griglia.add_child(rv)
+	var riga_fine := HBoxContainer.new()
+	riga_fine.add_child(_bottone("CONFERMA ALLESTIMENTO", _conferma_allestimento, 280))
+	azioni.add_child(riga_fine)
+	avviso_lbl.text = partita.controlla_allestimento(g, _cfg_per_motore())
+
+
+func _conferma_allestimento() -> void:
+	_cfg_base(partita.di_turno)
+	var err := partita.allestisci(partita.di_turno, _cfg_per_motore())
+	if err == "":
+		cfg = {}
+	_errore(err)
+
+
+# -- volo
+func _testo_rotta() -> String:
+	if seg.is_empty():
+		return "nessuna"
+	var pezzi: Array = []
+	for s in seg:
+		pezzi.append("%d %s" % [s.n, Settore.NOMI_DIR[s.dir]])
+	return " + ".join(pezzi)
+
+
+func _aggiungi_segmento(dir: String) -> void:
+	var n := 1 if dir in ["ALTO", "BASSO"] else n_parsec
+	if not seg.is_empty() and seg[seg.size() - 1].dir == dir:
+		seg[seg.size() - 1].n += n
+	else:
+		seg.append({"n": n, "dir": dir})
+	_aggiorna_azioni()
+
+
+func _costruttore_rotta(g: int) -> void:
+	var massimi := partita.parsec_massimi(g)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 14)
+	azioni.add_child(hb)
+	var bussola := GridContainer.new()
+	bussola.columns = 3
+	for d in DIR_GRIGLIA:
+		if d == "":
+			var vuoto := _etichetta(str(n_parsec), 20, GIALLO)
+			vuoto.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			vuoto.add_theme_font_override("font", font_b)
+			bussola.add_child(vuoto)
+		else:
+			bussola.add_child(_bottone(d, _aggiungi_segmento.bind(d), 52))
+	hb.add_child(bussola)
+	var lato := VBoxContainer.new()
+	lato.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(lato)
+	lato.add_child(_contatore("Parsec per tratto", n_parsec, _poni.bind("n_parsec", _aggiorna_azioni), 1, maxi(1, massimi)))
+	var vert := HBoxContainer.new()
+	vert.add_child(_bottone("ALTO (4 parsec)", _aggiungi_segmento.bind("ALTO"), 170))
+	vert.add_child(_bottone("BASSO (4 parsec)", _aggiungi_segmento.bind("BASSO"), 170))
+	lato.add_child(vert)
+	var canc := HBoxContainer.new()
+	canc.add_child(_bottone("Togli l'ultimo tratto", _togli_tratto, 210))
+	canc.add_child(_bottone("Azzera", _azzera_rotta, 100))
+	lato.add_child(canc)
+	var costo := partita.costo_rotta(seg)
+	azioni.add_child(_a_capo(_etichetta("Rotta: %s   (%d parsec su %d)" % [_testo_rotta(), costo, massimi], 16, ROSSO if costo > massimi else CHIARO), 300))
+	var att := CheckButton.new()
+	att.text = "Rotta di atterraggio (termina su un pianeta)"
+	att.button_pressed = atterra
+	att.custom_minimum_size.y = 40
+	att.toggled.connect(_poni.bind("atterra", _aggiorna_azioni))
+	azioni.add_child(att)
+	if atterra:
+		var riga := HBoxContainer.new()
+		var ob := OptionButton.new()
+		for a in ATTEGGIAMENTI:
+			ob.add_item(a)
+		ob.selected = atteggiamento
+		ob.custom_minimum_size.y = 40
+		ob.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ob.item_selected.connect(func(i): atteggiamento = i)
+		riga.add_child(ob)
+		if partita.opz.esterno:
+			var oz := OptionButton.new()
+			for z in Partita.ZONE:
+				oz.add_item("Zona a scelta: " + z)
+			oz.selected = zona_pref
+			oz.custom_minimum_size.y = 40
+			oz.item_selected.connect(func(i): zona_pref = i)
+			riga.add_child(oz)
+		azioni.add_child(riga)
+
+
+func _atteggiamento_scelto(g: int) -> Dictionary:
+	var completi: Array = []
+	var n: Dictionary = partita.gioc(g).nave
+	for i in n.e.size():
+		if n.e[i] >= 3:
+			completi.append(i)
+	var az := {}
+	match atteggiamento:
+		0: az = {"tipo": "attendi", "scudi": true}
+		1: az = {"tipo": "fuoco", "con": "nave", "k": 0, "scudi": true}
+		2: az = {"tipo": "sbarca", "equipaggi": completi}
+		3: az = {"tipo": "fuoco", "con": "equipaggi", "equipaggi": completi, "k": 0}
+	az["zona"] = Partita.ZONE[zona_pref]
+	return az
+
+
+func _azioni_volo(g: int) -> void:
+	var p: Dictionary = partita.gioc(g)
+	azioni.add_child(_etichetta("IN VOLO" if p.stato == "spazio" else "AL PIANETA BASE", 20, GIALLO, true))
+	if not p.ha_mosso and not p.azione_fatta:
+		_costruttore_rotta(g)
+	# informazioni dai computer di bordo
+	if not p.visti.is_empty() and not p.nave.is_empty():
+		var riga := HBoxContainer.new()
+		riga.add_child(_etichetta("Computer %d su %d:" % [p.info_usate, p.nave.computer], 15))
+		var quanti := 0
+		for pid in p.visti:
+			var pi: Dictionary = partita.settore.pianeti[pid]
+			if partita.info_completa(pi) or quanti >= 4:
+				continue
+			quanti += 1
+			var b := _bottone("Info pianeta %d" % (pid + 1), func(): _errore(partita.chiedi_info(g, pid)), 150)
+			b.disabled = p.info_usate >= p.nave.computer
+			riga.add_child(b)
+		if quanti > 0:
+			azioni.add_child(riga)
+		if p.nave.get("tot", 0) > 0 and not p.ha_mosso and not p.azione_fatta:
+			var rt := HBoxContainer.new()
+			for pid in p.visti.slice(0, 3):
+				if not partita.settore.pianeti[pid].base:
+					rt.add_child(_bottone("Tot 100%% sul pianeta %d" % (pid + 1), func(): _errore(partita.lancia_tot(g, pid)), 240))
+			azioni.add_child(rt)
+	var fine := _riga_fine_turno(g)
+	if not p.ha_mosso and not p.azione_fatta:
+		var vai := _bottone("ESEGUI LA ROTTA", _esegui_rotta, 220)
+		fine.add_child(vai)
+		fine.move_child(vai, 0)
+	azioni.add_child(fine)
+
+
+func _esegui_rotta() -> void:
+	var g := partita.di_turno
+	if seg.is_empty():
+		_errore("Dichiara almeno un tratto di rotta.")
+		return
+	var err := partita.rotta(g, seg, atterra, _atteggiamento_scelto(g) if atterra else {})
+	if err == "":
+		seg = []
+		atterra = false
+		pagina = 0
+	_errore(err)
+
+
+# -- agganciato
+func _azioni_agganciato(g: int) -> void:
+	var a: Dictionary = partita.alieno
+	azioni.add_child(_etichetta("AGGANCIATO DA UNA NAVE %s" % a.nome.to_upper(), 20, ROSSO, true))
+	azioni.add_child(_a_capo(_etichetta("Attacco %d, difesa %d. Finché sei agganciato non ricevi informazioni dallo Spazio Computer. Ti sganci con 5 o 6." % [int(a.att), int(a.dif)], 16), 300))
+	if not partita.gioc(g).azione_fatta:
+		var riga := HBoxContainer.new()
+		riga.add_child(_bottone("Fuoco con i Laser", func(): _errore(partita.azione_agganciato(g, false)), 220))
+		riga.add_child(_bottone("Fuoco e sganciamento", func(): _errore(partita.azione_agganciato(g, true)), 250))
+		azioni.add_child(riga)
+	azioni.add_child(_riga_fine_turno(g))
+
+
+# -- pianeta
+func _azione_bottone(g: int, pi: Dictionary, nome: String, az: Dictionary, contenitore: Node) -> void:
+	var motivo: String = partita._controlla_azione(g, pi, az)
+	var b := _bottone(nome, _fai_azione.bind(g, az))
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.clip_text = true
+	b.custom_minimum_size.x = 150
+	if motivo != "":
+		b.disabled = true
+		b.tooltip_text = motivo
+	contenitore.add_child(b)
+
+
+func _azioni_pianeta(g: int) -> void:
+	var p: Dictionary = partita.gioc(g)
+	var pi: Dictionary = partita.settore.pianeti[p.pid]
+	var v: Dictionary = partita.visita_di(g)
+	var inc: Dictionary = partita.incontro_di(g)
+	var c: Dictionary = partita.creatura_di(pi)
+	azioni.add_child(_etichetta("ATTERRATO SUL PIANETA %d" % (pi.id + 1), 20, GIALLO, true))
+	var stato := "Nessun alieno presente."
+	if not inc.is_empty() and not inc.alieni.is_empty():
+		stato = "%d %s, %s." % [inc.alieni.size(), c.nome, "OSTILI" if inc.ostili else "non ostili"]
+	var a_terra := 0
+	for i in v.a_terra:
+		a_terra += int(p.nave.e[i])
+	stato += "  A terra: %d uomini.  Punti da riportare a bordo: %d." % [a_terra, v.punti]
+	azioni.add_child(_a_capo(_etichetta(stato, 15), 300))
+	if p.azione_fatta:
+		azioni.add_child(_riga_fine_turno(g))
+		return
+	if in_decollo:
+		_costruttore_rotta(g)
+		var rd := HBoxContainer.new()
+		rd.add_child(_bottone("ESEGUI IL DECOLLO", func(): _decolla(g), 240))
+		rd.add_child(_bottone("Annulla", _decollo_modo.bind(false), 110))
+		azioni.add_child(rd)
+		return
+	var completi: Array = []
+	for i in p.nave.e.size():
+		if p.nave.e[i] >= 3 and not v.a_terra.has(i):
+			completi.append(i)
+	if n_sbarco < 0 or n_sbarco > completi.size():
+		n_sbarco = completi.size()
+	var scelti: Array = completi.slice(0, n_sbarco)
+	var opz_riga := HBoxContainer.new()
+	opz_riga.add_theme_constant_override("separation", 20)
+	var c1 := _contatore("Equipaggi da sbarcare", n_sbarco, _poni.bind("n_sbarco", _aggiorna_azioni), 0, completi.size())
+	c1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	opz_riga.add_child(c1)
+	var n_alieni: int = inc.get("alieni", []).size()
+	var c2 := _contatore("Bersagli (0 = tutti)", k_bersagli, _poni.bind("k_bersagli", _aggiorna_azioni), 0, n_alieni)
+	c2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	opz_riga.add_child(c2)
+	azioni.add_child(opz_riga)
+	var griglia := GridContainer.new()
+	griglia.columns = 3
+	griglia.add_theme_constant_override("h_separation", 6)
+	griglia.add_theme_constant_override("v_separation", 6)
+	azioni.add_child(griglia)
+	_azione_bottone(g, pi, "Attendi a scudi attivati", {"tipo": "attendi", "scudi": true}, griglia)
+	_azione_bottone(g, pi, "Sbarca gli Equipaggi", {"tipo": "sbarca", "equipaggi": scelti}, griglia)
+	_azione_bottone(g, pi, "Reimbarca", {"tipo": "reimbarca"}, griglia)
+	_azione_bottone(g, pi, "Fuoco Laser di bordo", {"tipo": "fuoco", "con": "nave", "k": k_bersagli, "scudi": true}, griglia)
+	_azione_bottone(g, pi, "Fuoco degli Equipaggi", {"tipo": "fuoco", "con": "equipaggi", "equipaggi": scelti, "k": k_bersagli}, griglia)
+	var missioni: Array = c.get("missioni", []).duplicate()
+	if pi.info.extra != "" and pi.info.sap == "":
+		missioni.append("raccolta")
+	for m in missioni:
+		if m == "eliminazione":
+			continue
+		if m == "intimidazione":
+			_azione_bottone(g, pi, "Intimidazione con i Laser", {"tipo": "missione", "missione": m, "con": "nave"}, griglia)
+			_azione_bottone(g, pi, "Intimidazione con Equipaggi", {"tipo": "missione", "missione": m, "con": "equipaggi", "equipaggi": scelti}, griglia)
+		else:
+			_azione_bottone(g, pi, NOMI_MISSIONE[m], {"tipo": "missione", "missione": m, "equipaggi": scelti}, griglia)
+	if partita.opz.esterno:
+		_azione_bottone(g, pi, "Nuovo atterraggio", {"tipo": "riatterra", "zona": Partita.ZONE[zona_pref]}, griglia)
+	var fine := _riga_fine_turno(g)
+	var dec := _bottone("DECOLLO", _decollo_modo.bind(true), 140)
+	fine.add_child(dec)
+	fine.move_child(dec, 0)
+	azioni.add_child(fine)
+
+
+func _decolla(g: int) -> void:
+	if seg.is_empty():
+		_errore("Per decollare dichiara una rotta di almeno 1 parsec.")
+		return
+	var err := partita.azione_pianeta(g, {"tipo": "decolla", "segmenti": seg, "atterra": atterra, "atteggiamento": _atteggiamento_scelto(g) if atterra else {}})
+	if err == "":
+		seg = []
+		atterra = false
+		in_decollo = false
+		pagina = 0
+	_errore(err)
+
+
+# ------------------------------------------------- piccoli aiuti per i comandi
+func _poni(v, nome: String, rifai: Callable) -> void:
+	set(nome, v)
+	rifai.call()
+
+
+func _poni_cfg(v, chiave: String) -> void:
+	cfg[chiave] = v
+	_aggiorna_azioni()
+
+
+func _livello(delta: int) -> void:
+	carta.livello_rel += delta
+	carta.queue_redraw()
+
+
+func _pagina(delta: int) -> void:
+	pagina = pagina + mostrati if delta > 0 else 0
+	_aggiorna_diario()
+
+
+func _pronto() -> void:
+	passaggio = false
+	_mostra_gioco()
+
+
+func _togli_tratto() -> void:
+	seg.pop_back()
+	_aggiorna_azioni()
+
+
+func _azzera_rotta() -> void:
+	seg = []
+	_aggiorna_azioni()
+
+
+func _decollo_modo(attivo: bool) -> void:
+	in_decollo = attivo
+	seg = []
+	_aggiorna_azioni()
+
+
+func _fai_azione(g: int, az: Dictionary) -> void:
+	pagina = 0
+	_errore(partita.azione_pianeta(g, az))
+
+
+func _scatta(percorso: String) -> void:
+	# per le verifiche: salva una schermata e chiude
+	await get_tree().create_timer(0.8).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(percorso)
+	get_tree().quit()
+
+
+# ----------------------------------------------------- schermo in piedi o sdraiato
+func _orientamento() -> bool:
+	var fin := get_window().size
+	var in_piedi := fin.y > fin.x
+	get_window().content_scale_size = Vector2i(800, 1280) if in_piedi else Vector2i(1280, 800)
+	var cambiato := in_piedi != verticale
+	verticale = in_piedi
+	return cambiato
+
+
+func _cambio_finestra() -> void:
+	if _orientamento() and partita != null:
+		_mostra_gioco()
