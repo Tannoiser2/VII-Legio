@@ -1129,9 +1129,12 @@ func _avvia_prova(spec: String) -> void:
 		_mostra_gioco()
 	if OS.get_environment("VII_EQ") != "" and partita != null and partita.gioc(0).stato == "pianeta":
 		partita.gioc(0).nave.e = [3, 3, 3, 3, 2]
-		partita.gioc(0).nave.moduli = ["zip3", "ho12", "sil4", ""]
+		partita.gioc(0).nave.moduli = ["zip3", "ho12", "sil4"]
 		partita.visita_di(0).a_terra = [1, 3]
 		_mostra_gioco()
+		if OS.get_environment("VII_FUOCO") != "":  # prova dello scontro: fuoco dopo qualche secondo
+			get_tree().create_timer(float(OS.get_environment("VII_FUOCO"))).timeout.connect(
+				func(): _fai_azione(0, {"tipo": "fuoco", "con": "equipaggi", "equipaggi": [1, 3], "k": 0}))
 	if OS.get_environment("VII_VISTA") != "" and partita != null:
 		_vista(OS.get_environment("VII_VISTA"))
 
@@ -1382,7 +1385,14 @@ func _aggiorna() -> void:
 				coda_tiri.append(t)
 		tiri_visti = partita.tiri_n
 		tiro_i = partita.tiri.size() - 1
-		_cassetto_prossimo()
+		if vista_sx == "sbarco" and not _cassetto_occupato and coda_tiri.any(func(t): return t.t in ["A", "B"]):
+			# sullo sbarco prima si guarda lo scontro (colpi, cariche, ferite), poi salgono le tabelle
+			_cassetto_occupato = true
+			get_tree().create_timer(4.4).timeout.connect(func():
+				_cassetto_occupato = false
+				_cassetto_prossimo())
+		else:
+			_cassetto_prossimo()
 	if vista_sx == "sbarco":
 		info_vista = partita.info_ev
 	elif partita.info_ev != info_vista:

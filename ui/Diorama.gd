@@ -23,8 +23,12 @@ const AMBIENTI := {
 const COLORI_EQ := [Color("d8b23a"), Color("4f8fd6"), Color("cf5b3c"), Color("5fae5a"), Color("b46ad1"), Color("e08a2f"), Color("3fb5b0"), Color("c9c9c9")]
 
 const ALTO_LEGIONARIO := 1.25
-## I tre sedili della navetta vuota (pilota davanti, due passeggeri), muso verso +X.
-const SEDILI := [Vector3(0.23, 0.22, 0.22), Vector3(-0.12, 0.22, -0.22), Vector3(0.36, 0.22, -0.22)]
+var _ritardo_alieni := 0.0  # dopo una raffica dei legionari, gli esiti sugli alieni arrivano coi colpi
+var _ritardo_eq := 0.0      # dopo un attacco delle creature, le perdite arrivano con la carica
+## La navetta del modulo e' lunga quasi tre legionari; i tre sedili (pilota davanti, due passeggeri),
+## col muso verso +X, nelle coordinate della pedina.
+const LUNGA_NAVETTA := 2.8
+const SEDILI := [Vector3(0.34, 0.3, 0.32), Vector3(-0.18, 0.3, -0.32), Vector3(0.53, 0.3, -0.32)]
 var tipo := "A"
 var _scala := {}
 var zona := ""
@@ -42,10 +46,10 @@ func _ready() -> void:
 	_cam.fov = 62.0
 	_yaw = -0.05
 	_pitch = 0.4
-	_dist = 15.5
+	_dist = 20.5
 	_dist_min = 6.0
 	_dist_max = 40.0
-	_bersaglio = Vector3(-0.4, 0.8, -0.4)
+	_bersaglio = Vector3(-1.6, 0.6, 0.9)
 	if OS.get_environment("VII_CAM") != "":  # prova: "x,y,z,distanza,yaw,pitch"
 		var v := OS.get_environment("VII_CAM").split_floats(",")
 		_bersaglio = Vector3(v[0], v[1], v[2])
@@ -73,16 +77,27 @@ func aggiorna(p: Partita, g: int, scelti: Array) -> void:
 		_scena(p, g)
 		_prima = {}
 		_tiro_visto = p.tiri_n
+	# i tiri nuovi dall'ultima volta: prima si vedono i colpi, poi gli esiti delle tabelle
+	var spara_legio := false
+	var attaccano := false
+	for t in p.tiri:
+		if int(t.k) > _tiro_visto:
+			spara_legio = spara_legio or t.t == "A"
+			attaccano = attaccano or t.t == "B"
+	_tiro_visto = p.tiri_n
+	_ritardo_alieni = 1.15 if spara_legio else 0.0
+	# se rispondono subito, le creature caricano dopo la raffica
+	var dopo := 1.4 if spara_legio and attaccano else 0.0
+	_ritardo_eq = (1.0 + dopo) if attaccano else 0.0
 	_pedine_equipaggi(q, v, scelti)
 	_pedine_alieni(p, pi, inc)
-	# scie dei colpi dell'ultimo tiro
-	if p.tiri_n != _tiro_visto and not p.tiri.is_empty():
-		_tiro_visto = p.tiri_n
-		var t: Dictionary = p.tiri[-1]
-		if t.t == "A":
-			_scie(true)
-		elif t.t == "B":
-			_scie(false)
+	if spara_legio:
+		_raffica()
+	if attaccano:
+		if dopo > 0.0:
+			get_tree().create_timer(dopo).timeout.connect(_carica)
+		else:
+			_carica()
 
 
 # ------------------------------------------------------------------ scena
@@ -115,17 +130,7 @@ func _scena(p: Partita, g: int) -> void:
 	suolo.material_override = sm
 	_mondo.add_child(suolo)
 	_oggetti_zona(amb)
-	# l'astronave resta in orbita (si vede solo nella mappa stellare): qui la piazzola degli Equipaggi
-	# ancora a bordo e il campo dove scendono con le navette
-	var rampa := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(5.6, 0.08, 3.8)
-	rampa.mesh = bm
-	rampa.material_override = _opaco(Color("6b6c72"))
-	rampa.position = Vector3(-5.6, 0.05, 2.6)
-	_mondo.add_child(rampa)
-	_etichetta("A BORDO", Vector3(-7.4, 0.11, 4.9), GIALLO, 100, true)
-	_etichetta("A TERRA", Vector3(-2.8, 0.03, 4.9), Color(1, 1, 1, 0.75), 100, true)
+	# l'astronave resta in orbita (si vede solo nella mappa stellare): gli Equipaggi sono nelle navette
 
 
 func _opaco(c: Color) -> StandardMaterial3D:
@@ -374,6 +379,7 @@ func _figura_3d(percorso: String, alto: float, colore_base: Color, ferito := fal
 	basetta.mesh = cm
 	basetta.material_override = _opaco(colore_base.lerp(Color("d0402c"), 0.5) if ferito else colore_base)
 	basetta.position.y = 0.035
+	basetta.visible = false  # niente basette da miniatura: le figure stanno sul terreno
 	n.add_child(basetta)
 	n.set_meta("largo", largo)
 	return n
@@ -528,85 +534,84 @@ func _figura(tex: Texture2D, alto: float, colore_base: Color, tinta := Color.WHI
 	basetta.mesh = bm
 	basetta.material_override = _opaco(colore_base)
 	basetta.position.y = 0.035
+	basetta.visible = false  # niente basette da miniatura: le figure stanno sul terreno
 	n.add_child(basetta)
 	return n
 
 
 ## arma: l'arma del modulo di trasporto dell'Equipaggio ("zip3", "ho12", "sil4" o "" senza modulo).
 ## Con il modulo a terra l'Equipaggio viaggia sulla navetta armata; a bordo la navetta vuota gli e' accanto.
-func _pedina_equipaggio(i: int, uomini: int, arma := "", giu := false) -> Node3D:
+func _pedina_equipaggio(i: int, uomini: int, arma := "", giu := false, scesi := Vector3(3.0, 0, 0)) -> Node3D:
+	# la pedina e' la navetta dell'Equipaggio: chi non e' sbarcato ci sta seduto dentro, chi e' sbarcato
+	# sta a piedi davanti (scesi, nelle coordinate della pedina), rivolto verso le creature (+X)
 	var n := Node3D.new()
+	var colore: Color = COLORI_EQ[i % COLORI_EQ.size()]
 	var base := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.5
-	cm.bottom_radius = 0.54
-	cm.height = 0.07
+	cm.bottom_radius = 0.53
+	cm.height = 0.05
 	base.mesh = cm
-	base.material_override = _opaco(COLORI_EQ[i % COLORI_EQ.size()].darkened(0.35))
-	base.position.y = 0.035
+	base.material_override = _opaco(colore.darkened(0.35))
+	base.scale = Vector3(LUNGA_NAVETTA * 1.1, 1, LUNGA_NAVETTA * 0.62)
+	base.position.y = 0.025
+	base.visible = false  # niente basetta: la navetta galleggia sul suo cuscino d'aria
 	n.add_child(base)
 	var anello := MeshInstance3D.new()
 	var tm := TorusMesh.new()
-	tm.inner_radius = 0.56
-	tm.outer_radius = 0.64
+	tm.inner_radius = 0.53
+	tm.outer_radius = 0.58
 	anello.mesh = tm
 	anello.material_override = _piatto(GIALLO)
-	anello.scale = Vector3(1, 0.3, 1)
+	anello.scale = Vector3(LUNGA_NAVETTA * 1.1, 0.3, LUNGA_NAVETTA * 0.62)
 	anello.position.y = 0.04
 	anello.name = "Scelta"
 	anello.visible = false
 	n.add_child(anello)
-	var posti := [Vector2(-0.24, -0.12), Vector2(0.0, 0.1), Vector2(0.24, -0.12), Vector2(-0.12, 0.3), Vector2(0.12, 0.3), Vector2(0, -0.32)]
-	var tex := Grafica.texture("sagome", "legionario")
-	if droide and Grafica.texture("sagome", "droide") != null and uomini > 0:
+	var nav := _nave_modulo("navetta_vuota", "")
+	nav.name = "Navetta"
+	n.add_child(nav)
+	var gruppo := Node3D.new()
+	gruppo.name = "Gruppo"
+	n.add_child(gruppo)
+	if giu:
+		gruppo.position = scesi
+	if droide and uomini > 0:
 		var dr := _figura_3d("res://modelli/figure/droide.glb", ALTO_LEGIONARIO * 1.15, Color("2a2a2e"))
 		if dr != null:
-			dr.get_child(1).visible = false  # sta sulla basetta dell'Equipaggio
+			dr.get_child(1).visible = false
 		else:
 			dr = _figura(Grafica.texture("sagome", "droide"), ALTO_LEGIONARIO * 1.15, Color("2a2a2e"))
-		dr.position = Vector3(0, 0.07, 0)
-		dr.rotation.y = deg_to_rad(18)
+		dr.rotation.y = PI / 2.0
 		dr.name = "U0"
-		n.add_child(dr)
+		if giu:
+			dr.position = Vector3(0, 0.05, 0)
+			gruppo.add_child(dr)
+		else:
+			dr.scale = Vector3.ONE * 0.8
+			dr.position = Vector3(0.2, 0.25, 0)
+			nav.add_child(dr)
 		uomini = 0
-	var uomini_a_piedi := uomini
-	if giu and uomini > 0:
-		# a terra si scende con la navetta del modulo: col modulo l'Equipaggio ci viaggia seduto
-		# (il pilota ai comandi, gli altri con l'arma individuale in grembo); senza modulo la navetta
-		# resta parcheggiata dietro gli uomini a piedi. In scala con i legionari.
-		var nav := _nave_modulo("navetta_vuota", "")
-		nav.name = "Navetta"
-		n.add_child(nav)
-		if arma != "":
-			uomini_a_piedi = 0
-			base.scale = Vector3(2.1, 1, 1.25)
-			for k in mini(uomini, SEDILI.size()):
-				var s := _figura_3d("res://modelli/figure/legionario.glb", ALTO_LEGIONARIO, Color("2a2a2e"), false, "pilota" if k == 0 else "seduto")
-				if s == null:
-					break
-				s.get_child(1).visible = false
-				s.scale = Vector3.ONE * 0.8
-				s.position = SEDILI[k]
-				s.rotation.y = PI / 2.0  # guardano verso il muso, cioe' verso gli alieni
-				s.name = "U%d" % k
-				nav.add_child(s)
-				if k > 0:
-					_arma_in_mano(s, arma)
+	var posti := [Vector3(0.0, 0.05, 0.0), Vector3(-0.3, 0.05, -0.42), Vector3(-0.3, 0.05, 0.42)]
+	for k in mini(uomini, 3):
+		var a_piedi := giu
+		var l := _figura_3d("res://modelli/figure/legionario.glb", ALTO_LEGIONARIO, Color("2a2a2e"), false,
+			("fermo" if arma != "" else "") if a_piedi else ("pilota" if k == 0 else "seduto"))
+		if l == null:
+			l = _figura(Grafica.texture("sagome", "legionario"), ALTO_LEGIONARIO, Color("2a2a2e"))
 		else:
-			nav.position = Vector3(0, 0.0, -1.0)
-	for k in mini(uomini_a_piedi, posti.size()):
-		var l := _figura_3d("res://modelli/figure/legionario.glb", ALTO_LEGIONARIO, Color("2a2a2e"), false, "fermo" if arma != "" else "")
-		if l != null:
-			l.get_child(1).visible = false  # niente basetta per ogni uomo: c'e' quella dell'Equipaggio
-			l.scale = Vector3.ONE * 0.8  # tre uomini a riposo stanno sulla basetta dell'Equipaggio
-			if arma != "":
-				_arma_in_mano(l, arma)
-		else:
-			l = _figura(tex, ALTO_LEGIONARIO, Color("2a2a2e"))
-		l.position = Vector3(posti[k].x, 0.07, posti[k].y)
-		l.rotation.y = deg_to_rad(18)  # di tre quarti verso il campo e gli alieni
+			l.get_child(1).visible = false
+		l.scale = Vector3.ONE * 0.8
+		l.rotation.y = PI / 2.0  # tutti rivolti verso le creature, a destra
 		l.name = "U%d" % k
-		n.add_child(l)
+		if a_piedi:
+			l.position = posti[k]
+			gruppo.add_child(l)
+		else:
+			l.position = SEDILI[k]
+			nav.add_child(l)
+		if arma != "" and (a_piedi or k > 0):
+			_arma_in_mano(l, arma)
 	var et := Label3D.new()
 	et.text = "DROIDE" if droide else "E%d  %d" % [i + 1, uomini]
 	et.font = font
@@ -614,9 +619,10 @@ func _pedina_equipaggio(i: int, uomini: int, arma := "", giu := false) -> Node3D
 	et.pixel_size = 0.006
 	et.outline_size = 10
 	et.outline_modulate = Color(0, 0, 0, 0.85)
+	et.modulate = colore.lightened(0.35)  # il colore dell'Equipaggio, senza basetta, sta nel nome
 	et.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	et.rotation_degrees = Vector3(-90, 0, 0)
-	et.position = Vector3(0, 0.08, 0.78)
+	et.position = Vector3(-0.3, 0.06, LUNGA_NAVETTA * 0.36)
 	et.name = "Nome"
 	n.add_child(et)
 	n.scale = Vector3.ONE * 1.4
@@ -629,8 +635,8 @@ func _pedina_equipaggio(i: int, uomini: int, arma := "", giu := false) -> Node3D
 ## e l'arma individuale montata sul dorso: ZIP-3 (00/7) laser, HO-12 (00/6) ad aria, SIL-4 (00/8) ai siliconi.
 func _nave_modulo(modello: String, arma: String) -> Node3D:
 	var perno := Node3D.new()
-	var corpo := _istanza("navi/" + modello, ALTO_LEGIONARIO * 0.8 * 1.9)  # lunga quasi due uomini
-	corpo.position.y = ALTO_LEGIONARIO * 0.8 * 1.9 * 0.16 + 0.1  # meta' altezza della navetta piu' un palmo: e' un hovercraft
+	var corpo := _istanza("navi/" + modello, LUNGA_NAVETTA)
+	corpo.position.y = LUNGA_NAVETTA * 0.16 + 0.1  # meta' altezza della navetta piu' un palmo: e' un hovercraft
 	corpo.rotation.y = PI  # i modelli hanno il muso lungo -X: lo si gira verso gli alieni (+X)
 	perno.add_child(corpo)
 	if arma == "":
@@ -721,7 +727,7 @@ func _arma_modulo(arma: String) -> Node3D:
 
 
 func _pedine_equipaggi(q: Dictionary, v: Dictionary, scelti: Array) -> void:
-	# il Princeps PSI o Robur imbarcato, in piedi accanto alla rampa della nave
+	# il Princeps PSI o Robur imbarcato, in piedi dietro le navette
 	var us: String = str(q.get("us", {}).get("tipo", ""))
 	var vecchio_us: Node3D = _pedine.get("us")
 	if str(_prima.get("us", "")) != us:
@@ -733,60 +739,85 @@ func _pedine_equipaggi(q: Dictionary, v: Dictionary, scelti: Array) -> void:
 			if f:
 				if us == "psi":
 					f.get_child(1).scale = Vector3(0.45, 1, 0.45)  # il PSI e' ancora in posa a T
-				f.position = Vector3(-5.7, 0.09, 0.1)
-				f.rotation.y = deg_to_rad(20)
+				f.position = Vector3(-11.4, 0.0, 0.4)
+				f.rotation.y = PI / 2.0
 				_mondo.add_child(f)
 				_pedine["us"] = f
 		_prima["us"] = us
 	var e: Array = q.nave.get("e", [])
-	var a_bordo := 0
-	var a_terra := 0
 	for i in e.size():
 		var chiave := "e%d" % i
 		var uomini := int(e[i])
 		var giu: bool = v.a_terra.has(i)
-		var meta: Vector3
-		if giu:
-			meta = Vector3(-2.4 + (a_terra % 2) * 3.2, 0, 0.6 + (a_terra / 2) * 2.4)
-			a_terra += 1
-		else:
-			meta = Vector3(-7.4 + (a_bordo % 3) * 1.75, 0.09, 1.9 + (a_bordo / 3) * 1.75)
-			a_bordo += 1
+		# le navette in due colonne sfalsate a sinistra; chi sbarca si mette davanti, verso le creature
+		var col := i % 2
+		var riga := i / 2
+		var meta := Vector3(-8.6 + col * 4.2, 0, -3.2 + riga * 3.2 + col * 1.6)
+		var scesi := Vector3((-1.4 + col * 1.2 - meta.x) / 1.4, 0, 0)
 		var n: Node3D = _pedine.get(chiave)
 		var prima: Dictionary = _prima.get(chiave, {})
 		var arma: String = str(q.nave.get("moduli", [])[i]) if i < q.nave.get("moduli", []).size() else ""
 		if n == null or int(prima.get("uomini", uomini)) != uomini or bool(prima.get("giu", giu)) != giu:
 			var vecchia := n
-			n = _pedina_equipaggio(i, uomini, arma, giu)
-			n.position = vecchia.position if vecchia else meta
+			n = _pedina_equipaggio(i, uomini, arma, giu, scesi)
+			n.position = meta
 			_mondo.add_child(n)
 			_pedine[chiave] = n
 			if vecchia and int(prima.get("uomini", uomini)) != uomini:
-				_cade(vecchia, int(prima.get("uomini", uomini)) - uomini)
+				_cade(vecchia, n, uomini)
 			elif vecchia:
-				vecchia.queue_free()  # stesso Equipaggio, sale o scende dalla navetta
+				vecchia.queue_free()
+				if giu:
+					# lo sbarco: gli uomini escono dalla navetta e avanzano fino al loro posto
+					var gr: Node3D = n.get_node("Gruppo")
+					gr.position = Vector3(0.6, 0, 0)
+					create_tween().tween_property(gr, "position", scesi, 1.0).set_trans(Tween.TRANS_SINE)
 		if uomini <= 0:
 			n.visible = false
 		n.get_node("Scelta").visible = scelti.has(i)
-		if n.position.distance_to(meta) > 0.01:
-			var tw := create_tween()
-			tw.tween_property(n, "position", meta, 0.9 if prima.get("giu", giu) != giu else 0.3).set_trans(Tween.TRANS_SINE)
 		_prima[chiave] = {"uomini": uomini, "giu": giu}
 
 
-## Una pedina che perde uomini: la vecchia si piega a terra e svanisce.
-func _cade(n: Node3D, persi: int) -> void:
+## Un Equipaggio che perde uomini: arriva il colpo (dopo la carica delle creature), chi muore cade
+## con l'animazione di morte, i sopravvissuti restano nella nuova pedina.
+func _cade(vecchia: Node3D, nuova: Node3D, restano: int) -> void:
+	var persi := 0
+	for f in vecchia.find_children("U*", "Node3D", true, false):
+		if int(str(f.name).substr(1)) >= restano:
+			persi += 1
+	if _ritardo_eq > 0.0:
+		nuova.visible = false
 	var tw := create_tween()
-	if not n.find_children("*", "AnimationPlayer", true, false).is_empty():
-		_recita(n, "morte")  # le figure Mixamo cadono da sole, poi la pedina svanisce
-		tw.tween_interval(2.2)
-	else:
-		tw.tween_property(n, "rotation:z", deg_to_rad(80), 0.5).set_trans(Tween.TRANS_QUAD)
-	tw.tween_interval(0.4)
-	tw.tween_property(n, "scale", Vector3(0.01, 0.01, 0.01), 0.4)
-	tw.tween_callback(n.queue_free)
+	tw.tween_interval(_ritardo_eq)
+	tw.tween_callback(func():
+		if not is_instance_valid(vecchia):
+			return
+		if is_instance_valid(nuova):
+			nuova.visible = true
+		for c in vecchia.get_children():
+			if c.name != "Gruppo" and c.name != "Navetta":
+				c.visible = false
+		for f in vecchia.find_children("U*", "Node3D", true, false):
+			if int(str(f.name).substr(1)) < restano:
+				f.visible = false
+			else:
+				_recita(f, "morte")
+		var nv := vecchia.get_node_or_null("Navetta")
+		if nv:
+			for c in nv.get_children():
+				if not str(c.name).begins_with("U"):
+					c.visible = false)
+	tw.tween_interval(2.3)
+	tw.tween_property(vecchia, "scale", Vector3(0.01, 0.01, 0.01), 0.4)
+	tw.tween_callback(vecchia.queue_free)
 	if persi > 0:
-		_etichetta("-%d" % persi, n.position + Vector3(0, 1.2, 0), Color("ff6a50"), 90)
+		var et := _etichetta("-%d" % persi, vecchia.position + Vector3(0, 2.2, 0), Color("ff6a50"), 90)
+		et.visible = false
+		var t2 := create_tween()
+		t2.tween_interval(_ritardo_eq)
+		t2.tween_callback(func(): et.visible = true)
+		t2.tween_interval(1.6)
+		t2.tween_callback(et.queue_free)
 
 
 # ----------------------------------------------------------------- alieni
@@ -803,6 +834,7 @@ func _stendee(id: String, ostile: bool, ferito: bool) -> Node3D:
 	if n == null:
 		n = _figura(tex, alto, Color("a83a2c") if ostile else Color("3d8a49"), Color(1, 0.72, 0.68) if ferito else Color.WHITE)
 		n.set_meta("largo", alto * (float(tex.get_width()) / tex.get_height() if tex else 0.7))
+		n.set_meta("piatta", true)
 	n.set_meta("scelta", "a")
 	n.add_to_group("sceglibili_%d" % get_instance_id())
 	return n
@@ -817,14 +849,17 @@ func _pedine_alieni(p: Partita, pi: Dictionary, inc: Dictionary) -> void:
 	var campione := _stendee(cid, ostili, false)
 	var passo := clampf(float(campione.get_meta("largo", 2.0)) * 0.9, 0.9, 5.0)
 	campione.free()
-	# chi non c'e' piu' cade
+	# chi non c'e' piu' cade, quando lo raggiungono i colpi della raffica
 	for k in range(mostrati, 8):
 		var vecchio: Node3D = _pedine.get("a%d" % k)
 		if vecchio:
 			_pedine.erase("a%d" % k)
+			vecchio.remove_from_group("sceglibili_%d" % get_instance_id())
 			var tw := create_tween()
-			tw.tween_property(vecchio, "rotation:x", deg_to_rad(-88), 0.6).set_trans(Tween.TRANS_BOUNCE)
-			tw.tween_interval(0.6)
+			tw.tween_interval(_ritardo_alieni)
+			tw.tween_property(vecchio, "position:x", vecchio.position.x + 0.7, 0.25).set_trans(Tween.TRANS_QUAD)
+			tw.tween_property(vecchio, "rotation:z", deg_to_rad(-80), 0.6).set_trans(Tween.TRANS_BOUNCE)
+			tw.tween_interval(0.7)
 			tw.tween_property(vecchio, "scale", Vector3(0.01, 0.01, 0.01), 0.4)
 			tw.tween_callback(vecchio.queue_free)
 	for k in mostrati:
@@ -832,15 +867,34 @@ func _pedine_alieni(p: Partita, pi: Dictionary, inc: Dictionary) -> void:
 		var ferito: bool = alieni[k].get("ferito", false)
 		var stato := "%s:%s:%s" % [cid, ostili, ferito]
 		var n: Node3D = _pedine.get(chiave)
-		var meta := Vector3(2.4 + (k % 4) * passo, 0, -1.6 + (k / 4) * maxf(2.4, passo) + (k % 2) * 0.6)
+		var meta := Vector3(2.6 + (k % 4) * passo, 0, -2.6 + (k / 4) * maxf(2.6, passo) + (k % 2) * 0.9)
 		if n == null or str(_prima.get(chiave, "")) != stato:
-			if n:
-				n.queue_free()
+			var vecchio2 := n
 			n = _stendee(cid, ostili, ferito)
 			n.position = meta
-			n.rotation.y = deg_to_rad(-25 - (k % 4) * 6)  # rivolti verso la nave, fermi sul terreno
+			# rivolte verso i legionari, a sinistra; le sagome piatte restano quasi di fronte
+			n.rotation.y = deg_to_rad(-30) if n.has_meta("piatta") else -PI / 2.0
 			_mondo.add_child(n)
-			if prima_n >= 0 and k >= prima_n:
+			if vecchio2:
+				# ferita: la vecchia figura resta finche' arriva il colpo, poi la creatura sobbalza
+				n.visible = _ritardo_alieni <= 0.0
+				var tw2 := create_tween()
+				tw2.tween_interval(_ritardo_alieni)
+				tw2.tween_callback(func():
+					if is_instance_valid(vecchio2):
+						vecchio2.queue_free()
+					if is_instance_valid(n):
+						n.visible = true)
+				tw2.tween_property(n, "position:x", meta.x + 0.6, 0.12).set_trans(Tween.TRANS_QUAD)
+				tw2.tween_property(n, "position:x", meta.x, 0.35).set_trans(Tween.TRANS_SINE)
+				var et := _etichetta("FERITA" if ferito else "", meta + Vector3(0, 2.4, 0), Color("ff6a50"), 70)
+				et.visible = false
+				var t3 := create_tween()
+				t3.tween_interval(_ritardo_alieni)
+				t3.tween_callback(func(): et.visible = ferito)
+				t3.tween_interval(1.4)
+				t3.tween_callback(et.queue_free)
+			elif prima_n >= 0 and k >= prima_n:
 				n.scale = Vector3(0.01, 0.01, 0.01)
 				create_tween().tween_property(n, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_BACK)
 			_pedine[chiave] = n
@@ -849,53 +903,130 @@ func _pedine_alieni(p: Partita, pi: Dictionary, inc: Dictionary) -> void:
 	if vecchia:
 		vecchia.free()
 	if alieni.size() > mostrati:
-		var et := _etichetta("x %d" % alieni.size(), Vector3(9.8, 0.05, 1.8), Color("ff6a50") if ostili else Color.WHITE, 110)
+		var et := _etichetta("x %d" % alieni.size(), Vector3(9.8, 0.05, 2.8), Color("ff6a50") if ostili else Color.WHITE, 110)
 		et.name = "Conteggio"
 	_prima["n_alieni"] = alieni.size()
 
 
-## Scie dei colpi: dagli Equipaggi a terra (o dalla nave) agli alieni, o al contrario.
-func _scie(dei_legionari: bool) -> void:
-	var da: Array = []
-	var a: Array = []
+## La raffica dei legionari sbarcati: sparano e i colpi laser (gialli) volano dalle canne alle
+## creature; senza Equipaggi a terra spara il laser della nave, dall'alto.
+func _raffica() -> void:
+	var bersagli: Array = []
 	for k in _pedine:
-		var n: Node3D = _pedine[k]
-		if not is_instance_valid(n):
-			continue
-		if k.begins_with("e"):
-			da.append(n.position + Vector3(0, 0.45, 0))
-			if dei_legionari:
-				_recita(n, "spara", "fermo")
-			else:
-				_recita(n, "colpito", "fermo")
-		else:
-			a.append(n.position + Vector3(0, 1.0, 0))
-	if da.is_empty():
-		da.append(Vector3(-5.5, 1.6, -0.5))
-	if a.is_empty():
+		if str(k).begins_with("a") and is_instance_valid(_pedine[k]):
+			bersagli.append(_pedine[k])
+	# gli alieni che muoiono sono gia' tolti da _pedine ma restano in scena fino al colpo
+	for c in _mondo.get_children():
+		if c.is_in_group("sceglibili_%d" % get_instance_id()) == false and c.has_meta("scelta") and str(c.get_meta("scelta")) == "a":
+			bersagli.append(c)
+	if bersagli.is_empty():
 		return
-	for k in mini(6, maxi(da.size(), a.size())):
-		var p0: Vector3 = da[k % da.size()]
-		var p1: Vector3 = a[k % a.size()]
-		if not dei_legionari:
-			var t := p0
-			p0 = p1
-			p1 = t
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.05, 0.05, p0.distance_to(p1))
-		mi.mesh = bm
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color = Color(1.0, 0.85, 0.25, 0.9) if dei_legionari else Color(1.0, 0.35, 0.25, 0.9)
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mi.material_override = m
-		_mondo.add_child(mi)
-		mi.look_at_from_position((p0 + p1) / 2.0, p1, Vector3.UP)
+	var bocche: Array = []
+	for k in _pedine:
+		var n = _pedine[k]
+		if not str(k).begins_with("e") or not is_instance_valid(n):
+			continue
+		var gr: Node3D = n.get_node_or_null("Gruppo")
+		if gr == null or gr.get_child_count() == 0:
+			continue
+		for f in gr.get_children():
+			if str(f.name).begins_with("U"):
+				_recita(f, "spara", "fermo")
+				var arma: Node3D = f.get_node_or_null("Arma")
+				bocche.append(arma if arma else f)
+	var k2 := 0
+	var colpi := maxi(bocche.size(), 3)
+	for j in colpi:
+		var bersaglio: Node3D = bersagli[j % bersagli.size()]
+		var da: Vector3
+		if bocche.is_empty():
+			da = Vector3(-12.0, 7.0, -2.0)  # il laser di bordo, dalla nave in orbita
+		else:
+			var b = bocche[j % bocche.size()]
+			if b.name == "Arma":
+				da = (b as Node3D).global_transform * Vector3(-0.95, 0.05, 0)
+			else:
+				da = (b as Node3D).global_position + Vector3(0.4, 1.0, 0)
+		var alto := float(bersaglio.get_meta("largo", 1.5)) * 0.5
+		var a := bersaglio.global_position + Vector3(randf_range(-0.2, 0.2), clampf(alto, 0.6, 2.5), randf_range(-0.3, 0.3))
+		_proiettile(da, a, Color(1.0, 0.9, 0.35), 0.12 + 0.09 * k2, 0.42)
+		k2 += 1
+
+
+## L'attacco delle creature: caricano verso i legionari e tornano indietro; i colpi (rossi) arrivano
+## sugli Equipaggi sbarcati (o sulle navette), che sobbalzano.
+func _carica() -> void:
+	var vittime: Array = []
+	for k in _pedine:
+		var n = _pedine[k]
+		if str(k).begins_with("e") and is_instance_valid(n) and n.visible:
+			var gr: Node3D = n.get_node_or_null("Gruppo")
+			vittime.append(gr if gr and gr.get_child_count() > 1 else n.get_node("Navetta"))
+	var j := 0
+	for k in _pedine:
+		var a = _pedine[k]
+		if not str(k).begins_with("a") or not is_instance_valid(a):
+			continue
+		var da: Vector3 = a.position
 		var tw := create_tween()
-		tw.tween_interval(0.08 * k)
-		tw.tween_property(m, "albedo_color:a", 0.0, 0.9)
-		tw.tween_callback(mi.queue_free)
+		tw.tween_interval(0.08 * j)
+		tw.tween_property(a, "position:x", da.x - 1.6, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_property(a, "position:x", da.x, 0.55).set_trans(Tween.TRANS_SINE)
+		if not vittime.is_empty():
+			var v: Node3D = vittime[j % vittime.size()]
+			_proiettile(a.global_position + Vector3(-0.8, 1.2, 0), v.global_position + Vector3(0, 0.9, 0), Color(1.0, 0.35, 0.25), 0.3 + 0.08 * j, 0.35)
+		j += 1
+	for v in vittime:
+		var t2 := create_tween()
+		t2.tween_interval(0.55)
+		t2.tween_callback(func():
+			if is_instance_valid(v):
+				_recita(v, "colpito", "fermo"))
+
+
+## Un colpo che vola da da ad a: un dardo luminoso, poi un lampo dove arriva.
+func _proiettile(da: Vector3, a: Vector3, col: Color, attesa: float, durata: float) -> void:
+	var dardo := MeshInstance3D.new()
+	var cm := CapsuleMesh.new()
+	cm.radius = 0.05
+	cm.height = 0.7
+	dardo.mesh = cm
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = col
+	m.emission_enabled = true
+	m.emission = col
+	dardo.material_override = m
+	dardo.visible = false
+	_mondo.add_child(dardo)
+	dardo.look_at_from_position(da, a, Vector3.UP)
+	dardo.rotate_object_local(Vector3.RIGHT, PI / 2.0)  # la capsula e' lungo Y: la si stende lungo la rotta
+	var tw := create_tween()
+	tw.tween_interval(attesa)
+	tw.tween_callback(func(): dardo.visible = true)
+	tw.tween_property(dardo, "position", a, durata).from(da)
+	tw.tween_callback(func():
+		dardo.queue_free()
+		_lampo(a, col))
+
+
+func _lampo(p: Vector3, col: Color) -> void:
+	var sf := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.25
+	sm.height = 0.5
+	sf.mesh = sm
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(col, 0.9)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sf.material_override = m
+	sf.position = p
+	_mondo.add_child(sf)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(sf, "scale", Vector3.ONE * 2.6, 0.35)
+	tw.tween_property(m, "albedo_color:a", 0.0, 0.35)
+	tw.chain().tween_callback(sf.queue_free)
 
 
 func _clic(pos: Vector2) -> void:
