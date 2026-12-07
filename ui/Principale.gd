@@ -1038,6 +1038,11 @@ func _avvia_prova(spec: String) -> void:
 			for t in OS.get_environment("VII_ROTTA").split(","):
 				var dir := t.rstrip("0123456789")
 				seg.append({"n": int(t.substr(dir.length())), "dir": dir})
+		if OS.get_environment("VII_PAN") != "":  # prova: la carta spostata prima della rotta
+			var v := OS.get_environment("VII_PAN").split_floats(",")
+			carta.centro += Vector2(v[0], v[1])
+			carta.scala = v[2]
+			CartaScript._memoria["%d:%d" % [partita.get_instance_id(), partita.di_turno]] = [carta.centro, carta.scala, carta.livello_rel]
 		_esegui_rotta()
 	if OS.get_environment("VII_RISCHI") == "1":
 		# prova: rischi incontrati lungo tre rotte fittizie, e la partita chiusa per svelare quelli veri
@@ -1385,14 +1390,10 @@ func _aggiorna() -> void:
 				coda_tiri.append(t)
 		tiri_visti = partita.tiri_n
 		tiro_i = partita.tiri.size() - 1
-		if vista_sx == "sbarco" and not _cassetto_occupato and coda_tiri.any(func(t): return t.t in ["A", "B"]):
-			# sullo sbarco prima si guarda lo scontro (colpi, cariche, ferite), poi salgono le tabelle
-			_cassetto_occupato = true
-			get_tree().create_timer(4.4).timeout.connect(func():
-				_cassetto_occupato = false
-				_cassetto_prossimo())
-		else:
-			_cassetto_prossimo()
+		if vista_sx == "sbarco" and coda_tiri.any(func(t): return t.t in ["A", "B"]):
+			# sullo sbarco prima salgono le tabelle col tiro, poi si vedono colpi, cariche, ferite e morti
+			diorama.attesa_scontro = 0.35 + coda_tiri.size() * (1.7 + 1.6) + 0.45
+		_cassetto_prossimo()
 	if vista_sx == "sbarco":
 		info_vista = partita.info_ev
 	elif partita.info_ev != info_vista:
@@ -1785,6 +1786,9 @@ func _esegui_rotta() -> void:
 		atterra = false
 		iper = false
 		pagina = 0
+		# dopo la rotta si torna alla carta, li' dove la si era lasciata
+		if vista_sx != "sbarco":
+			vista_sx = "rotta"
 	_errore(err)
 
 
@@ -2107,7 +2111,7 @@ func _livello(delta: int) -> void:
 
 
 func _centra() -> void:
-	carta.imposta(partita, partita.di_turno)
+	carta.imposta(partita, partita.di_turno, true)
 	if vista_sx == "spazio":
 		spazio.centra()
 

@@ -17,15 +17,28 @@ var centro := Vector2.ZERO    # parsec al centro della vista
 var _tocchi := {}
 var _trascina := false
 var _stima := {}
+## Dove ciascun comandante ha lasciato la carta (centro, scala, livello): resta tra un turno e
+## l'altro, anche quando la schermata si ricostruisce. Chiave: partita e giocatore.
+static var _memoria := {}
 
 
-func imposta(p: Partita, g: int) -> void:
+func imposta(p: Partita, g: int, ricentra := false) -> void:
 	partita = p
 	giocatore = g
 	_stima = calcola_stima(p.gioc(g))
-	livello_rel = _stima.pos.z
-	centro = Vector2(_stima.pos.x, _stima.pos.y)
+	var k := _chiave()
+	if not ricentra and _memoria.has(k):
+		centro = _memoria[k][0]
+		scala = _memoria[k][1]
+		livello_rel = _memoria[k][2]
+	else:
+		livello_rel = _stima.pos.z
+		centro = Vector2(_stima.pos.x, _stima.pos.y)
 	queue_redraw()
+
+
+func _chiave() -> String:
+	return "%d:%d" % [partita.get_instance_id(), giocatore] if partita else ""
 
 
 func aggiorna() -> void:
@@ -122,6 +135,8 @@ func _a_schermo(x: float, y: float) -> Vector2:
 
 
 func _draw() -> void:
+	if partita:
+		_memoria[_chiave()] = [centro, scala, livello_rel]
 	draw_rect(Rect2(Vector2.ZERO, size), Color("131316"))
 	if partita == null or font == null:
 		return

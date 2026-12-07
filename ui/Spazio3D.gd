@@ -17,9 +17,28 @@ func imposta(p: Partita, g: int, livello: int) -> void:
 	partita = p
 	giocatore = g
 	livello_rel = livello
-	var st: Dictionary = CartaScript.calcola_stima(p.gioc(g))
-	_bersaglio = Vector3(st.pos.x, -st.pos.z * DY, st.pos.y)
+	var k := "%d:%d" % [p.get_instance_id(), g]
+	if _memoria.has(k):
+		# la vista 3D torna dove il comandante l'aveva lasciata
+		_bersaglio = _memoria[k][0]
+		_yaw = _memoria[k][1]
+		_pitch = _memoria[k][2]
+		_dist = _memoria[k][3]
+		_bersaglio.y = -livello * DY
+	else:
+		var st: Dictionary = CartaScript.calcola_stima(p.gioc(g))
+		_bersaglio = Vector3(st.pos.x, -st.pos.z * DY, st.pos.y)
 	ricostruisci()
+	_aggiorna_camera()
+
+
+static var _memoria := {}
+
+
+func _aggiorna_camera() -> void:
+	super._aggiorna_camera()
+	if partita:
+		_memoria["%d:%d" % [partita.get_instance_id(), giocatore]] = [_bersaglio, _yaw, _pitch, _dist]
 
 
 func cambia_livello(livello: int) -> void:

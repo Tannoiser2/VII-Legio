@@ -25,6 +25,9 @@ const COLORI_EQ := [Color("d8b23a"), Color("4f8fd6"), Color("cf5b3c"), Color("5f
 const ALTO_LEGIONARIO := 1.25
 var _ritardo_alieni := 0.0  # dopo una raffica dei legionari, gli esiti sugli alieni arrivano coi colpi
 var _ritardo_eq := 0.0      # dopo un attacco delle creature, le perdite arrivano con la carica
+## Quanto aspettare prima dello scontro: il tempo delle tabelle che salgono col tiro (lo imposta la
+## schermata principale), perche' gli effetti si vedano DOPO il tiro.
+var attesa_scontro := 0.0
 ## La navetta del modulo e' lunga quasi tre legionari; i tre sedili (pilota davanti, due passeggeri),
 ## col muso verso +X, nelle coordinate della pedina.
 const LUNGA_NAVETTA := 2.8
@@ -85,14 +88,19 @@ func aggiorna(p: Partita, g: int, scelti: Array) -> void:
 			spara_legio = spara_legio or t.t == "A"
 			attaccano = attaccano or t.t == "B"
 	_tiro_visto = p.tiri_n
-	_ritardo_alieni = 1.15 if spara_legio else 0.0
+	var att := attesa_scontro if (spara_legio or attaccano) else 0.0
+	attesa_scontro = 0.0
+	_ritardo_alieni = (att + 1.15) if spara_legio else 0.0
 	# se rispondono subito, le creature caricano dopo la raffica
-	var dopo := 1.4 if spara_legio and attaccano else 0.0
+	var dopo := att + (1.4 if spara_legio and attaccano else 0.0)
 	_ritardo_eq = (1.0 + dopo) if attaccano else 0.0
 	_pedine_equipaggi(q, v, scelti)
 	_pedine_alieni(p, pi, inc)
 	if spara_legio:
-		_raffica()
+		if att > 0.0:
+			get_tree().create_timer(att).timeout.connect(_raffica)
+		else:
+			_raffica()
 	if attaccano:
 		if dopo > 0.0:
 			get_tree().create_timer(dopo).timeout.connect(_carica)
