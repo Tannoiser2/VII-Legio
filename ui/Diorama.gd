@@ -10,6 +10,8 @@ signal equipaggio_toccato(indice: int)
 signal alieno_toccato()
 
 ## per tipo di pianeta: suolo chiaro, suolo scuro, cielo in alto, orizzonte, nebbia (0 = niente aria)
+## Le pianure sotterranee dei Tablin: pietra ocra, volta buia, foschia calda.
+const CAVERNA := [Color(0.52, 0.43, 0.32), Color(0.3, 0.24, 0.18), Color(0.05, 0.04, 0.035), Color(0.36, 0.26, 0.16), 0.012]
 const AMBIENTI := {
 	"A": [Color(0.42, 0.52, 0.3), Color(0.3, 0.36, 0.22), Color(0.28, 0.48, 0.8), Color(0.78, 0.86, 0.94), 0.0025],
 	"B": [Color(0.55, 0.55, 0.56), Color(0.32, 0.32, 0.34), Color(0.0, 0.0, 0.02), Color(0.06, 0.06, 0.09), 0.0],
@@ -28,6 +30,8 @@ var _ritardo_eq := 0.0      # dopo un attacco delle creature, le perdite arrivan
 ## Quanto aspettare prima dello scontro: il tempo delle tabelle che salgono col tiro (lo imposta la
 ## schermata principale), perche' gli effetti si vedano DOPO il tiro.
 var attesa_scontro := 0.0
+var _citta := false          # l'U.C. e' nelle pianure sotterranee dei Tablin
+var _t: Dictionary = {}      # lo stato della visita alla citta' (razza, citta', quartiere, guardie...)
 ## La navetta del modulo e' lunga quasi tre legionari; i tre sedili (pilota davanti, due passeggeri),
 ## col muso verso +X, nelle coordinate della pedina.
 const LUNGA_NAVETTA := 2.8
@@ -74,7 +78,12 @@ func aggiorna(p: Partita, g: int, scelti: Array) -> void:
 	var v: Dictionary = p.visita_di(g)
 	tipo = str(pi.info.tipo) if str(pi.info.tipo) != "" else "A"
 	zona = str(inc.get("zona", ""))
+	var tb: Dictionary = v.get("tablin", {})
+	_citta = not tb.is_empty() and not bool(tb.get("fine", false)) and str(tb.get("razza", "")) != ""
+	_t = tb
 	var chiave := "%d:%d:%s" % [g, int(q.pid), zona]
+	if _citta:
+		chiave += ":T:%s:%s:%s" % [tb.razza, tb.citta, tb.quartiere]
 	if chiave != _chiave_scena:
 		_chiave_scena = chiave
 		_scena(p, g)
@@ -94,8 +103,11 @@ func aggiorna(p: Partita, g: int, scelti: Array) -> void:
 	# se rispondono subito, le creature caricano dopo la raffica
 	var dopo := att + (1.4 if spara_legio and attaccano else 0.0)
 	_ritardo_eq = (1.0 + dopo) if attaccano else 0.0
-	_pedine_equipaggi(q, v, scelti)
-	_pedine_alieni(p, pi, inc)
+	if _citta:
+		_pedine_citta(p, pi, tb)
+	else:
+		_pedine_equipaggi(q, v, scelti)
+		_pedine_alieni(p, pi, inc)
 	if spara_legio:
 		if att > 0.0:
 			get_tree().create_timer(att).timeout.connect(_raffica)
@@ -115,6 +127,8 @@ func _scena(p: Partita, g: int) -> void:
 	_rotanti.clear()
 	_pedine.clear()
 	var amb: Array = AMBIENTI.get(tipo, AMBIENTI.A)
+	if _citta:
+		amb = CAVERNA
 	var pano := PanoramaSkyMaterial.new()
 	pano.panorama = _cielo(amb)
 	_env.sky.sky_material = pano
@@ -137,8 +151,280 @@ func _scena(p: Partita, g: int) -> void:
 	sm.set_shader_parameter("seme", float(hash(_chiave_scena) % 1000))
 	suolo.material_override = sm
 	_mondo.add_child(suolo)
-	_oggetti_zona(amb)
+	if _citta:
+		_scena_citta(str(_t.razza), str(_t.quartiere))
+	else:
+		_oggetti_zona(amb)
 	# l'astronave resta in orbita (si vede solo nella mappa stellare): gli Equipaggi sono nelle navette
+
+
+# ------------------------------------------------------------ citta' tablin
+func _pedine_citta(p: Partita, pi: Dictionary, t: Dictionary) -> void:
+	# l'U.C. a piedi, con l'arma, rivolto verso gli abitanti (o la guarnigione) a destra
+	var n: Node3D = _pedine.get("e0")
+	var ferite := int(t.get("ferite", 0))
+	if n == null:
+		n = Node3D.new()
+		var gr := Node3D.new()
+		gr.name = "Gruppo"
+		n.add_child(gr)
+		var uc := _figura_3d("res://modelli/figure/legionario.glb", ALTO_LEGIONARIO, Color("2a2a2e"), false, "fermo")
+		if uc:
+			uc.get_child(1).visible = false
+			uc.scale = Vector3.ONE * 0.8
+			uc.rotation.y = PI / 2.0
+			uc.name = "U0"
+			gr.add_child(uc)
+			_arma_in_mano(uc, "zip3")
+		var et := Label3D.new()
+		et.font = font
+		et.font_size = 64
+		et.pixel_size = 0.006
+		et.outline_size = 10
+		et.outline_modulate = Color(0, 0, 0, 0.85)
+		et.modulate = GIALLO
+		et.rotation_degrees = Vector3(-90, 0, 0)
+		et.position = Vector3(0, 0.06, 0.75)
+		et.name = "Nome"
+		n.add_child(et)
+		n.scale = Vector3.ONE * 1.4
+		n.position = Vector3(-3.4, 0, 1.0)
+		_mondo.add_child(n)
+		_pedine["e0"] = n
+	(n.get_node("Nome") as Label3D).text = "U.C." if ferite == 0 else "U.C.  %d ferite" % ferite
+	if ferite > int(_prima.get("ferite_uc", ferite)):
+		var et2 := _etichetta("-%d" % (ferite - int(_prima.get("ferite_uc", ferite))), n.position + Vector3(0, 2.4, 0), Color("ff6a50"), 90)
+		et2.visible = false
+		var tw := create_tween()
+		tw.tween_interval(_ritardo_eq)
+		tw.tween_callback(func(): et2.visible = true)
+		tw.tween_interval(1.6)
+		tw.tween_callback(et2.queue_free)
+	_prima["ferite_uc"] = ferite
+	# gli abitanti della razza: nella Guarnigione i soldati ostili, altrove qualche Tablin pacifico
+	var q := str(t.quartiere)
+	var lista: Array = t.get("guardie", []) if q == "guarnigione" else []
+	if q in ["taverna", "insulae", "palazzo"]:
+		for _i in (4 if q == "palazzo" else 3):
+			lista.append({"fc": 1.0, "ferito": false})
+	_pedine_alieni(p, pi, {"alieni": lista, "ostili": q == "guarnigione"}, str(t.razza))
+
+
+## La volta della caverna, i cristalli, l'architettura della razza e il quartiere in cui si e'.
+func _scena_citta(razza: String, quartiere: String) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(_chiave_scena)
+	var pietra := _opaco(Color(0.36, 0.29, 0.22))
+	# stalattiti dalla volta e qualche stalagmite ai bordi
+	for i in 46:
+		var c := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		var lun := rng.randf_range(1.5, 5.0)
+		cm.top_radius = rng.randf_range(0.3, 0.9)
+		cm.bottom_radius = 0.0
+		cm.height = lun
+		cm.radial_segments = 7
+		c.mesh = cm
+		c.material_override = pietra
+		c.position = Vector3(rng.randf_range(-22, 22), 12.0 - lun / 2.0, rng.randf_range(-18, 4))
+		_mondo.add_child(c)
+	var volta := MeshInstance3D.new()
+	var pv := PlaneMesh.new()
+	pv.size = Vector2(70, 60)
+	volta.mesh = pv
+	volta.material_override = _opaco(Color(0.16, 0.12, 0.1))
+	volta.rotation.x = PI
+	volta.position = Vector3(0, 12.0, -6)
+	_mondo.add_child(volta)
+	# cristalli luminosi
+	for i in 14:
+		var gruppo := Node3D.new()
+		var lato := -1.0 if i % 2 == 0 else 1.0
+		gruppo.position = Vector3(lato * rng.randf_range(9, 18), 0, rng.randf_range(-12, 6))
+		var col := Color("8fe0e8") if i % 3 else Color("c79bf0")
+		for k in rng.randi_range(3, 6):
+			var cr := MeshInstance3D.new()
+			var cy := CylinderMesh.new()
+			cy.top_radius = 0.0
+			cy.bottom_radius = rng.randf_range(0.12, 0.3)
+			cy.height = rng.randf_range(0.6, 1.8)
+			cy.radial_segments = 6
+			cr.mesh = cy
+			cr.material_override = _luce(col)
+			cr.position = Vector3(rng.randf_range(-0.4, 0.4), cy.height / 2.0 - 0.05, rng.randf_range(-0.4, 0.4))
+			cr.rotation = Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4))
+			gruppo.add_child(cr)
+		_mondo.add_child(gruppo)
+	# la citta' sullo sfondo, nello stile della razza
+	for i in 9:
+		var x := -16.0 + i * 4.0 + rng.randf_range(-1, 1)
+		var z := rng.randf_range(-15, -10)
+		_edificio(razza, Vector3(x, 0, z), rng)
+	for lato in [-1.0, 1.0]:
+		for i in 2:
+			_edificio(razza, Vector3(lato * rng.randf_range(15, 19), 0, -6.0 + i * 5.0), rng)
+	# il quartiere in cui si e', al centro dietro la scena
+	match quartiere:
+		"taverna": _taverna(rng)
+		"insulae": _insulae(razza, rng)
+		"guarnigione": _guarnigione(rng)
+		"palazzo": _palazzo(rng)
+	# qualche Tablin tra gli edifici (non nella guarnigione, dove si combatte)
+	if quartiere != "guarnigione" and quartiere != "":
+		for i in 4:
+			var f := _figura_3d("res://modelli/creature/tablin.glb", ALTO_LEGIONARIO * 1.15, Color("2a2a2e"), false)
+			if f == null:
+				break
+			f.get_child(1).visible = false
+			f.position = Vector3(rng.randf_range(-7, 9), 0, rng.randf_range(-6.5, -4.5))
+			f.rotation.y = rng.randf_range(-0.6, 0.6)
+			_mondo.add_child(f)
+	var luce := OmniLight3D.new()
+	luce.light_color = Color(1.0, 0.72, 0.42)
+	luce.light_energy = 1.4
+	luce.omni_range = 16.0
+	luce.position = Vector3(0, 5.0, -2.0)
+	_mondo.add_child(luce)
+	var nome: String = {"taverna": "TAVERNARIO", "insulae": "INSULAE", "guarnigione": "GUARNIGIONE", "palazzo": "PALAZZO"}.get(quartiere, "PIANURE SOTTERRANEE")
+	_etichetta(nome, Vector3(-1.0, 0.03, 5.2), Color(1, 0.85, 0.55, 0.85), 120, true)
+
+
+func _luce(c: Color) -> StandardMaterial3D:
+	var k := "l" + c.to_html()
+	if not _mat_cache.has(k):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = c
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = 0.9
+		_mat_cache[k] = m
+	return _mat_cache[k]
+
+
+func _blocco(dim: Vector3, pos: Vector3, mat: Material, mesh: Mesh = null) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	if mesh == null:
+		var b := BoxMesh.new()
+		b.size = dim
+		mesh = b
+	m.mesh = mesh
+	m.material_override = mat
+	m.position = pos
+	_mondo.add_child(m)
+	return m
+
+
+func _cil(r_basso: float, r_alto: float, alto: float, pos: Vector3, mat: Material, lati := 16) -> MeshInstance3D:
+	var c := CylinderMesh.new()
+	c.bottom_radius = r_basso
+	c.top_radius = r_alto
+	c.height = alto
+	c.radial_segments = lati
+	return _blocco(Vector3.ZERO, pos + Vector3(0, alto / 2.0, 0), mat, c)
+
+
+## Duel: torri slanciate color osso coi cappelli viola; Nummos: cupole viola con fasce d'oro;
+## Fagan: ziggurat di arenaria a gradoni.
+func _edificio(razza: String, p: Vector3, rng: RandomNumberGenerator) -> void:
+	match razza:
+		"nummos":
+			var r := rng.randf_range(1.4, 2.6)
+			var sf := SphereMesh.new()
+			sf.radius = r
+			sf.height = r * 2.0
+			_blocco(Vector3.ZERO, p, _opaco(Color(0.52, 0.36, 0.52)), sf)
+			var fascia := TorusMesh.new()
+			fascia.inner_radius = r * 0.98
+			fascia.outer_radius = r * 1.06
+			var fb := _blocco(Vector3.ZERO, p + Vector3(0, r * 0.35, 0), _opaco(Color(0.78, 0.6, 0.25)), fascia)
+			fb.scale = Vector3(1, 0.4, 1)
+			_cil(0.08, 0.0, 1.6, p + Vector3(0, r * 0.95, 0), _opaco(Color(0.78, 0.6, 0.25)), 6)
+		"fagan":
+			var lato := rng.randf_range(3.0, 4.4)
+			var y := 0.0
+			for k in 3:
+				var h := 1.1
+				_blocco(Vector3(lato, h, lato), p + Vector3(0, y + h / 2.0, 0), _opaco(Color(0.74, 0.56, 0.36).darkened(k * 0.06)))
+				y += h
+				lato *= 0.7
+			_blocco(Vector3(0.6, 0.9, 0.2), p + Vector3(0, 0.45, 2.0 * 0.5 + 0.9), _opaco(Color(0.15, 0.1, 0.08)))
+		_:
+			var h := rng.randf_range(3.5, 7.5)
+			var r := rng.randf_range(0.55, 0.95)
+			_cil(r * 1.15, r, h, p, _opaco(Color(0.86, 0.8, 0.68)))
+			_cil(r * 1.35, 0.0, h * 0.35, p + Vector3(0, h, 0), _opaco(Color(0.48, 0.32, 0.5)), 8)
+			for k in 3:
+				_blocco(Vector3(0.25, 0.45, 0.06), p + Vector3(0, h * (0.35 + k * 0.2), r), _opaco(Color(0.2, 0.14, 0.1)))
+
+
+func _taverna(rng: RandomNumberGenerator) -> void:
+	var legno := _opaco(Color(0.45, 0.3, 0.18))
+	_blocco(Vector3(7.0, 2.4, 2.6), Vector3(1.0, 1.2, -5.6), _opaco(Color(0.7, 0.55, 0.38)))
+	var tenda := _blocco(Vector3(7.4, 0.08, 1.6), Vector3(1.0, 2.3, -3.9), _opaco(Color(0.62, 0.22, 0.16)))
+	tenda.rotation.x = deg_to_rad(-14)
+	for x in [-2.0, 4.0]:
+		_cil(0.06, 0.06, 2.3, Vector3(x, 0, -3.2), legno, 6)
+	for k in 3:
+		var c := Vector3(-1.5 + k * 2.6, 0, -2.2 + (k % 2) * 0.5)
+		_cil(0.55, 0.55, 0.06, c + Vector3(0, 0.8, 0), legno)
+		_cil(0.1, 0.1, 0.8, c, legno, 8)
+		for a in 3:
+			var ang := a * TAU / 3.0
+			_cil(0.2, 0.2, 0.45, c + Vector3(cos(ang) * 0.95, 0, sin(ang) * 0.95), legno, 8)
+	for k in 4:
+		_cil(0.32, 0.36, 0.8, Vector3(5.2 + (k % 2) * 0.7, 0, -4.4 + (k / 2) * 0.7), _opaco(Color(0.5, 0.34, 0.2)), 12)
+	for x in [-2.6, 1.0, 4.6]:
+		_cil(0.04, 0.04, 2.0, Vector3(x, 0, -1.2), _opaco(Color(0.2, 0.18, 0.16)), 6)
+		var lan := SphereMesh.new()
+		lan.radius = 0.16
+		lan.height = 0.32
+		_blocco(Vector3.ZERO, Vector3(x, 2.05, -1.2), _luce(Color(1.0, 0.65, 0.3)), lan)
+
+
+func _insulae(razza: String, rng: RandomNumberGenerator) -> void:
+	var muro := _opaco(Color(0.78, 0.68, 0.54) if razza != "nummos" else Color(0.6, 0.46, 0.58))
+	var buio := _opaco(Color(0.12, 0.09, 0.08))
+	for b in 3:
+		var piani := rng.randi_range(3, 5)
+		var x := -3.5 + b * 4.2
+		var z := -5.2 - (b % 2) * 1.2
+		_blocco(Vector3(3.2, piani * 1.1, 2.4), Vector3(x, piani * 0.55, z), muro)
+		for pz in piani:
+			for f in 3:
+				_blocco(Vector3(0.42, 0.55, 0.06), Vector3(x - 1.0 + f * 1.0, 0.6 + pz * 1.1, z + 1.22), buio)
+		_blocco(Vector3(3.5, 0.15, 2.7), Vector3(x, piani * 1.1 + 0.07, z), _opaco(Color(0.48, 0.32, 0.5)))
+
+
+func _guarnigione(rng: RandomNumberGenerator) -> void:
+	var muro := _opaco(Color(0.5, 0.42, 0.34))
+	for x in [-6.0, -3.6, 4.0, 6.4]:
+		_blocco(Vector3(2.4, 2.6, 0.8), Vector3(x, 1.3, -5.4), muro)
+		for k in 3:
+			_blocco(Vector3(0.45, 0.45, 0.8), Vector3(x - 0.8 + k * 0.8, 2.8, -5.4), muro)
+	for x in [-7.6, 8.0]:
+		_cil(1.1, 1.0, 4.2, Vector3(x, 0, -5.4), muro, 12)
+		_cil(1.3, 0.0, 1.4, Vector3(x, 4.2, -5.4), _opaco(Color(0.55, 0.2, 0.16)), 12)
+	for x in [-5.0, 5.2]:
+		_blocco(Vector3(0.9, 1.6, 0.05), Vector3(x, 1.7, -4.95), _opaco(Color(0.62, 0.16, 0.14)))
+	_blocco(Vector3(1.8, 1.2, 0.3), Vector3(0.4, 0.6, -4.2), _opaco(Color(0.35, 0.25, 0.16)))
+
+
+func _palazzo(rng: RandomNumberGenerator) -> void:
+	var marmo := _opaco(Color(0.86, 0.82, 0.74))
+	var oro := _opaco(Color(0.82, 0.64, 0.26))
+	for k in 3:
+		_blocco(Vector3(13.0 - k * 1.2, 0.3, 4.6 - k * 0.5), Vector3(0.5, 0.15 + k * 0.3, -6.4 - k * 0.2), marmo)
+	for k in 7:
+		_cil(0.28, 0.24, 3.4, Vector3(-4.3 + k * 1.6, 0.9, -5.0), marmo, 12)
+	_blocco(Vector3(11.4, 0.6, 1.2), Vector3(0.5, 4.6, -5.0), marmo)
+	_blocco(Vector3(10.0, 3.6, 3.2), Vector3(0.5, 2.7, -7.2), _opaco(Color(0.78, 0.72, 0.62)))
+	var cup := SphereMesh.new()
+	cup.radius = 2.4
+	cup.height = 4.8
+	_blocco(Vector3.ZERO, Vector3(0.5, 4.5, -7.2), _opaco(Color(0.5, 0.34, 0.52)), cup)
+	_cil(0.1, 0.0, 1.8, Vector3(0.5, 6.8, -7.2), oro, 6)
+	for x in [-4.6, 5.6]:
+		_blocco(Vector3(0.9, 2.2, 0.05), Vector3(x, 2.9, -4.5), _opaco(Color(0.75, 0.56, 0.2)))
 
 
 func _opaco(c: Color) -> StandardMaterial3D:
@@ -848,8 +1134,8 @@ func _stendee(id: String, ostile: bool, ferito: bool) -> Node3D:
 	return n
 
 
-func _pedine_alieni(p: Partita, pi: Dictionary, inc: Dictionary) -> void:
-	var cid := Viste.id_illustrazione(pi)
+func _pedine_alieni(p: Partita, pi: Dictionary, inc: Dictionary, cid_forzato := "") -> void:
+	var cid := cid_forzato if cid_forzato != "" else Viste.id_illustrazione(pi)
 	var alieni: Array = inc.get("alieni", [])
 	var ostili: bool = inc.get("ostili", false)
 	var mostrati := mini(alieni.size(), 8)
@@ -969,7 +1255,11 @@ func _carica() -> void:
 		var n = _pedine[k]
 		if str(k).begins_with("e") and is_instance_valid(n) and n.visible:
 			var gr: Node3D = n.get_node_or_null("Gruppo")
-			vittime.append(gr if gr and gr.get_child_count() > 1 else n.get_node("Navetta"))
+			var nv: Node3D = n.get_node_or_null("Navetta")
+			if gr and (gr.get_child_count() > 1 or nv == null):
+				vittime.append(gr)
+			elif nv:
+				vittime.append(nv)
 	var j := 0
 	for k in _pedine:
 		var a = _pedine[k]

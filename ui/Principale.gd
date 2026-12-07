@@ -1123,6 +1123,12 @@ func _avvia_prova(spec: String) -> void:
 				q0.azione_fatta = false
 			if OS.get_environment("VII_CITTA") == "quartiere":
 				partita.azione_pianeta(0, {"tipo": "tablin", "passo": "citta", "citta": "grande"})
+				if OS.get_environment("VII_QUARTIERE") != "" and v0.has("tablin"):  # prova di un quartiere
+					v0.tablin.quartiere = OS.get_environment("VII_QUARTIERE")
+					if OS.get_environment("VII_RAZZA") != "":
+						v0.tablin.razza = OS.get_environment("VII_RAZZA")
+					if v0.tablin.quartiere == "guarnigione" and v0.tablin.guardie.is_empty():
+						v0.tablin.guardie = [{"fc": 5.0, "ferito": false}, {"fc": 5.0, "ferito": true}, {"fc": 5.0, "ferito": false}]
 		passaggio = false
 		_mostra_gioco()
 	if OS.get_environment("VII_CASSETTO") != "" and partita != null and not partita.tiri.is_empty():
