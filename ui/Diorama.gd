@@ -23,6 +23,8 @@ const AMBIENTI := {
 const COLORI_EQ := [Color("d8b23a"), Color("4f8fd6"), Color("cf5b3c"), Color("5fae5a"), Color("b46ad1"), Color("e08a2f"), Color("3fb5b0"), Color("c9c9c9")]
 
 const ALTO_LEGIONARIO := 1.25
+## I tre sedili della navetta vuota (pilota davanti, due passeggeri), muso verso +X.
+const SEDILI := [Vector3(0.23, 0.22, 0.22), Vector3(-0.12, 0.22, -0.22), Vector3(0.36, 0.22, -0.22)]
 var tipo := "A"
 var _scala := {}
 var zona := ""
@@ -44,6 +46,13 @@ func _ready() -> void:
 	_dist_min = 6.0
 	_dist_max = 40.0
 	_bersaglio = Vector3(-0.4, 0.8, -0.4)
+	if OS.get_environment("VII_CAM") != "":  # prova: "x,y,z,distanza,yaw,pitch"
+		var v := OS.get_environment("VII_CAM").split_floats(",")
+		_bersaglio = Vector3(v[0], v[1], v[2])
+		_dist_min = 1.0
+		_dist = v[3]
+		_yaw = v[4]
+		_pitch = v[5]
 	_aggiorna_camera()
 
 
@@ -306,7 +315,7 @@ func _specchio(c: Color, pos: Vector3, dim: Vector2) -> void:
 
 
 
-func _figura_3d(percorso: String, alto: float, colore_base: Color, ferito := false) -> Node3D:
+func _figura_3d(percorso: String, alto: float, colore_base: Color, ferito := false, anim := "") -> Node3D:
 	if not ResourceLoader.exists(percorso):
 		return null
 	if not _modelli.has(percorso):
@@ -317,7 +326,7 @@ func _figura_3d(percorso: String, alto: float, colore_base: Color, ferito := fal
 	var n := Node3D.new()
 	var m: Node3D = scena.instantiate()
 	n.add_child(m)
-	_anima(m)
+	_anima(m, anim)
 	var aabb := _aabb_di(m, Transform3D.IDENTITY)
 	if aabb.size.y <= 0.001:
 		return null
@@ -339,6 +348,8 @@ func _figura_3d(percorso: String, alto: float, colore_base: Color, ferito := fal
 		var spinta := Vector3.ZERO
 		for ap in m.find_children("*", "AnimationPlayer", true, false):
 			for nome in (ap as AnimationPlayer).get_animation_list():
+				if str(nome).begins_with("vii/"):
+					continue
 				var a := (ap as AnimationPlayer).get_animation(nome)
 				for tr in a.get_track_count():
 					if a.track_get_type(tr) == Animation.TYPE_POSITION_3D and str(a.track_get_path(tr)).ends_with(sk.get_bone_name(0)):
@@ -368,22 +379,110 @@ func _figura_3d(percorso: String, alto: float, colore_base: Color, ferito := fal
 	return n
 
 
-## Le figure animate con Mixamo (legionario, Princeps Robur): l'animazione di riposo in ciclo,
-## partita da un punto a caso perche' gli uomini dello stesso Equipaggio non respirino all'unisono.
-func _anima(m: Node) -> void:
-	var ap: AnimationPlayer = m.find_child("*", true, false) as AnimationPlayer
-	if ap == null:
-		for c in m.find_children("*", "AnimationPlayer", true, false):
-			ap = c
-			break
+## Le animazioni Mixamo del legionario (tools/estrai_animazioni.gd): ferma col fucile, spara, seduto,
+## pilota, colpito, morte, mira. Una libreria sola, condivisa da tutte le figure.
+const ANIMAZIONI := ["fermo", "spara", "seduto", "pilota", "colpito", "morte", "mira"]
+static var _libreria_anim: AnimationLibrary = null
+
+
+static func libreria_anim() -> AnimationLibrary:
+	if _libreria_anim == null:
+		_libreria_anim = AnimationLibrary.new()
+		for a in ANIMAZIONI:
+			var r := load("res://modelli/animazioni/%s.res" % a) as Animation
+			if r != null:
+				r = r.duplicate()
+				r.loop_mode = Animation.LOOP_NONE if a in ["morte", "colpito"] else Animation.LOOP_LINEAR
+				_libreria_anim.add_animation(a, r)
+	return _libreria_anim
+
+
+## Le figure animate con Mixamo (legionario, Princeps Robur): l'animazione in ciclo (quella del
+## modello, oppure una della libreria), partita da un punto a caso perche' gli uomini dello stesso
+## Equipaggio non si muovano all'unisono.
+func _anima(m: Node, quale := "") -> void:
+	var ap: AnimationPlayer = null
+	for c in m.find_children("*", "AnimationPlayer", true, false):
+		ap = c
+		break
 	if ap == null or ap.get_animation_list().is_empty():
 		return
 	var nome: String = ap.get_animation_list()[0]
+	if quale != "":
+		if not ap.has_animation_library("vii"):
+			ap.add_animation_library("vii", libreria_anim())
+		if ap.has_animation("vii/" + quale):
+			nome = "vii/" + quale
 	var a := ap.get_animation(nome)
-	a.loop_mode = Animation.LOOP_LINEAR
+	if not nome.begins_with("vii/"):
+		a.loop_mode = Animation.LOOP_LINEAR
 	ap.play(nome)
 	ap.seek(randf() * a.length, true)
 	ap.speed_scale = randf_range(0.85, 1.1)
+
+
+## Fa eseguire a tutte le figure di una pedina un'animazione della libreria (sparare, morire).
+func _recita(pedina: Node, quale: String, poi := "") -> void:
+	for ap in pedina.find_children("*", "AnimationPlayer", true, false):
+		var p := ap as AnimationPlayer
+		if not p.has_animation("vii/" + quale) or p.current_animation in ["vii/seduto", "vii/pilota"]:
+			continue
+		p.play("vii/" + quale, 0.2)
+		if poi != "" and p.has_animation("vii/" + poi):
+			p.queue("vii/" + poi)
+
+
+# ---------------------------------------------------------- armi in mano
+## Le armi individuali (00/6 HO-12, 00/7 ZIP-3, 00/8 SIL-4, modelli Meshy dalle tavole) seguono la
+## mano destra del legionario e puntano verso la sinistra, che nelle pose da fucile regge la canna.
+var _armati: Array = []
+
+
+func _arma_in_mano(fig: Node3D, arma: String) -> void:
+	var percorso := "res://modelli/armi/%s.glb" % arma
+	if not ResourceLoader.exists(percorso):
+		return
+	var sks := fig.find_children("*", "Skeleton3D", true, false)
+	if sks.is_empty():
+		return
+	var sk: Skeleton3D = sks[0]
+	var dx := sk.find_bone("mixamorig_RightHand")
+	var sx := sk.find_bone("mixamorig_LeftHand")
+	if dx < 0 or sx < 0:
+		return
+	if not _modelli.has(percorso):
+		_modelli[percorso] = load(percorso)
+	var arma_n: Node3D = (_modelli[percorso] as PackedScene).instantiate()
+	arma_n.name = "Arma"
+	fig.add_child(arma_n)
+	_armati.append([sk, dx, sx, arma_n, sk.find_bone("mixamorig_Head"), sk.find_bone("mixamorig_LeftFoot"), 0.42 if arma == "sil4" else 0.62])
+
+
+func _process(_delta: float) -> void:
+	for k in range(_armati.size() - 1, -1, -1):
+		var e: Array = _armati[k]
+		if not is_instance_valid(e[0]) or not is_instance_valid(e[3]) or not (e[0] as Node3D).is_inside_tree():
+			if not is_instance_valid(e[0]) or not is_instance_valid(e[3]):
+				_armati.remove_at(k)
+			continue
+		var sk: Skeleton3D = e[0]
+		var g := sk.global_transform
+		var mano := g * sk.get_bone_global_pose(e[1]).origin
+		var altra := g * sk.get_bone_global_pose(e[2]).origin
+		var dir := altra - mano
+		if dir.length() < 0.0001:
+			continue
+		# lunga circa mezza figura: dalla testa al piede
+		var alto := (g * sk.get_bone_global_pose(e[4]).origin).distance_to(g * sk.get_bone_global_pose(e[5]).origin) if e[4] >= 0 and e[5] >= 0 else 1.0
+		var s := alto * float(e[6]) / 1.9  # la SIL-4 e' tozza: piu' corta delle altre
+		var x := -dir.normalized()  # i modelli delle armi hanno la canna lungo -X
+		var z := x.cross(Vector3.UP).normalized()
+		if z.length() < 0.5:
+			z = Vector3.FORWARD
+		var y := z.cross(x).normalized()
+		var b := Basis(x, y, z).scaled(Vector3.ONE * s)
+		# l'impugnatura sta verso il calcio (+X) e sotto il corpo dell'arma
+		(e[3] as Node3D).global_transform = Transform3D(b, mano - b * Vector3(0.42, -0.22, 0))
 
 
 func _aabb_di(n: Node, x: Transform3D) -> AABB:
@@ -472,21 +571,36 @@ func _pedina_equipaggio(i: int, uomini: int, arma := "", giu := false) -> Node3D
 		uomini = 0
 	var uomini_a_piedi := uomini
 	if giu and uomini > 0:
-		# a terra si scende con la navetta del modulo: armata ed equipaggio a bordo se c'e' il modulo,
-		# altrimenti vuota e parcheggiata dietro gli uomini a piedi. In scala con i legionari.
-		var nav := _nave_modulo("navetta_equipaggio" if arma != "" else "navetta_vuota", arma)
+		# a terra si scende con la navetta del modulo: col modulo l'Equipaggio ci viaggia seduto
+		# (il pilota ai comandi, gli altri con l'arma individuale in grembo); senza modulo la navetta
+		# resta parcheggiata dietro gli uomini a piedi. In scala con i legionari.
+		var nav := _nave_modulo("navetta_vuota", "")
 		nav.name = "Navetta"
 		n.add_child(nav)
 		if arma != "":
 			uomini_a_piedi = 0
 			base.scale = Vector3(2.1, 1, 1.25)
+			for k in mini(uomini, SEDILI.size()):
+				var s := _figura_3d("res://modelli/figure/legionario.glb", ALTO_LEGIONARIO, Color("2a2a2e"), false, "pilota" if k == 0 else "seduto")
+				if s == null:
+					break
+				s.get_child(1).visible = false
+				s.scale = Vector3.ONE * 0.8
+				s.position = SEDILI[k]
+				s.rotation.y = PI / 2.0  # guardano verso il muso, cioe' verso gli alieni
+				s.name = "U%d" % k
+				nav.add_child(s)
+				if k > 0:
+					_arma_in_mano(s, arma)
 		else:
 			nav.position = Vector3(0, 0.0, -1.0)
 	for k in mini(uomini_a_piedi, posti.size()):
-		var l := _figura_3d("res://modelli/figure/legionario.glb", ALTO_LEGIONARIO, Color("2a2a2e"))
+		var l := _figura_3d("res://modelli/figure/legionario.glb", ALTO_LEGIONARIO, Color("2a2a2e"), false, "fermo" if arma != "" else "")
 		if l != null:
 			l.get_child(1).visible = false  # niente basetta per ogni uomo: c'e' quella dell'Equipaggio
 			l.scale = Vector3.ONE * 0.8  # tre uomini a riposo stanno sulla basetta dell'Equipaggio
+			if arma != "":
+				_arma_in_mano(l, arma)
 		else:
 			l = _figura(tex, ALTO_LEGIONARIO, Color("2a2a2e"))
 		l.position = Vector3(posti[k].x, 0.07, posti[k].y)
@@ -663,7 +777,11 @@ func _pedine_equipaggi(q: Dictionary, v: Dictionary, scelti: Array) -> void:
 ## Una pedina che perde uomini: la vecchia si piega a terra e svanisce.
 func _cade(n: Node3D, persi: int) -> void:
 	var tw := create_tween()
-	tw.tween_property(n, "rotation:z", deg_to_rad(80), 0.5).set_trans(Tween.TRANS_QUAD)
+	if not n.find_children("*", "AnimationPlayer", true, false).is_empty():
+		_recita(n, "morte")  # le figure Mixamo cadono da sole, poi la pedina svanisce
+		tw.tween_interval(2.2)
+	else:
+		tw.tween_property(n, "rotation:z", deg_to_rad(80), 0.5).set_trans(Tween.TRANS_QUAD)
 	tw.tween_interval(0.4)
 	tw.tween_property(n, "scale", Vector3(0.01, 0.01, 0.01), 0.4)
 	tw.tween_callback(n.queue_free)
@@ -746,6 +864,10 @@ func _scie(dei_legionari: bool) -> void:
 			continue
 		if k.begins_with("e"):
 			da.append(n.position + Vector3(0, 0.45, 0))
+			if dei_legionari:
+				_recita(n, "spara", "fermo")
+			else:
+				_recita(n, "colpito", "fermo")
 		else:
 			a.append(n.position + Vector3(0, 1.0, 0))
 	if da.is_empty():

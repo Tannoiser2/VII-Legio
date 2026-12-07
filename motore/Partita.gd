@@ -929,7 +929,7 @@ func _esegui_rotta(g: int, segmenti: Array, atterra: bool, atteggiamento: Dictio
 		p.nave["mine_el_attive"] = true
 	# 5) buco nero
 	if opz.esterno and settore.buco_nero != null:
-		_buco_nero(g, celle, psc)
+		_buco_nero(g, celle, psc, voce)
 		if p.stato == "base":
 			return  # nave perduta: ritorno di salvataggio già avvenuto
 	# 6) nave aliena captata dai radar durante il movimento
@@ -985,7 +985,7 @@ func _avvistamenti(g: int, celle: Array, psc: Array, voce: Dictionary) -> void:
 		_dici(g, testo)
 
 
-func _buco_nero(g: int, celle: Array, psc: Array) -> void:
+func _buco_nero(g: int, celle: Array, psc: Array, voce := {}) -> void:
 	var bn: Vector2i = settore.buco_nero
 	var minimo := 999
 	var dove := 0
@@ -1000,6 +1000,7 @@ func _buco_nero(g: int, celle: Array, psc: Array) -> void:
 	var esito := minimo - int(scafo(g).livello) - d6()
 	if esito < 0:
 		_dici(g, "Al %d. parsec la nave risente di un Buco Nero: %d danni." % [psc[dove], -esito])
+		voce["bn"] = psc[dove]  # sul foglio di rotta: dove se ne sono sentiti gli effetti, non dove sta
 		_danni_nave(g, -esito)
 
 

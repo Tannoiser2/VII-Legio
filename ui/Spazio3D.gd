@@ -125,6 +125,11 @@ func ricostruisci() -> void:
 		if tipo != "":
 			nome += " " + tipo
 		_etichetta(nome, _pos(c) + Vector3(0, 0.02, 1.15), Color.WHITE if c.z == livello_rel else Color(1, 1, 1, 0.5))
+	# rischi dello spazio esterno: scoperti lungo le rotte e, a partita finita, quelli veri
+	for r in st.get("rischi", []) + CartaScript.rischi_veri(partita):
+		var c: Vector3i = r.c
+		var vicino := c.z == livello_rel
+		_mondo.add_child(_rischio_3d(r.t, _pos(c), vicino))
 	# la nave del comandante, girata nella direzione dell'ultimo tratto
 	var scafo: String = partita.scafo(giocatore).nome
 	var nave := _nave(scafo, 1.4)
@@ -195,3 +200,128 @@ func _ignoto() -> Node3D:
 	mi.material_override = m
 	s.add_child(mi)
 	return s
+
+
+## Buco nero (nucleo nero e disco d'accrescimento), rete magneto-gravitazionale (maglia azzurra),
+## distorsione Nullius (anelli violetti che girano). "_vero/_vera": svelati a partita finita.
+func _rischio_3d(t: String, p: Vector3, vicino: bool) -> Node3D:
+	var n := Node3D.new()
+	n.position = p
+	var vero := t.ends_with("_vero") or t.ends_with("_vera")
+	var tipo := t.trim_suffix("_vero").trim_suffix("_vera")
+	var forza := 1.0 if vicino else 0.45
+	match tipo:
+		"bn":
+			var nucleo := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.32
+			sm.height = 0.64
+			nucleo.mesh = sm
+			nucleo.material_override = _piatto(Color("050506"))
+			nucleo.position.y = 0.7
+			n.add_child(nucleo)
+			var alone := MeshInstance3D.new()
+			var sa := SphereMesh.new()
+			sa.radius = 0.55
+			sa.height = 1.1
+			alone.mesh = sa
+			alone.material_override = _piatto(Color(0.91, 0.57, 0.23, 0.12 * forza))
+			alone.position.y = 0.7
+			n.add_child(alone)
+			var disco := Node3D.new()
+			disco.position.y = 0.7
+			disco.rotation.x = deg_to_rad(14)
+			n.add_child(disco)
+			for k in 3:
+				var an := MeshInstance3D.new()
+				var tm := TorusMesh.new()
+				tm.inner_radius = 0.42 + k * 0.13
+				tm.outer_radius = 0.5 + k * 0.13
+				tm.rings = 48
+				tm.ring_segments = 6
+				an.mesh = tm
+				an.scale = Vector3(1, 0.12, 1)
+				an.material_override = _emissivo([Color("ffd27a"), Color("e8913a"), Color("b8452a")][k], forza)
+				disco.add_child(an)
+			_rotanti.append([disco, 1.4])
+			if vero:
+				var influenza := MeshInstance3D.new()
+				var ti := TorusMesh.new()
+				ti.inner_radius = 3.96
+				ti.outer_radius = 4.04
+				ti.rings = 96
+				ti.ring_segments = 4
+				influenza.mesh = ti
+				influenza.scale = Vector3(1, 0.3, 1)
+				influenza.material_override = _piatto(Color(0.91, 0.57, 0.23, 0.35 * forza))
+				influenza.position.y = 0.04
+				n.add_child(influenza)
+			_etichetta("B.N." if vero else "B.N.?", p + Vector3(0, 0.02, 1.15), Color(0.91, 0.57, 0.23, forza))
+		"rete":
+			var col := Color(0.31, 0.76, 0.79, 0.9 * forza)
+			var maglia := PackedVector3Array()
+			for k in 5:
+				var f := -0.45 + k * 0.225
+				maglia.append_array([Vector3(f, 0.3, -0.45), Vector3(f, 0.3, 0.45), Vector3(-0.45, 0.3, f), Vector3(0.45, 0.3, f)])
+			var linee := MeshInstance3D.new()
+			var im := ImmediateMesh.new()
+			im.surface_begin(Mesh.PRIMITIVE_LINES)
+			for v in maglia:
+				im.surface_add_vertex(v)
+			im.surface_end()
+			linee.mesh = im
+			linee.material_override = _piatto(col)
+			n.add_child(linee)
+			var velo := MeshInstance3D.new()
+			var pm := PlaneMesh.new()
+			pm.size = Vector2(0.9, 0.9)
+			velo.mesh = pm
+			velo.position.y = 0.3
+			velo.material_override = _piatto(Color(0.31, 0.76, 0.79, 0.14 * forza))
+			n.add_child(velo)
+			for x in [-0.45, 0.45]:
+				for z in [-0.45, 0.45]:
+					var nodo := MeshInstance3D.new()
+					var ns := SphereMesh.new()
+					ns.radius = 0.05
+					ns.height = 0.1
+					nodo.mesh = ns
+					nodo.material_override = _emissivo(Color("4fc3c9"), forza)
+					nodo.position = Vector3(x, 0.3, z)
+					n.add_child(nodo)
+			_etichetta("R.M.G.", p + Vector3(0, 0.02, 0.75), Color(0.31, 0.76, 0.79, forza))
+		"dist":
+			for k in 3:
+				var an := MeshInstance3D.new()
+				var tm := TorusMesh.new()
+				tm.inner_radius = 0.18 + k * 0.14
+				tm.outer_radius = 0.23 + k * 0.14
+				tm.rings = 40
+				tm.ring_segments = 6
+				an.mesh = tm
+				an.material_override = _emissivo(Color("b07be0"), forza * (1.0 - k * 0.25))
+				an.position.y = 0.55
+				an.rotation = Vector3(deg_to_rad(30 * k), 0, deg_to_rad(20 * k))
+				n.add_child(an)
+				_rotanti.append([an, 0.8 + k * 0.7])
+			var cuore := MeshInstance3D.new()
+			var sc := SphereMesh.new()
+			sc.radius = 0.1
+			sc.height = 0.2
+			cuore.mesh = sc
+			cuore.material_override = _emissivo(Color("e3c8ff"), forza)
+			cuore.position.y = 0.55
+			n.add_child(cuore)
+			_etichetta("D.N.", p + Vector3(0, 0.02, 0.75), Color(0.69, 0.48, 0.88, forza))
+	return n
+
+
+func _emissivo(c: Color, forza := 1.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c * Color(1, 1, 1, forza)
+	m.emission_enabled = true
+	m.emission = c
+	m.emission_energy_multiplier = 0.7 * forza
+	if forza < 1.0:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return m

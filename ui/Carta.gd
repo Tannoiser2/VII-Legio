@@ -41,6 +41,7 @@ static func calcola_stima(p: Dictionary) -> Dictionary:
 	var tratte: Array = []
 	var pianeti := {}
 	var bordi := {}      # "x+1" -> coordinata del bordo est trovato, ecc.
+	var rischi: Array = []  # rischi dello spazio esterno scoperti: {"t": "bn"/"rete"/"dist", "c": Vector3i}
 	for voce in p.foglio:
 		if voce.has("reset"):
 			pos = Vector3i.ZERO
@@ -70,6 +71,10 @@ static func calcola_stima(p: Dictionary) -> Dictionary:
 			if fermo:
 				break
 		tratte.append(punti)
+		if voce.get("nota", "") in ["rete", "distorsione"] and int(voce.noti) >= 0:
+			rischi.append({"t": "rete" if voce.nota == "rete" else "dist", "c": a_parsec.get(int(voce.noti), pos)})
+		if voce.has("bn"):
+			rischi.append({"t": "bn", "c": a_parsec.get(int(voce.bn), pos)})
 		for a in voce.avv:
 			var da: Vector3i = a_parsec.get(int(a.i), pos)
 			pianeti[int(a.pid)] = Vector3i(da.x + int(a.dx), da.y + int(a.dy), da.z)
@@ -84,7 +89,32 @@ static func calcola_stima(p: Dictionary) -> Dictionary:
 				bordi["y%+d" % int(lim.dy)] = pos.y + 0.5 * int(lim.dy)
 			if int(lim.get("dz", 0)) != 0:
 				bordi["z%+d" % int(lim.dz)] = pos.z + int(lim.dz)
-	return {"pos": pos, "tratte": tratte, "pianeti": pianeti, "bordi": bordi}
+	return {"pos": pos, "tratte": tratte, "pianeti": pianeti, "bordi": bordi, "rischi": rischi}
+
+
+## A partita finita la Tabula Spatii si svela: dove stavano davvero buco nero, reti e distorsioni,
+## in coordinate relative alla base come la mappa stimata.
+static func rischi_veri(partita) -> Array:
+	var out: Array = []
+	if partita == null or not partita.finita or not partita.settore.esterno:
+		return out
+	var s = partita.settore
+	var b: Dictionary = s.pianeti[0]
+	for pi in s.pianeti:
+		if pi.base:
+			b = pi
+	var rel := func(x: int, y: int, l: int) -> Vector3i:
+		return Vector3i(x - int(b.x), y - int(b.y), l - int(b.l))
+	if s.buco_nero != null:
+		for l in Settore.LIVELLI:
+			out.append({"t": "bn_vero", "c": rel.call(s.buco_nero.x, s.buco_nero.y, l)})
+	for l in s.reti.size():
+		for c in s.reti[l]:
+			out.append({"t": "rete_vera", "c": rel.call(c.x, c.y, l)})
+	for l in s.distorsioni.size():
+		for c in s.distorsioni[l]:
+			out.append({"t": "dist_vera", "c": rel.call(c.x, c.y, l)})
+	return out
 
 
 func _a_schermo(x: float, y: float) -> Vector2:
@@ -140,6 +170,12 @@ func _draw() -> void:
 	for k in _stima.get("bordi", {}):
 		if k.begins_with("z") and int(_stima.bordi[k]) == livello_rel + (1 if k.ends_with("+1") else -1):
 			draw_string(font, Vector2(10, 22), "Limite: nessun livello %s" % ("sotto" if k.ends_with("+1") else "sopra"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, ROSSO_B)
+	# rischi dello spazio esterno: quelli scoperti lungo le rotte e, a partita finita, quelli veri
+	for r in _stima.get("rischi", []) + rischi_veri(partita):
+		var c: Vector3i = r.c
+		if c.z != livello_rel:
+			continue
+		_disegna_rischio(r.t, _a_schermo(c.x, c.y))
 	# pianeti avvistati
 	for pid in _stima.pianeti:
 		var c: Vector3i = _stima.pianeti[pid]
@@ -164,6 +200,50 @@ func _draw() -> void:
 		var pn := _a_schermo(n.x, n.y)
 		draw_colored_polygon(PackedVector2Array([pn + Vector2(0, -10), pn + Vector2(8, 8), pn + Vector2(-8, 8)]), Color.WHITE)
 	draw_string(font, Vector2(10, size.y - 10), "Livello stimato %+d rispetto alla base" % -livello_rel if livello_rel != 0 else "Livello della base", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.55))
+
+
+const COL_BN := Color("e8913a")
+const COL_RETE := Color("4fc3c9")
+const COL_DIST := Color("b07be0")
+
+
+func _disegna_rischio(t: String, p: Vector2) -> void:
+	var r := clampf(scala * 0.45, 5.0, 22.0)
+	var vero := t.ends_with("_vera") or t.ends_with("_vero")
+	match t.trim_suffix("_vero").trim_suffix("_vera"):
+		"bn":
+			# buco nero: nucleo nero col disco d'accrescimento; quello vero anche con il raggio d'influenza
+			if vero:
+				draw_arc(p, scala * 4.0, 0, TAU, 64, Color(COL_BN, 0.35), 1.5, true)
+			draw_circle(p, r * 1.1, Color(COL_BN, 0.25))
+			draw_arc(p, r * 0.95, 0, TAU, 32, COL_BN, 2.0, true)
+			draw_circle(p, r * 0.6, Color("050506"))
+			_scritta(p, r, "B.N." if vero else "B.N.?", COL_BN)
+		"rete":
+			# rete magneto-gravitazionale: una maglia sul parsec
+			var q := Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0)
+			draw_rect(q, Color(COL_RETE, 0.18))
+			for k in 4:
+				var f := q.position.x + q.size.x * (k + 0.5) / 4.0
+				draw_line(Vector2(f, q.position.y), Vector2(f, q.end.y), COL_RETE, 1.2)
+				var h := q.position.y + q.size.y * (k + 0.5) / 4.0
+				draw_line(Vector2(q.position.x, h), Vector2(q.end.x, h), COL_RETE, 1.2)
+			draw_rect(q, COL_RETE, false, 2.0)
+			_scritta(p, r, "R.M.G.", COL_RETE)
+		"dist":
+			# distorsione Nullius: una spirale violetta
+			var pts := PackedVector2Array()
+			for k in 40:
+				var a := k * 0.42
+				pts.append(p + Vector2(cos(a), sin(a)) * r * (0.15 + 0.85 * k / 39.0))
+			draw_circle(p, r, Color(COL_DIST, 0.18))
+			draw_polyline(pts, COL_DIST, 2.0, true)
+			_scritta(p, r, "D.N.", COL_DIST)
+
+
+func _scritta(p: Vector2, r: float, t: String, col: Color) -> void:
+	if scala >= 7.0:
+		draw_string(font, p + Vector2(r + 4, -r * 0.4), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, col)
 
 
 func _gui_input(ev: InputEvent) -> void:

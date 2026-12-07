@@ -1039,6 +1039,15 @@ func _avvia_prova(spec: String) -> void:
 				var dir := t.rstrip("0123456789")
 				seg.append({"n": int(t.substr(dir.length())), "dir": dir})
 		_esegui_rotta()
+	if OS.get_environment("VII_RISCHI") == "1":
+		# prova: rischi incontrati lungo tre rotte fittizie, e la partita chiusa per svelare quelli veri
+		var fg: Array = partita.gioc(0).foglio
+		fg.append({"m": 90, "seg": [{"n": 3, "dir": "E"}], "noti": 3, "avv": [], "nota": "rete"})
+		fg.append({"m": 91, "seg": [{"n": 3, "dir": "S"}], "noti": 3, "avv": [], "nota": "distorsione"})
+		fg.append({"m": 92, "seg": [{"n": 3, "dir": "O"}], "noti": -1, "avv": [], "nota": "", "bn": 2})
+		if OS.get_environment("VII_FINITA") == "1":
+			partita.finita = true
+		_aggiorna()
 	if passi == 3:
 		for _t in maxi(0, int(OS.get_environment("VII_TURNI")) - 1):
 			_fine_turno()

@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dfoebvmu0l0rs"
-path="res://.godot/imported/navetta_equipaggio_0.webp-21f6c60f274fd3be9a0610c726fb79d7.ctex"
+uid="uid://djyxvad4jci63"
+path="res://.godot/imported/sil4_0.webp-5eafeffdd6577c9cff519321d7f85f1b.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "9119dff95081a8bab5c39b873e2fcadc"
+"md5": "0b887282902eebec1a53b36b5d8bf542"
 }
 
 [deps]
 
-source_file="res://modelli/navi/navetta_equipaggio_0.webp"
-dest_files=["res://.godot/imported/navetta_equipaggio_0.webp-21f6c60f274fd3be9a0610c726fb79d7.ctex"]
+source_file="res://modelli/armi/sil4_0.webp"
+dest_files=["res://.godot/imported/sil4_0.webp-5eafeffdd6577c9cff519321d7f85f1b.ctex"]
 
 [params]
 
