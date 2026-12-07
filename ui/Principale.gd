@@ -15,6 +15,7 @@ const TabellaScript := preload("res://ui/Tabella.gd")
 const SchedaScript := preload("res://ui/Scheda.gd")
 const DioramaScript := preload("res://ui/Diorama.gd")
 const PlanciaScript := preload("res://ui/Plancia.gd")
+var ultima_mappa := "rotta"  # la carta (2D) o lo spazio (3D): ci si torna dopo una rotta
 const VISTE_SX := [["rotta", "ROTTA"], ["spazio", "3D"], ["nave", "NAVE"], ["sbarco", "SBARCO"], ["scheda", "SCHEDA"], ["tabelle", "TABELLE"]]
 
 const DIR_GRIGLIA := ["NO", "N", "NE", "O", "", "E", "SO", "S", "SE"]
@@ -1339,7 +1340,7 @@ func _mostra_gioco() -> void:
 	elif stato_visto == "base" and partita.gioc(g).da_allestire:
 		vista_sx = "nave"
 	elif vista_sx == "sbarco":
-		vista_sx = "rotta"
+		vista_sx = ultima_mappa
 	_mostra_vista()
 	_aggiorna()
 
@@ -1385,7 +1386,7 @@ func _aggiorna() -> void:
 			vista_sx = "sbarco"
 			sel_equip.clear()
 		elif vista_sx == "sbarco":
-			vista_sx = "rotta"
+			vista_sx = ultima_mappa
 		stato_visto = stato_ora
 		tiri_visti = partita.tiri_n
 		info_vista = partita.info_ev
@@ -1792,9 +1793,9 @@ func _esegui_rotta() -> void:
 		atterra = false
 		iper = false
 		pagina = 0
-		# dopo la rotta si torna alla carta, li' dove la si era lasciata
+		# dopo la rotta si torna all'ultima mappa usata (2D o 3D), li' dove la si era lasciata
 		if vista_sx != "sbarco":
-			vista_sx = "rotta"
+			vista_sx = ultima_mappa
 	_errore(err)
 
 
@@ -2149,7 +2150,9 @@ func _mostra_vista() -> void:
 	var atterrato: bool = partita.gioc(partita.di_turno).stato == "pianeta"
 	vista_bottoni["sbarco"].disabled = not atterrato
 	if vista_sx == "sbarco" and not atterrato:
-		vista_sx = "rotta"
+		vista_sx = ultima_mappa
+	if vista_sx == "rotta" or vista_sx == "spazio":
+		ultima_mappa = vista_sx
 	plancia.visible = vista_sx == "nave"
 	sbarco_box.visible = vista_sx == "sbarco"
 	carta.visible = vista_sx == "rotta"

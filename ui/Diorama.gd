@@ -35,8 +35,12 @@ var _citta := false          # l'U.C. e' nelle pianure sotterranee dei Tablin
 var _t: Dictionary = {}      # lo stato della visita alla citta' (razza, citta', quartiere, guardie...)
 ## La navetta del modulo e' lunga quasi tre legionari; i tre sedili (pilota davanti, due passeggeri),
 ## col muso verso +X, nelle coordinate della pedina.
-const LUNGA_NAVETTA := 2.8
-const SEDILI := [Vector3(0.34, 0.3, 0.32), Vector3(-0.18, 0.3, -0.32), Vector3(0.53, 0.3, -0.32)]
+const LUNGA_NAVETTA := 3.2
+## I tre sedili della navetta_vuota nelle coordinate del modello (muso a -X, lungo 1.899):
+## il pilota davanti alla consolle, un passeggero dietro di lui e uno sull'altro lato.
+const SEDILI_MOD := [Vector3(-0.28, -0.047, -0.25), Vector3(0.175, -0.047, -0.25), Vector3(-0.13, -0.047, 0.125)]
+const LUNGO_MOD := 1.899
+var sedile_y := -0.28   # di quanto sta il piede della figura seduta sotto il cuscino
 var tipo := "A"
 var _scala := {}
 var zona := ""
@@ -58,6 +62,8 @@ func _ready() -> void:
 	_dist_min = 6.0
 	_dist_max = 40.0
 	_bersaglio = Vector3(-1.6, 0.6, 0.9)
+	if OS.get_environment("VII_SEDILE") != "":
+		sedile_y = float(OS.get_environment("VII_SEDILE"))
 	if OS.get_environment("VII_CAM") != "":  # prova: "x,y,z,distanza,yaw,pitch"
 		var v := OS.get_environment("VII_CAM").split_floats(",")
 		_bersaglio = Vector3(v[0], v[1], v[2])
@@ -748,6 +754,7 @@ func _pedina_equipaggio(i: int, uomini: int, arma := "", giu := false, scesi := 
 	n.add_child(anello)
 	var nav := _nave_modulo("navetta_vuota", "")
 	nav.name = "Navetta"
+	nav.add_child(_cupola())
 	n.add_child(nav)
 	var gruppo := Node3D.new()
 	gruppo.name = "Gruppo"
@@ -786,7 +793,7 @@ func _pedina_equipaggio(i: int, uomini: int, arma := "", giu := false, scesi := 
 			l.position = posti[k]
 			gruppo.add_child(l)
 		else:
-			l.position = SEDILI[k]
+			l.position = _sedile(k)
 			nav.add_child(l)
 		if arma != "" and (a_piedi or k > 0):
 			_arma_in_mano(l, arma)
@@ -811,6 +818,43 @@ func _pedina_equipaggio(i: int, uomini: int, arma := "", giu := false, scesi := 
 
 ## La navetta del modulo di trasporto (Meshy), lunga quanto la basetta, con il muso verso il campo
 ## e l'arma individuale montata sul dorso: ZIP-3 (00/7) laser, HO-12 (00/6) ad aria, SIL-4 (00/8) ai siliconi.
+func _sedile(k: int) -> Vector3:
+	# dal modello alla navetta: scala alla lunghezza, girata di mezzo giro, alzata sul cuscino d'aria
+	var m: Vector3 = SEDILI_MOD[k]
+	var f := LUNGA_NAVETTA / LUNGO_MOD
+	return Vector3(-(m.x + 0.0027) * f, m.y * f + LUNGA_NAVETTA * 0.16 + 0.1 + sedile_y, -m.z * f)
+
+
+## La cupola trasparente sopra l'abitacolo.
+func _cupola() -> MeshInstance3D:
+	var f := LUNGA_NAVETTA / LUNGO_MOD
+	var sf := SphereMesh.new()
+	sf.radius = 1.0
+	sf.height = 2.0
+	sf.is_hemisphere = true
+	sf.radial_segments = 40
+	sf.rings = 16
+	var c := MeshInstance3D.new()
+	c.mesh = sf
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.72, 0.88, 1.0, 0.16)
+	m.metallic = 0.2
+	m.roughness = 0.05
+	m.metallic_specular = 0.9
+	m.rim_enabled = true
+	m.rim = 0.6
+	m.rim_tint = 0.3
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	c.material_override = m
+	c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	c.scale = Vector3(0.54 * f, 0.36 * f, 0.47 * f)
+	c.position = Vector3(-0.05 * f, 0.125 * f + LUNGA_NAVETTA * 0.16 + 0.1, 0.0)
+	c.name = "Cupola"
+	return c
+
+
 func _nave_modulo(modello: String, arma: String) -> Node3D:
 	var perno := Node3D.new()
 	var corpo := _istanza("navi/" + modello, LUNGA_NAVETTA)
