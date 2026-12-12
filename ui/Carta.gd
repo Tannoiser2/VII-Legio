@@ -14,7 +14,7 @@ var giocatore := 0
 var livello_rel := 0          # livello mostrato, relativo a quello del pianeta base
 var scala := 18.0
 var centro := Vector2.ZERO    # parsec al centro della vista
-var _tocchi := {}
+var tocco := ToccoMappa.new()
 var _trascina := false
 var _stima := {}
 ## Dove ciascun comandante ha lasciato la carta (centro, scala, livello): resta tra un turno e
@@ -262,27 +262,20 @@ func _scritta(p: Vector2, r: float, t: String, col: Color) -> void:
 
 
 func _gui_input(ev: InputEvent) -> void:
-	if ev is InputEventScreenTouch:
-		if ev.pressed:
-			_tocchi[ev.index] = ev.position
-		else:
-			_tocchi.erase(ev.index)
-	elif ev is InputEventScreenDrag:
-		if _tocchi.size() >= 2 and _tocchi.has(ev.index):
-			# due dita: pizzico per ingrandire
-			var altro: Vector2 = ev.position
-			for k in _tocchi:
-				if k != ev.index:
-					altro = _tocchi[k]
-			var prima: float = (_tocchi[ev.index] - altro).length()
-			var dopo: float = (ev.position - altro).length()
-			if prima > 1.0:
-				scala = clampf(scala * dopo / prima, 5.0, 48.0)
-			_tocchi[ev.index] = ev.position
+	# il mouse simulato dal dito si ignora: il tocco e' gia' gestito qui sotto
+	if ToccoMappa.mouse_finto(ev):
+		return
+	# un dito sposta, due dita pizzicano (il punto sotto le dita resta sotto le dita). Dopo un pizzico
+	# il dito rimasto non sposta la carta finche' non si alzano tutte le dita.
+	var g := tocco.evento(ev)
+	if not g.is_empty():
+		if ev is InputEventScreenDrag:
+			var prima: Vector2 = centro + (g["centro"] - g["sposta"] - size / 2.0) / scala
+			scala = clampf(scala * g["zoom"], 5.0, 48.0)
+			centro = prima - (g["centro"] - size / 2.0) / scala
 			queue_redraw()
-		elif _tocchi.has(ev.index):
-			_tocchi[ev.index] = ev.position
-	elif ev is InputEventMouseButton:
+		return
+	if ev is InputEventMouseButton:
 		if ev.button_index == MOUSE_BUTTON_LEFT:
 			_trascina = ev.pressed
 		elif ev.pressed and ev.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -291,6 +284,6 @@ func _gui_input(ev: InputEvent) -> void:
 		elif ev.pressed and ev.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			scala = clampf(scala / 1.12, 5.0, 48.0)
 			queue_redraw()
-	elif ev is InputEventMouseMotion and _trascina and _tocchi.size() < 2:
+	elif ev is InputEventMouseMotion and _trascina and not tocco.attivo():
 		centro -= ev.relative / scala
 		queue_redraw()

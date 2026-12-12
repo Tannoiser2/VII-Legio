@@ -21,7 +21,7 @@ var _pitch := 0.75
 var _dist := 26.0
 var _dist_min := 5.0
 var _dist_max := 120.0
-var _tocchi := {}
+var tocco := ToccoMappa.new()
 var _tasto := -1
 var _premuto_a := Vector2.ZERO
 
@@ -236,6 +236,10 @@ func _sposta(rel: Vector2) -> void:
 
 
 func _gui_input(ev: InputEvent) -> void:
+	# il mouse simulato dal dito si ignora: il tocco e' gia' gestito qui sotto (niente doppio clic)
+	if ToccoMappa.mouse_finto(ev):
+		accept_event()
+		return
 	if ev is InputEventMouseButton:
 		if ev.button_index == MOUSE_BUTTON_WHEEL_UP and ev.pressed:
 			_dist *= 0.9
@@ -251,7 +255,7 @@ func _gui_input(ev: InputEvent) -> void:
 				elif ev.position.distance_to(_premuto_a) < 8.0:
 					_clic(ev.position)
 		accept_event()
-	elif ev is InputEventMouseMotion and _tasto >= 0 and _tocchi.is_empty():
+	elif ev is InputEventMouseMotion and _tasto >= 0 and not tocco.attivo():
 		if _tasto == MOUSE_BUTTON_LEFT:
 			_sposta(ev.relative)
 		else:
@@ -264,36 +268,18 @@ func _gui_input(ev: InputEvent) -> void:
 		_aggiorna_camera()
 	elif ev is InputEventPanGesture:
 		_sposta(-ev.delta * 8.0)
-	elif ev is InputEventScreenTouch:
-		if ev.pressed:
-			_tocchi[ev.index] = ev.position
-			if _tocchi.size() == 1:
-				_premuto_a = ev.position
-		else:
-			if _tocchi.size() == 1 and ev.position.distance_to(_premuto_a) < 10.0:
-				_clic(ev.position)
-			_tocchi.erase(ev.index)
-		accept_event()
-	elif ev is InputEventScreenDrag:
-		if not _tocchi.has(ev.index):
-			_tocchi[ev.index] = ev.position
-		var prima: Dictionary = _tocchi.duplicate()
-		_tocchi[ev.index] = ev.position
-		if _tocchi.size() == 1:
-			_sposta(ev.relative)
-		elif _tocchi.size() >= 2:
-			var k: Array = _tocchi.keys()
-			var a0: Vector2 = prima[k[0]]
-			var b0: Vector2 = prima[k[1]]
-			var a1: Vector2 = _tocchi[k[0]]
-			var b1: Vector2 = _tocchi[k[1]]
-			var d0 := a0.distance_to(b0)
-			var d1 := a1.distance_to(b1)
-			if d0 > 1.0 and d1 > 1.0:
-				_dist *= d0 / d1                                   # pizzico: zoom
-			_yaw -= wrapf((b1 - a1).angle() - (b0 - a0).angle(), -PI, PI)   # rotazione a due dita
-			_pitch += ((a1 + b1) / 2.0 - (a0 + b0) / 2.0).y * 0.006        # due dita insieme: inclina
-			_aggiorna_camera()
+	elif ev is InputEventScreenTouch or ev is InputEventScreenDrag:
+		# un dito sposta, due dita pizzicano, ruotano nello stesso verso delle dita e, salendo o scendendo
+		# insieme, inclinano la vista. Dopo un gesto a due dita il dito rimasto non sposta la vista
+		# finche' non si alzano tutte le dita.
+		var g := tocco.evento(ev)
+		if g["clic"]:
+			_clic(g["centro"])
+		if ev is InputEventScreenDrag:
+			_dist /= g["zoom"]
+			_yaw += g["ruota"]                  # la vista gira come le dita
+			_pitch += g["inclina"] * 0.004      # dita che salgono: vista piu' radente
+			_sposta(g["sposta"])               # aggiorna anche la camera
 		accept_event()
 
 
